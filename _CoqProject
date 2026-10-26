@@ -168,6 +168,8 @@ models/view/ViewLift.v
 models/view/ViewLiftTensor.v
 models/view/ViewLiftRG.v
 models/view/ViewLiftGhost.v
+models/view/ViewLiftProbe.v
+models/view/ViewLiftProbeSim.v
 models/view/ViewLiftAdequacy.v
 models/view/PrefixView.v
 models/view/ViewPossibility.v
@@ -229,6 +231,19 @@ examples/View/TicketTowerSpecs.v
 examples/View/TicketTowerSeqLock.v
 examples/View/TicketTowerLock.v
 examples/View/TicketTower.v
+# Two presentations of the ticket lock: with acquisition probes (its proof), without (its client)
+examples/View/TicketTowerProbeSpecs.v
+examples/View/TicketTowerLockProbe.v
+examples/View/TicketTowerSeqLockRMW.v
+examples/View/TicketTowerRMW.v
+# The write-snapshot object: master's specification, a weak one, and the double collect over one view-based SeqLock per thread
+examples/WriteSnapshot/WriteSnapshotSpec.v
+examples/WriteSnapshot/WeakWriteSnapshotSpec.v
+examples/WriteSnapshot/WriteSnapshotTraces.v
+examples/View/WSSeqLock.v
+examples/View/WSSeqLockProof.v
+examples/View/WSSeqLockTower.v
+examples/View/WSSeqLockNotStrong.v
 
 # Buffered memory and its declarative characterization (Appendix L)
 memory/Prelude.v
