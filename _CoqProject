@@ -198,6 +198,20 @@ examples/Relaxed/RelaxedHoareSL2Inv.v
 examples/Relaxed/RelaxedHoareSL2InvLog.v
 examples/Relaxed/RelaxedHoareSL2Write.v
 examples/Relaxed/RelaxedHoareSL2Read.v
+# RLHL SeqLock over per-instance LRA memory (task RLHL-seqlock-lra, .rocq-review/tasks/RLHL-seqlock-lra.md)
+examples/Relaxed/RelaxedHoareSLLRAProg.v
+examples/Relaxed/RelaxedHoareSLLRAExec.v
+examples/Relaxed/RelaxedHoareSLLRAInv.v
+examples/Relaxed/RelaxedHoareSLLRAInvLog.v
+examples/Relaxed/RelaxedHoareSLLRAWrite.v
+examples/Relaxed/RelaxedHoareSLLRARead.v
+examples/Relaxed/RelaxedHoareSLLRAMP.v
+# Write-snapshot over the LRA SeqLock specification (task RLHL-ws-lra, .rocq-review/tasks/RLHL-ws-lra.md)
+examples/Relaxed/RelaxedHoareWSLRAProg.v
+examples/Relaxed/RelaxedHoareWSLRAInv.v
+examples/Relaxed/RelaxedHoareWSLRAProof.v
+examples/Relaxed/RelaxedHoareWSLRAComp.v
+examples/Relaxed/RelaxedHoareSLLRAOOTA.v
 # Weak Herlihy-Wing queue over RCMem (task WHWQ, .rocq-review/tasks/WHWQ.md)
 examples/Relaxed/WHWQ/WHWQSpec.v
 examples/Relaxed/WHWQ/POQueueR.v
