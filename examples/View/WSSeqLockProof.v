@@ -35,26 +35,27 @@ Require Import examples.View.WSSeqLock.
 
     [MWSSeqLock : layer_implementation_simulation E F]: the double collect
     of [WSSeqLockImpl] over one view-based SeqLock record per thread
-    implements [WeakWriteSnapshotSpec].  So does any module that returns
-    the caller's own value and only written values; the weak
-    specification guarantees nothing more ([WeakWriteSnapshotSpec]), and
-    the strong one fails for this module ([WSSeqLockNotStrong]).
+    implements [WeakWriteSnapshotSpec], for every thread domain [D]: the
+    response contains the caller's own value and only written values.
+    [WSSeqLockNotStrong] shows that this module separates the weak
+    specification from the strong one.
 
     The proof follows the skeleton of [WriteSnapshotProof] on upstream
     master: the set-of-possibilities logic ([RGILogicSet]), the same
     rely/guarantee structure ([other_view], [G_core]), and assertions with
     the same names and roles for the method, the scan and the loop.  It
-    needs none of master's branching.  Every update maps each possibility
-    to exactly one, so the invariant has no product clause (master's
-    [inv_closed], [inv_lini], [inv_linr] are gone):
+    needs none of master's branching: every update maps each possibility
+    to exactly one, so the invariant needs no product clause (master's
+    [inv_closed], [inv_lini], [inv_linr]):
 
     - the invocation of [α] is linearized at the response of its cell
       write, in every possibility ([lin_image], master's [write_image]
       without response branches);
     - the response is linearized at the loop exit, in every possibility,
-      with the collected set ([lin_res_update]).  The weak response only
-      asks that the set contain the caller's value and only written
-      values; both are loop invariants.  The test [new = old] is not used.
+      with the collected set ([lin_res_update]).  The weak response
+      requires that the set contain the caller's value and only written
+      values; both are loop invariants, so the linearization holds at
+      every loop exit, independently of the test [new = old].
 
     The view-based parts are the cell invariant [row_ok] (every value on a
     cell's timeline is ⊥ or the cell's current value) and the thread-local

@@ -3,10 +3,11 @@
     Task WHWQ (.rocq-review/tasks/WHWQ.md), review gate 1, findings
     WHWQ-m-5, WHWQ-m-6 (iteration 1) and WHWQ-m-8 (iteration 2)
     (.rocq-review/latest-review.md).  The theorem
-    [POQueueRSound.poqr_sound] is universal; this file shows that it is not
-    vacuous, that it needs [I(enq, deq)], and that the per-thread condition
-    of [POQueueR] is needed.  It also proves the reviewer's single-thread
-    example (Review B, B6) for the blocking queue specification.
+    [POQueueRSound.poqr_sound] is universal; this file shows that it is
+    non-vacuous and future-dependent, that [I(enq, deq)] is necessary for
+    it, and that the per-thread condition of [POQueueR] excludes a
+    non-relaxed-linearizable trace.  It also proves the single-thread
+    example of Review B (B6) for the blocking queue specification.
 
     ** Results (all over [FQ positive], except the generic B6 theorem)
 
@@ -23,14 +24,12 @@
       well-formed path of [POQueueR]; it is relaxed-linearizable under
       [I(enq, deq)] (by [poqr_sound]) and not under the empty relation.
       So [POQueueR] is not a sound presentation for [(νQ, ∅)].
-    - The per-thread condition [Hidle] of [POQueueR] is needed ([Tk_*]).
-      The trace [Tk] (thread 1 overlaps two of its own enqueues; a
-      dequeue returns the younger value) is complete and well-formed, is
-      not relaxed-linearizable under [I(enq, deq)], and is not a path of
-      [POQueueR].  A call-keyed variant of [POQueueR] without the
-      per-thread condition would accept it; that variant is not defined
-      here (the claim is by inspection of its rules, cf. the bounded check
-      of the background note).
+    - The per-thread condition [Hidle] of [POQueueR] excludes a
+      non-relaxed-linearizable trace ([Tk_*]).  The trace [Tk] (thread 1
+      overlaps two of its own enqueues; a dequeue returns the younger
+      value) is complete and well-formed, is not relaxed-linearizable
+      under [I(enq, deq)], and is not a path of [POQueueR]: thread 1
+      starts its second enqueue while the first is pending.
     - B6 ([b6_enq_deq], [b6_returns]; generic in the value type).  For any
       trace whose only calls are [enq v] (key [(t, h1)]) and [deq] (key
       [(t, h2)]) of one thread [t], every relaxed-linearization witness
@@ -41,18 +40,19 @@
       are statements about the specification [(νQ, I(enq, deq))]; the
       implementation-level corollary (the WHW code returns [v]) is
       [WHWQTop.whw_b6], from T6 ([WHWQTop.whw_rel_lin]).  [b6_enq_deq]
-      does not use the [rhb] part of the witness, so it holds for every
-      relation (review WHWQ-g5-2).
+      holds for every relation: it does not use the [rhb] part of the
+      witness (review WHWQ-g5-2).
       Instances: [Tb6] (sequential; a path of [POQueueR]; real time
       already orders the two calls) and [Tb6ov] ([Tb6ov_b6]: the
       dequeue is invoked while the enqueue is pending and returns first,
-      so no [rhb] edge relates the two calls ([Tb6ov_no_rhb]) and only
-      the blocking [δQ] forces the enqueue first; [Tb6ov] is not a path
+      so no [rhb] edge relates the two calls ([Tb6ov_no_rhb]) and the
+      blocking [δQ] alone forces the enqueue first; [Tb6ov] is not a path
       of [POQueueR], and its witness is given directly).
-    - [POQueueR] is not a complete presentation ([POQueueR_incomplete],
-      [POQueueR_not_complete_pres]): the trace [Tinc] (two overlapping
-      enqueues of one thread) is complete, well-formed and
-      relaxed-linearizable, and [POQueueR] rejects it.
+    - [POQueueR_incomplete], [POQueueR_not_complete_pres]: the trace
+      [Tinc] (two overlapping enqueues of one thread) is complete,
+      well-formed and relaxed-linearizable, and [POQueueR] rejects it.
+      The theorems built on [POQueueR] use its soundness and conclude
+      relaxed linearizability to [νQ] itself ([WHWQTop.whw_rel_lin]).
 
     No axiom is used ([Print Assumptions]; task log). *)
 
@@ -830,7 +830,8 @@ Module POQueueRExample.
     split; [exact T0_rel_lin | exact T0_not_rel_lin_empty].
   Qed.
 
-  (** *** 3. The per-thread condition of [POQueueR] is needed *)
+  (** *** 3. The per-thread condition of [POQueueR] excludes a
+          non-relaxed-linearizable trace *)
 
   Definition Tk : list (ThreadEvent FP) :=
     [ie t1 0 1; ie t1 1 2; re t1 1 2; idq t2 0; rdq t2 0 2; re t1 0 1].
@@ -965,7 +966,7 @@ Module POQueueRExample.
       time already orders them.  In [Tb6ov] thread 1 invokes [deq] while
       its [enq 1] is pending, and the dequeue returns first: [I(enq, deq)]
       drops the program-order edge and real time gives no edge either, so
-      no [rhb] edge relates the two calls.  Only the blocking [δQ] forces
+      no [rhb] edge relates the two calls.  The blocking [δQ] alone forces
       the enqueue first ([b6_enq_deq]).  [Tb6ov] is not a path of
       [POQueueR] (a dequeue needs a complete vertex), so its witness is
       given directly. *)

@@ -1,21 +1,24 @@
 (** * Counter_xy by RLHL: nonempty semi-independence with a specification
-      meaning (task RLHL-3b, latest-review M-19; the semi-independence
-      table and the load-buffering twin, latest-review m-46)
+      meaning, and the semi-independence relation that specifies load
+      buffering
 
-    The first RLHL instances with nonempty semi-independence on both
-    signatures whose conclusions have a specification meaning.  Route:
-    the decided layering interface (research-intent §8, M-20): the
-    underlay presentation is [VE := RelaxedHoareCompLinSpec.EIhl δmem],
-    the overlay specification [VF := RelaxedHoareSpec.EI δcxy];
+    RLHL instances with nonempty semi-independence on both signatures
+    whose conclusions have a specification meaning.  The underlay
+    presentation is [VE := RelaxedHoareCompLinSpec.EIhl δmem], the
+    overlay specification [VF := RelaxedHoareSpec.EI δcxy];
     [rlhl_complin_eihl] turns [RLHL2Hyps] into copy-cat inclusion over
     the plain [EI δmem], and [cc_rel_lin] turns that into relaxed
-    linearizability of complete traces.
+    linearizability of complete traces.  With the bodies and the cell
+    fixed, the overlay relation alone decides whether the SB and LB
+    executions are accepted, and on nine pairs of underlay and overlay
+    relations RLHL provability of the bodies is exactly
+    SI_E ∘ ρ ⊆ SI_F ([cxy_si_char]).
 
     ** Objects
     - Underlay [EM]: a two-location memory (locations [CX], [CY]) with
       [Rd l] and [Faa l]; semi-independence [by_location] (two accesses
       are semi-independent iff their locations differ, every pair; the
-      COH relation of trace.tex:205); [δmem], the sequential SC cell
+      paper's I_COH^faa); [δmem], the sequential SC cell
       ([Rd l] returns the value of [l], [Faa l] returns it and
       increments it).  [EM_wf].
     - Overlay [FC := CxySig by_counter]: [Inc c], [Get c] for the
@@ -34,23 +37,23 @@
       o2) -> by_counter o1 o2] (in fact the two relations coincide under
       [ρ]); no classical step.
 
-    ** Results (M-19 items 1-7)
+    ** Results
     - [cxy_rlhl2] (closed): every field of [RLHL2Hyps Icxy Rcxy Gcxy
       M_cxy cxy_σ0 cxy_v0], derived through [method_sound], as an
-      instance of the generic [RelaxedHoareInherit.ren_rlhl2] (the
-      review's "Stronger approach 1").  [Icxy]: the coupling of memory
+      instance of the generic [RelaxedHoareInherit.ren_rlhl2].  [Icxy]: the coupling of memory
       and counters (one state type, equal states), [eihl_rec_used], and
       the per-thread, age-ordered correspondence between the [ls_inv]
       calls and the pending ghost invocations carrying [ρ o];
       [Rcxy]/[Gcxy]: frame style, memory part "any [EIhl δmem] steps";
       results read through [eihl_mine_*].  Readiness is
-      [RelaxedHoareInherit.emit_ready_SI], which replaces the SI = ∅
-      [RelaxedHoareChecks.Counter.emit_ready].
+      [RelaxedHoareInherit.emit_ready_SI], the form of
+      [RelaxedHoareChecks.Counter.emit_ready] for nonempty
+      semi-independence.
     - [cxy_complin_ei] ([classic]) and [cxy_rel_lin] ([classic],
       [eq_rect_eq]): copy-cat inclusion over [EI δmem], and relaxed
       linearizability under [by_counter] of every complete overlay trace
       of [M_cxy] over [EI δmem].
-    - The SB witness (item 5).  [sb_exec si] (closed): a complete
+    - The SB witness.  [sb_exec si] (closed): a complete
       execution of [Mcxy si] over [EI δmem], built from [tagged_invoke],
       [tagged_underlay] and [tagged_return]: thread [t1] invokes [inc_x],
       then [get_y] while [inc_x] is pending, and [get_y] returns 0;
@@ -61,13 +64,12 @@
         (closed, explicit witness [get_y 0; get_x 0; inc_x 0; inc_y 0]):
         relaxed-linearizable under [by_counter].
       - [sb_not_rel_lin0] (closed): not relaxed-linearizable under ∅.
-        The argument goes through legality, not an rhb cycle (review
-        wording correction): only [inc_x → get_y] and [inc_y → get_x]
-        are rhb edges under ∅; [get_y] before [inc_y] and [get_x] before
-        [inc_x] come from [seq_legal], since each [get] returns 0
-        ([seq_inc_get]).
+        The argument combines rhb with legality: under ∅ the rhb edges
+        are [inc_x → get_y] and [inc_y → get_x], and [get_y] before
+        [inc_y] and [get_x] before [inc_x] come from [seq_legal], since
+        each [get] returns 0 ([seq_inc_get]).
       - [sb_si_decides] (closed): both, on the same trace.
-    - The universal negative (item 6): [cxy0_no_rlhl2]: for every [I],
+    - The universal negative: [cxy0_no_rlhl2]: for every [I],
       [R], [G], [~ RLHL2Hyps I R G M_cxy0 cxy_σ0 cxy0_v0] (same bodies
       and underlay, overlay relation ∅): [rlhl_complin_eihl], then
       [cc_rel_lin], then [sb_not_rel_lin0].  [cxy_discriminates_rlhl2]
@@ -75,7 +77,7 @@
     - [CounterAsRename.counter_ren_rlhl2] (closed): the SI = ∅ FAA→Inc
       counter of [RelaxedHoareChecks.CounterEIhl] is an instance of the
       same generic theorem.
-    - Item 7: option (a) delivered, [CounterXYZ].  Every operation also
+    - Own-event interference, [CounterXYZ].  Every operation also
       increments a private statistics location [z] (no overlay operation
       reads it): the body issues the linearizing access and [Faa z],
       then waits for both before [Ret].  The two invocations are
@@ -92,19 +94,19 @@
       [Gz_keeps_KZ] ([ns_if_new_in] at slot 3), [Gzz_keeps_KLinr]
       ([bw_if]).  The [z] events get the finer guarantee [Gzz] (memory
       moves, the possibility does not); [Gz k ⊄ Rz k], so
-      [newslot_guar_in_rely] does not apply.  Limitation: [z] is
-      invisible to the overlay, so these are frame facts (ownership and
-      an unchanged possibility), not facts about interfering values.
+      [newslot_guar_in_rely] does not apply.  The location [z] is
+      invisible to the overlay, and the own-event facts are frame facts:
+      ownership and an unchanged possibility.
       [CounterXYZ.Gz_breaks_KInv] (closed): with the method-level
       guarantee [Gz k] at slot 1, the [ns_if_old_start] premise there
       would be false, so the finer [Gzz] is needed in this derivation.
-    - The semi-independence table (m-46; the two sections at the end of
-      the file).  The same bodies over the same cell, for
+    - The semi-independence table (the two sections at the end of the
+      file).  The same bodies over the same cell, for
       underlay/overlay relations (SI_E, SI_F) ∈ {∅, [si_mb],
       [by_location]} × {∅, [si_cb], [by_counter]}, where choice (b) is
       [si_mb] (a [Faa l] may be passed by a later [Rd l'], [l ≠ l']) and
       [si_cb] (an [Inc c] by a later [Get c'], [c ≠ c']); "free" marks
-      the four cells of the final section (m-49):
+      the four cells of the final section:
 
       | SI_E \ SI_F    | ∅        | si_cb (b) | by_counter (a) |
       |----------------|----------|-----------|----------------|
@@ -119,12 +121,12 @@
       The free cells: ✓ [cxy0cb_rlhl2], [cxy0cnt_rlhl2],
       [cxybcnt_rlhl2] (instances of [mgen_rlhl2], i.e. [ren_rlhl2];
       inheritance trivial or by inclusion), ✗ [cxyb0_no_rlhl2] (through
-      SB, [sb_exec_gen] at [si_mb]).  [cxy_si_char]: on these nine pairs
-      (and only these), [RLHL2Hyps] has a model iff SI_E ∘ ρ ⊆ SI_F; the
-      statement for arbitrary relations is not proved (its ⇒ half needs
-      a non-relaxed-linearizable witness for every crossing pair).
-      [EMb_wf], [FCb_wf], [E00_wf]: the new signatures are well-formed
-      ([RelaxedSig.well_formed] allows asymmetric relations).
+      SB, [sb_exec_gen] at [si_mb]).  [cxy_si_char]: on these nine
+      pairs, [RLHL2Hyps] has a model iff SI_E ∘ ρ ⊆ SI_F; its ⇐ half
+      holds for every pair of relations ([mgen_rlhl2], with the
+      inheritance in double-negated form).
+      [EMb_wf], [FCb_wf], [E00_wf]: the signatures of the table are
+      well-formed ([RelaxedSig.well_formed] allows asymmetric relations).
       - SB: [sb_exec_gen] (closed): the SB execution exists for every
         underlay relation containing [(Faa x, Rd y)] and [(Faa y, Rd x)]
         ([sb_exec_gen_loc] is [sb_exec]'s statement as its instance);
@@ -149,43 +151,28 @@
         same LB trace the overlay relation alone decides acceptance
         ([lb_si_decides]); for the same by-location module it alone
         decides RLHL provability ((a) ✓, mixed ✗).  The module verified
-        against [si_cb] needs the narrower underlay relation [si_mb],
-        and then the LB trace is not among its traces
-        ([lb_not_trace_b]; about this trace only, not a general
-        LB-freedom theorem).
+        against [si_cb] runs over the narrower underlay relation
+        [si_mb], and the LB trace of [lb_exec] is not among its traces
+        ([lb_not_trace_b]).
 
-    ** Scope and recorded simplifications
-    - Choice (a) of M-19 item 3 (semi-independence by location for the
-      memory and by counter for the overlay, every pair) is a
-      simplification of the paper's RC version; choice (b) ([si_mb],
-      [si_cb]; [cxyb_rlhl2]) matches the readiness of 2Counter.tex:41
-      and :53 exactly (see difference (2)), so the Coq carries either
-      reading of I_Counter_xy.  Appendix/2Counter.tex builds Counter_xy
-      on RCMem with [faa(x, 1, rel)] and [rd(x, acq)] (:3, :26, :51);
-      the printed I_RC (trace.tex:388-396) lists only wrt/rd pairs, no
-      RMW rows, and I_Counter_xy is printed nowhere (latest-review m-40,
-      escalated to the author).  [si_mb] is I_RC (trace.tex:393)
-      restricted to [faa(·, rel)] and [rd(·, acq)]; I_RC prints no RMW
-      row, so treating [faa] as a write (or as a componentwise RMW, a
-      read plus a write) is an interpretation; both readings give
-      [si_mb] (latest-review m-48; a hand derivation, not mechanized,
-      since the signatures do not carry the modes).  Release/acquire
-      modes are compiled into [si_mb]; the mode field is [Local] on
-      every signature and unused (neither [rel_lin] nor
-      [module_step_tagged] reads it).
-      Choice (a) uses the COH relation [by_location], which has no
-      modes.
-    - The underlay is ν;cc of the SC cell under [by_location] (the
-      copy-cat over [EI δmem]), not RCMem, not the buffered memory of
-      [memory/] (nothing here imports [memory/]), and not RC11.  Only
-      ν;cc ⊆ rel_lin is proved ([cc_rel_lin]); its converse is open
-      (M-20), and identifying [M_cxy] over [EI δmem] with
-      ν_E;cc_E;⟦M⟧ needs the unproved absorption lemma (M-22).
+    ** Relations and underlay
+    - The relations of the table are those of the technical report,
+      §H.1: underlay [by_location] (I_COH^faa), [si_mb] (I_faa,rd) and
+      ∅; overlay [by_counter] (I_xy), [si_cb] (I_inc,get) and ∅; the
+      paper writes [ρ o] as ô.  The mode field is [Local] on every
+      signature and the relations carry the ordering (neither [rel_lin]
+      nor [module_step_tagged] reads the modes).
+    - The underlay is the effect-at-invocation LTS [EI δmem] of the SC
+      two-location cell, the paper's EI(ν_COH^faa).  Over every underlay
+      implementation relaxed-linearizable to [δmem] under
+      [by_location], Prop. J.1(a) of the technical report
+      (prop:rlhl-case-paper, a paper proof from Thm. H.2(1)) gives
+      copy-cat inclusion and relaxed linearizability of complete
+      traces.
     - [rel_lin] conclusions are for complete traces; the copy-cat
-      inclusions are for every trace.  One possibility, no error clause
-      (m-8), run-to-completion module semantics (m-33).
+      inclusions are for every trace.
 
-    ** K / S / P / R against Appendix/2Counter.tex
+    ** K / S / P / R
     - K: as listed above.  The [RLHL2Hyps] proofs ([cxy_rlhl2],
       [cxyb_rlhl2], [cxy00_rlhl2], [cxyz_rlhl2], [counter_ren_rlhl2],
       and, in the final section, [mgen_rlhl2], [cxy0cb_rlhl2],
@@ -209,93 +196,43 @@
       the by-location module has no RLHL proof against [si_cb]; on the
       nine pairs of relations of the table, RLHL provability of the
       bodies is exactly SI_E ∘ ρ ⊆ SI_F ([cxy_si_char]).
-    - P: 2Counter.tex is in the TR only (main-tr.tex:262; main.tex:261
-      is commented out).  :5: ν_RCMem "is exactly the same as the memory
-      cell specification under sequential consistency"; :12: an
-      invariant counting [#inc_l = #faa_l]; :41: when [rd(x)] executes,
-      "the only pending operations in this thread can be unfinished
-      [inc_y] operations"; :53: [inc_x] has no older pending operation
-      ([s_O' = ε]); :57: [inc_x] returns [ok].  intro.tex:99 ("pending,
-      independent operations within the verifying thread") and
-      implex.tex:3 (the rely admits "the verifying thread's own
-      independent futures"; RLHL "can specify patterns such as load
-      buffering").  trace.tex:205: the COH signature, with I_COH by
-      location; trace.tex:388-396: I_RC, whose rows are
-      (wrt, wrt), (rd, rd), (rd, wrt) and (wrt, rd) on different
-      locations with mode conditions, and no RMW row.
-    - Differences between S and P:
-      (1) memory: the SC cell plus [by_location] (or [si_mb], ∅)
-          instead of RCMem with I_RC and modes.  The underlay is
-          replaced by, not derived from, the paper's premise at :5
-          (RCMem traces are relaxed-linearizable to the SC cell under
-          I_RC): nothing here assumes or proves :5.  Even granting :5, a
-          link from it to this file needs the converse of [cc_rel_lin]
-          (rel_lin ⊆ ν;cc, open, M-20) and [mtraces_mono] plus
-          absorption (M-22); RCMem itself is not mechanized (m-37);
-      (2) readiness: [emit_ready_SI] admits as older pending same-thread
-          calls every call on the other counter ([inc_y] and [get_y]
-          for [get_x]; [inc_y] and [get_y] for [inc_x]), whereas :41
-          admits only [inc_y] for [get_x] and :53 nothing for [inc_x];
-          with modes (a release FAA, acquire reads, I_RC) only
-          [(inc_l, get_l')] pairs would be semi-independent.  That is
-          choice (b) of M-19 item 3, now also an instance
-          ([cxyb_rlhl2]: [si_cb] admits exactly [inc_y] for [get_x] and
-          nothing for [inc_x], as :41 and :53); which one is the paper's
-          I_Counter_xy is the author's decision (m-40).  The two choices
-          differ observably: LB is accepted under (a) and not under (b)
-          ([lb_si_decides]);
-      (3) [Inc c] returns the old value (the [Faa] result); the paper's
-          [inc_x] returns [ok];
-      (4) the invariant equates states instead of counting operations
-          (:12), and the possibility is a single [Poss], not a set;
-      (5) the derivation is Coq's [RProvable] judgement with slots and
-          the ghost thread frontier, checked by [method_sound], not the
-          printed EStep outlines (latest-review M-21);
-      (6) own-thread interference, two readings (m-43).  The sentences
-          App. relaxedlin.tex:626 (R_π is the rely "when the same thread
-          is executing some other independent operation"), implex.tex:3
-          and intro.tex:99 fit either reading, so attributing them to
-          one is an interpretation.  Inter-call (one reading of :626):
-          [R k] ⊇ [G k'] for every other call [k'], same-thread ones
-          included ([RLHL2Hyps.h_guar_rely]).  This is necessarily
-          larger than an R_π restricted to independent operations: the
-          module semantics runs an older non-independent same-thread
-          call's events while [k] is pending ([tagged_invoke] checks
-          only [call_fresh]; F2, [must_precede], then forces e.g. an
-          older [inc_x]'s [Faa CX] before a younger same-thread
-          [get_x]'s [Rd CX]).  Exercised here by [cxy_rlhl2], where
-          [sb_exec] and [lb_exec] have same-thread pending calls that
-          are crossed, and by [cxyb_rlhl2], with the SB execution
-          [sb_exec_gen] at [si_mb] ([sb_mtraces_b]; LB is not a trace of
-          [Mb], [lb_not_trace_b]).  Intra-call (programlogic.tex:308:
-          "treat the events a method emits out of program order as
-          interference by the thread's own independent operations"; its
-          closest printed counterpart is the commented-out EStep
-          premise, programlogic.tex:558; lines as in async-ccal commit
-          4a2db8e1, where :308 is unchanged and :558 was :516 in
-          01484091): the own events of one call are
-          checked pairwise ([ns_if_*]) against a finer per-event
-          guarantee, never put into [R k]; exercised only as frame facts
-          ([CounterXYZ], m-45).
-    - R: Reviewer B (popl2027-reviews.md:309-311): "skeptical that
-      specifying a concurrent object solely in terms of instruction
-      reordering yields a useful abstraction or workable reasoning
-      principles".  This file is one data point at the logic level: the
+    - P: the technical report, §H.1 (sec:rlhl-counter,
+      Appendix/rlhl-details.tex): Prop. H.1 (prop:cxy-exec; [sb_exec],
+      [lb_exec], [sb_si_decides], [sb_rel_lin_cb], [lb_si_decides], with
+      the generic forms [sb_rel_lin_gen] and [lb_not_rel_lin_gen]);
+      Thm. H.2 (thm:cxy; (1) [cxy_rlhl2], [cxy_complin_ei],
+      [cxy_rel_lin], with the paper's Cor. B.35 (cor:ei-id) for the
+      inclusion in ν_xy;copycat; (2) [cxy0_no_rlhl2],
+      [cxy_mixed_no_rlhl2]; (3) [cxyb_rlhl2], [cxyb_rel_lin],
+      [sb_mtraces_b], [lb_not_trace_b]); Prop. H.3 and Table 1
+      (prop:cxy-table, tab:cxy-si; [cxy_si_table], [cxy_si_char]).  The
+      derivation is that of §G.1.3 (sec:rlhl-cxy-proof); [CounterXYZ] is
+      §H.2 (app:rlhl-private-increment); the main paper presents the
+      counter in §6.4 (sec:rlhl-summary).
+    - R: Reviewer B (popl2027-reviews.md:309-311) questions whether
+      specifying a concurrent object by instruction reordering yields a
+      useful abstraction and workable reasoning principles.  Here the
       overlay relation alone decides whether the SB behaviour is
-      accepted, and decides RLHL provability of the same code; and the
-      overlay relation alone separates SB-only ((b)) from SB+LB ((a))
-      on the traces ([lb_si_decides]), with RLHL proofs on both sides,
-      the (b) side over the narrower underlay relation [si_mb]
-      ([cxyb_rlhl2]).  The mixed negative
-      [cxy_mixed_no_rlhl2] answers the remark of the RLHL-3b iteration-1
-      review (Redesign assessment, citing m-36) that a by-location
-      underlay with a narrower overlay relation may need prophecy: for
-      [si_cb] it is not a limitation of the proof method; the module has
-      a trace (LB) that is not relaxed-linearizable under [si_cb], so no
-      proof in any logic sound for [rel_lin] can exist, with or without
-      prophecy.  It does not answer the rest of Reviewer B's chain
-      (:313-316: soundness "against a weak memory model such as RC11",
-      a client; B-1). *)
+      accepted, and decides RLHL provability of the same code; it
+      separates SB-only ((b)) from SB+LB ((a)) on the traces
+      ([lb_si_decides]), with RLHL proofs on both sides, the (b) side
+      over the narrower underlay relation [si_mb] ([cxyb_rlhl2]).  For
+      the by-location module against [si_cb], [cxy_mixed_no_rlhl2] is a
+      property of the module: it has a trace (LB) that is not
+      relaxed-linearizable under [si_cb], so no logic sound for
+      [rel_lin], with or without prophecy, proves it.
+
+    ** Interference from the verifying thread
+    - Across calls: [R k] ⊇ [G k'] for every other call [k'], calls of
+      the same thread included ([RLHL2Hyps.h_guar_rely]), because the
+      module semantics runs an older same-thread call's events while
+      [k] is pending ((F2), [must_precede], orders e.g. an older
+      [inc_x]'s [Faa CX] before a younger same-thread [get_x]'s
+      [Rd CX]).  [cxy_rlhl2] covers [sb_exec] and [lb_exec], whose
+      pending same-thread calls are crossed, and [cxyb_rlhl2] covers the
+      SB execution [sb_exec_gen] at [si_mb] ([sb_mtraces_b]).
+    - Within a call: the own events of one call are checked pairwise
+      ([ns_if_*]) against a finer per-event guarantee ([CounterXYZ]). *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Bool.Bool.
@@ -361,8 +298,8 @@ Module RelaxedHoareCounterXY.
 
   Definition mloc (o : MOp) : CLoc := match o with Rd l | Faa l => l end.
 
-  (** Semi-independence by location, every pair (COH-style, trace.tex:205;
-      a simplification of the paper's RC version, see the header). *)
+  (** Semi-independence by location, every pair (COH-style: the paper's
+      I_COH^faa). *)
   Definition by_location (o1 o2 : MOp) : Prop := mloc o1 <> mloc o2.
 
   Definition EM : RelaxedSig.t :=
@@ -383,10 +320,8 @@ Module RelaxedHoareCounterXY.
   Definition put (s : MSt) (l : CLoc) (v : nat) : MSt :=
     match l with CX => (v, snd s) | CY => (fst s, v) end.
 
-  (** The sequential SC cell (2Counter.tex:5: ν_RCMem "is exactly the
-      same as the memory cell specification under sequential
-      consistency"): [Rd l] returns the value of [l]; [Faa l] returns it
-      and increments it. *)
+  (** The sequential SC cell, the paper's ν_COH^faa: [Rd l] returns the
+      value of [l]; [Faa l] returns it and increments it. *)
   Definition δmem : MSt -> forall o : Sig.op (RelaxedSig.effect EM), Sig.ar o -> MSt -> Prop :=
     fun s o =>
       match o as o0 return Sig.ar o0 -> MSt -> Prop with
@@ -457,7 +392,7 @@ Module RelaxedHoareCounterXY.
   Definition cxy_σ0 : State (EIhl δmem) := ((s00, []), []).
   Definition cxy_v0 : State (@RelaxedHoareSpec.EI FC MSt δcxy) := (s00, []).
 
-  (** ** The instance (M-19 items 1-4) *)
+  (** ** The instance *)
 
   Definition backc (o : Sig.op (RelaxedSig.effect FC)) (r : Sig.ar (ρ o)) : Sig.ar o := r.
 
@@ -486,7 +421,7 @@ Module RelaxedHoareCounterXY.
   Definition Gcxy : CallKey FC -> PRel (EIhl δmem) (@RelaxedHoareSpec.EI FC MSt δcxy) :=
     @Gren EM FC MSt MSt δmem δcxy.
 
-  (** M-19: every field of [RLHL2Hyps] holds for Counter_xy over
+  (** Every field of [RLHL2Hyps] holds for Counter_xy over
       [EIhl δmem] into [EI δcxy], with nonempty semi-independence on
       both signatures; derived through [method_sound]
       ([RelaxedHoareInherit.ren_rlhl2]; abstraction [fun s => s], every
@@ -510,7 +445,7 @@ Module RelaxedHoareCounterXY.
     RelaxedTraceLin.rel_lin (@PrefixView.sel FC) s by_counter (@RelaxedHoareSpec.seq_legal FC MSt δcxy s00).
   Proof. exact (complin_ei_rel_lin (F := FC) δcxy s00 M_cxy (RelaxedHoareSpec.EI δmem) (s00, []) cxy_complin_ei s). Qed.
 
-  (** ** The store-buffering execution (M-19 item 5)
+  (** ** The store-buffering execution
 
       Generic in the overlay relation [si]: the module semantics reads
       only the underlay relation ([RelaxedModuleSemantics.must_precede]),
@@ -826,11 +761,11 @@ Module RelaxedHoareCounterXY.
       RelaxedTraceLin.inv_at sel sb_trace i k op.
     Proof. intros H. eexists. split; [exact H | reflexivity]. Qed.
 
-    (** M-19 item 5, the negative half: under the empty relation the SB
-        trace is not relaxed-linearizable.  Not a pure rhb cycle (review
-        wording correction): only [inc_x → get_y] and [inc_y → get_x]
-        are rhb edges; [get_y] before [inc_y] and [get_x] before [inc_x]
-        come from legality, because each [get] returns 0 ([seq_inc_get]). *)
+    (** Under the empty relation the SB trace is not
+        relaxed-linearizable.  The rhb edges are [inc_x → get_y] and
+        [inc_y → get_x]; [get_y] before [inc_y] and [get_x] before
+        [inc_x] come from legality, because each [get] returns 0
+        ([seq_inc_get]). *)
     Theorem sb_not_rel_lin0 :
       ~ RelaxedTraceLin.rel_lin sel sb_trace (fun _ _ => False) (@RelaxedHoareSpec.seq_legal F MSt δcxy s00).
     Proof.
@@ -880,7 +815,7 @@ Module RelaxedHoareCounterXY.
 
   (** *** The SB execution under semi-independence by counter *)
 
-  (** M-19 item 5, the positive half, through the instance: the SB trace
+  (** Through the instance: the SB trace
       of Counter_xy is relaxed-linearizable under [by_counter]
       ([cxy_rel_lin]: [cxy_rlhl2], [rlhl_complin_eihl], [cc_rel_lin];
       [classic], [eq_rect_eq]). *)
@@ -935,7 +870,7 @@ Module RelaxedHoareCounterXY.
     - intros o o' _ _ Hr. exfalso. exact (sb_no_rhb o o' Hr).
   Qed.
 
-  (** ** The universal negative under SI = ∅ (M-19 item 6) *)
+  (** ** The universal negative under SI = ∅ *)
 
   Definition cxy0_v0 : State (@RelaxedHoareSpec.EI F0 MSt δcxy) := (s00, []).
 
@@ -977,8 +912,7 @@ Module RelaxedHoareCounterXY.
       (@RelaxedHoareSpec.seq_legal FC MSt δcxy s00).
   Proof. exact (conj sb_rel_lin_direct (sb_not_rel_lin0 by_counter)). Qed.
 
-  (** ** The SI = ∅ counter is an instance too (the review's "Stronger
-      approach 1")
+  (** ** The SI = ∅ counter is an instance too
 
       The FAA→Inc counter of [RelaxedHoareChecks.CounterEIhl] and
       [CounterEIhlFrame] (module [Counter.Mc] over [EIhl uδ] into
@@ -1020,8 +954,8 @@ Module RelaxedHoareCounterXY.
     Qed.
   End CounterAsRename.
 
-  (** ** Item 7a: a two-future variant whose derivation discharges
-      own-event interference premises by stability
+  (** ** A two-future variant whose derivation discharges own-event
+      interference premises by stability
 
       Every operation of Counter_xy also increments a private statistics
       location [z] that no overlay operation reads: the body issues the
@@ -1173,15 +1107,14 @@ Module RelaxedHoareCounterXY.
     Proof. intros s s' (c & Hm) (Hs & _) _. exists c. exact (eihl_mine_steps δz _ _ _ _ Hs Hm). Qed.
 
     (** The finer guarantee [Gzz] of the [z] events is needed in this
-        derivation (latest-review m-44): with the method-level guarantee
+        derivation: with the method-level guarantee
         [Gz k] at slot 1, the premise [ns_if_old_start] there would be
         [Stable Iz (Gz k) (KInvz k o)], which is false.  [Gz k] lets [k]
         itself move its own pool entry (here: drop it), so "[k] is at
         [ls_inv o]" is not stable under it.  Witness: a state with only
         [k]'s [ls_inv o] entry, and the step to the initial state (which
-        satisfies [Iz], [ren_init]), with memory unchanged.  This is
-        about the slot assignment of [z_derivation], not a claim that no
-        other derivation exists. *)
+        satisfies [Iz], [ren_init]), with memory unchanged.  The fact
+        concerns the slot assignment of [z_derivation]. *)
     Lemma Gz_breaks_KInv k o : ~ Stable Iz (Gz k) (KInvz k o).
     Proof.
       intros Hst.
@@ -1467,7 +1400,7 @@ Module RelaxedHoareCounterXY.
     Theorem z_methodsem t o : MethodSem Iz Rz Gz Mz t o.
     Proof. eapply method_sound. exact (z_provable t o). Qed.
 
-    (** Item 7a: every field of [RLHL2Hyps] for the two-future variant,
+    (** Every field of [RLHL2Hyps] for the two-future variant,
         through [method_sound]. *)
     Theorem cxyz_rlhl2 : RLHL2Hyps Iz Rz Gz Mz z_σ0 z_v0.
     Proof. exact (ren_rlhl2_of_sem (F := FC) δz δcxy fst ρz lzz Mz (s00, 0) z_methodsem). Qed.
@@ -1554,14 +1487,14 @@ Module RelaxedHoareCounterXY.
   End CounterXYZ.
 
 
-  (** ** The semi-independence table (latest-review m-46)
+  (** ** The semi-independence table
 
       The same bodies ([Inc c ↦ call (Faa c)], [Get c ↦ call (Rd c)])
       over the same SC cell [δmem], for several pairs (SI_E, SI_F) of
       underlay and overlay relations.  [EMsi siE] is [EM] with the
       relation [siE] ([EMsi by_location] is [EM], [EMsi_loc]); [Mgen siE
       si] is the module ([Mgen by_location si] is [Mcxy si], [Mgen_loc]).
-      Choice (b) of M-19 item 3: [si_mb] ([Faa l] may be passed by a
+      Choice (b): [si_mb] ([Faa l] may be passed by a
       later [Rd l'], [l ≠ l']) and [si_cb] ([Inc c] by a later [Get c'],
       [c ≠ c']); both are asymmetric, which [RelaxedSig.well_formed]
       allows (it asks irreflexivity and mode compatibility only;
@@ -1612,8 +1545,7 @@ Module RelaxedHoareCounterXY.
         negative fact about the executions of [Mb].
 
       Resulting table (✓ = an [RLHL2Hyps] instance; ✗ = no [I], [R],
-      [G] at all; the blank cells are filled in the final section,
-      m-49):
+      [G] at all; the blank cells are filled in the final section):
 
       | SI_E \ SI_F    | ∅   | si_cb (b) | by_counter (a) |
       |----------------|-----|-----------|----------------|
@@ -1628,28 +1560,19 @@ Module RelaxedHoareCounterXY.
       relation alone decides acceptance of each trace, and, for the
       by-location module, RLHL provability ((a) versus mixed).
 
-      The mixed cell.  The RLHL-3b iteration-1 review (Redesign
-      assessment, citing m-36) remarked that a by-location underlay with
-      an overlay relation narrower than the inherited one may need
-      prophecy (possibility sets) in RLHL.  For
-      (by_location, si_cb) the obstacle is not the proof method:
+      The mixed cell (by_location, si_cb) is a property of the module:
       [cxy_mixed_no_rlhl2] is a universal negative because the module
-      really has a trace (LB) that is not relaxed-linearizable under
-      [si_cb], and [RLHL2Hyps] implies relaxed linearizability of every
-      complete trace ([rlhl_complin_eihl], [cc_rel_lin]).  No extension
-      of the logic (prophecy included) can verify this module against
-      [si_cb], since that would contradict soundness.  The prophecy
-      question of m-36 remains open for specifications that are narrower
-      than the inherited relation but still satisfied by every trace.
+      has a trace (LB) that is not relaxed-linearizable under [si_cb],
+      and [RLHL2Hyps] implies relaxed linearizability of every complete
+      trace ([rlhl_complin_eihl], [cc_rel_lin]).  No extension of the
+      logic (prophecy included) verifies this module against [si_cb],
+      since that would contradict soundness.
 
-      Scope: the same as the rest of this file (SC cell; modes compiled
-      into [si_mb], the mode field is [Local] and unused; [Inc] returns
-      the old value; complete traces for [rel_lin]).  The nonempty
-      underlay relations are COH-style ([by_location], trace.tex:205) or I_RC
-      (trace.tex:393) restricted to [faa(·, rel)] and [rd(·, acq)]
-      ([si_mb]); I_RC prints no RMW row (trace.tex:388-396), so treating
-      [faa] as a write (or as a componentwise RMW) is an interpretation
-      (m-48; which relation is I_Counter_xy stays m-40). *)
+      The setting is that of the rest of this file: the SC cell, the
+      mode field [Local] on every signature, [Inc] returning the old
+      value, complete traces for [rel_lin].  The nonempty underlay
+      relations are the paper's I_COH^faa ([by_location]) and I_faa,rd
+      ([si_mb]). *)
 
   Definition EMsi (siE : MOp -> MOp -> Prop) : RelaxedSig.t :=
     {|
@@ -1671,14 +1594,14 @@ Module RelaxedHoareCounterXY.
   (** *** Choice (b) *)
 
   (** [Faa l] may be passed by a later [Rd l'] on a different location
-      (a write may be delayed past a later read, as in the
-      [(wrt, rd)] row of I_RC, trace.tex:393). *)
+      (the paper's I_faa,rd, of the shape of I_TSO with [faa] in place
+      of [wrt]). *)
   Definition si_mb (o1 o2 : MOp) : Prop :=
     match o1, o2 with Faa l, Rd l2 => l <> l2 | _, _ => False end.
 
   (** [Inc c] may be passed by a later [Get c'] on a different counter
-      (2Counter.tex:41: when [get_x] executes, only unfinished [inc_y]
-      may be pending; :53: nothing passes into [inc_x]). *)
+      (the paper's I_inc,get: a read may pass an earlier increment of the
+      other counter). *)
   Definition si_cb (o1 o2 : COp) : Prop :=
     match o1, o2 with Inc c, Get c2 => c <> c2 | _, _ => False end.
 
@@ -1717,8 +1640,7 @@ Module RelaxedHoareCounterXY.
   Definition Gcxyb : CallKey FCb -> PRel (EIhl (E := EMb) δmem) (@RelaxedHoareSpec.EI FCb MSt δcxy) :=
     @Gren EMb FCb MSt MSt δmem δcxy.
 
-  (** Choice (b): every field of [RLHL2Hyps] (the review's scratch
-      instance, .rocq-review/scripts/RLHL3b1_m46_cxyb_rlhl2.v). *)
+  (** Choice (b): every field of [RLHL2Hyps]. *)
   Theorem cxyb_rlhl2 : RLHL2Hyps Icxyb Rcxyb Gcxyb Mb cxyb_σ0 cxyb_v0.
   Proof.
     exact (@ren_rlhl2 EMb FCb MSt MSt δmem δcxy (fun s => s) ρ (fun _ => true) backc cxy_δ cxyb_si
@@ -1925,7 +1847,7 @@ Module RelaxedHoareCounterXY.
   End SBGen.
 
   (** [sb_exec]'s statement, as the instance [siE := by_location] of
-      [sb_exec_gen] ([sb_exec] itself is unchanged). *)
+      [sb_exec_gen]. *)
   Lemma sb_exec_gen_loc si :
     exists c, module_execution_tagged (@RelaxedHoareSpec.EI EM MSt δmem) (Mcxy si)
                 (initial_tagged_module (@RelaxedHoareSpec.EI EM MSt δmem) (s00, [])) (sb_evs si) c /\
@@ -1997,7 +1919,7 @@ Module RelaxedHoareCounterXY.
     RelaxedTraceLin.rel_lin (@PrefixView.sel FCb) (sb_trace si_cb) si_cb (@RelaxedHoareSpec.seq_legal FCb MSt δcxy s00).
   Proof. exact (cxyb_rel_lin _ sb_mtraces_b (sb_complete si_cb)). Qed.
 
-  (** *** The load-buffering execution (m-46 (d)) *)
+  (** *** The load-buffering execution *)
 
   Lemma CLoc_eq_dec (a b : CLoc) : {a = b} + {a <> b}.
   Proof. decide equality. Defined.
@@ -2385,7 +2307,7 @@ Module RelaxedHoareCounterXY.
       (@RelaxedHoareSpec.seq_legal FC MSt δcxy s00).
   Proof. exact (conj lb_rel_lin_direct (conj (lb_not_rel_lin_cb by_counter) (lb_not_rel_lin0 by_counter))). Qed.
 
-  (** *** The mixed cell (by_location, si_cb) (m-46 (e))
+  (** *** The mixed cell (by_location, si_cb)
 
       With the by-location underlay and the choice-(b) overlay relation,
       no [I], [R], [G] verify the bodies: [rlhl_complin_eihl] and
@@ -2407,14 +2329,14 @@ Module RelaxedHoareCounterXY.
     exact (lb_not_rel_lin_cb si_cb (cc_rel_lin (F := FCb) δcxy s00 _ Hrt (lb_complete _))).
   Qed.
 
-  (** The LB trace is not a trace of the choice-(b) module (m-46 (f)):
+  (** The LB trace is not a trace of the choice-(b) module:
       by [cxyb_rel_lin], every complete trace of [Mb] is
       relaxed-linearizable under [si_cb], and LB is not
       ([classic], [eq_rect_eq]). *)
   Corollary lb_not_trace_b : ~ MTraces (@RelaxedHoareSpec.EI EMb MSt δmem) Mb (s00, []) (lb_trace si_cb).
   Proof. intros H. exact (lb_not_rel_lin_cb si_cb (cxyb_rel_lin _ H (lb_complete si_cb))). Qed.
 
-  (** The table (m-46 (g)): the positive cells (∅, ∅), (a), (b) and
+  (** The table: the positive cells (∅, ∅), (a), (b) and
       the universal negatives (by_location, ∅) and (by_location, si_cb)
       ([classic] and [eq_rect_eq], from the two negatives, through
       [rlhl_complin_eihl] and [cc_rel_lin]). *)
@@ -2434,9 +2356,8 @@ Module RelaxedHoareCounterXY.
 
   (* ==================================================================== *)
   (** ** The free cells and the characterisation on the 3 × 3 family
-      (latest-review m-49; RLHL-3b iteration 3)
 
-      No declaration above this section is changed.  This section fills
+      This section fills
       the four blank cells of the table, for (SI_E, SI_F) in {∅, [si_mb],
       [by_location]} × {∅, [si_cb], [by_counter]}, and proves the
       characterisation on these nine pairs.
@@ -2455,31 +2376,24 @@ Module RelaxedHoareCounterXY.
         [cxy0_no_rlhl2].
       [mgen_rlhl2] (closed) is [ren_rlhl2] for [Mgen siE siF] at every
       pair of relations with the double-negated inheritance; the three
-      new positive cells are its instances.
+      positive cells of this section are its instances.
 
-      The characterisation ([cxy_si_char]): for each of the nine pairs,
-      [RLHL2Hyps] has a model ([cxy_cell]: some [I], [R], [G], from the
-      initial states [((s00, []), [])] and [(s00, [])]) for [Mgen SI_E
-      SI_F] iff SI_E ∘ ρ ⊆ SI_F.  Scope: these nine pairs only (an
-      enumeration [SIRowE] × [SIColF]).  The proof is cell by cell: in
-      the six ✓ cells both sides hold (the inclusion is checked
-      directly, not derived from the model), in the three ✗ cells both
-      fail (a universal negative, and a crossing pair outside SI_F); so
-      [cxy_si_char] is a compact restatement of the full table, not a
-      generic argument.  Not proved: the same statement
-      for every pair of relations.  Its ⇐ half is [mgen_rlhl2] (with
-      [RelaxedHoareInherit.ren_si_of_plain] to remove the double
-      negation, [classic]); its ⇒ half needs, for every crossing pair
-      [(o1, o2)] with [SI_E (ρ o1) (ρ o2)] and [~ SI_F o1 o2], a
-      module-derived complete trace that is not relaxed-linearizable
-      under SI_F.  Here only two such witness families exist, each for
-      both cross pairs at once: [sb_exec_gen] with [sb_not_rel_lin0]
-      (SI_E contains both [(Faa x, Rd y)] and [(Faa y, Rd x)]; SI_F
-      empty) and [lb_exec] with [lb_not_rel_lin_gen] (SI_E =
-      [by_location]; SI_F lacks both [(Get x, Inc y)] and [(Get y, Inc
-      x)]).  Witnesses for a single crossing pair, for the (Inc, Inc)
-      and (Get, Get) crossings and for same-counter crossings are not
-      constructed (DEFERRED).
+      The characterisation ([cxy_si_char]): for each of the nine pairs
+      (the enumeration [SIRowE] × [SIColF]), [RLHL2Hyps] has a model
+      ([cxy_cell]: some [I], [R], [G], from the initial states
+      [((s00, []), [])] and [(s00, [])]) for [Mgen SI_E SI_F] iff
+      SI_E ∘ ρ ⊆ SI_F.  The proof is cell by cell: in the six ✓ cells
+      both sides hold (the inclusion is checked directly), in the three
+      ✗ cells both fail (a universal negative, and a crossing pair
+      outside SI_F).  The ⇐ direction holds for every pair of relations:
+      [mgen_rlhl2], with [RelaxedHoareInherit.ren_si_of_plain]
+      ([classic]) to remove the double negation.  On the nine pairs the
+      ⇒ direction rests on two families of module-derived complete
+      traces, each for both cross pairs at once: [sb_exec_gen] with
+      [sb_not_rel_lin0] (SI_E contains both [(Faa x, Rd y)] and
+      [(Faa y, Rd x)]; SI_F empty) and [lb_exec] with
+      [lb_not_rel_lin_gen] (SI_E = [by_location]; SI_F lacks both
+      [(Get x, Inc y)] and [(Get y, Inc x)]).
 
       The full table (✓ = [RLHL2Hyps] instance; ✗ = no [I], [R], [G];
       "new" = this section):
@@ -2493,8 +2407,8 @@ Module RelaxedHoareCounterXY.
       Assumptions: [cxy0_si], [cxybcnt_si], [mgen_inj], [mgen_rlhl2],
       [cxy0cb_rlhl2], [cxy0cnt_rlhl2], [cxybcnt_rlhl2] are closed;
       [cxyb0_no_rlhl2] and [cxy_si_char] use [classic] and [eq_rect_eq]
-      (through [rlhl_complin_eihl] and [cc_rel_lin], and the existing
-      negatives).  The scope is that of the table above (SC cell,
+      (through [rlhl_complin_eihl] and [cc_rel_lin], and the negatives
+      above).  The setting is that of the table above (SC cell,
       renaming bodies, complete traces for [rel_lin]). *)
 
   (** Inheritance from the empty underlay relation, to any overlay

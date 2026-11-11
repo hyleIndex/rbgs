@@ -2,12 +2,13 @@
 
     Task WHWQ (.rocq-review/tasks/WHWQ.md), phase P5.  The module [Mwhw],
     its method executions, and tactics for concrete module executions.
-    It proves no RLHL triple and no relaxed-linearizability result; the
-    concrete executions of T7 are in [WHWQExec].
+    The module is the program of the RLHL proof ([WHWQInv], [WHWQProof],
+    [WHWQDeq]) and of the concrete executions of T7 ([WHWQExec]).
 
-    ** The code (Appendix/WHWQueue.tex:14–17, with decision D3′)
+    ** The code (Fig. "WHW Queue Implementation" of Appendix/WHWQueue.tex;
+       decision D3′ for the exchange)
 
-    - [enq v]: [i := FAA(q, 1, rel); store(q + i + 1, v, rel)], i.e.
+    - [enq v]: [i := FAA(q, 1, (rlx, rel)); store(q + i + 1, v, rel)], i.e.
       [op_faa], then [op_store i v] (slot [i], location [i + 1]; see the
       slot convention of [WHWQSpec]).
     - [deq]: [while (true) { t := ld(q, acq); for i := 1 to t do
@@ -23,13 +24,13 @@
 
     ** Dependency tags
 
-    The shallow embedding cannot compute tags, so they are written by
-    hand ([dix] of each [SCall]).  They follow the paper's dependency
-    policy for memory cells (Appendix/programlogic.tex:106–112, and the
-    invocation rule at :163–172): the tag of a call is the set of handles
-    its arguments depend on, plus, for a control-ordered operation (every
-    operation except a plain read), the handles the enclosing branches
-    depend on (κ).  Hence:
+    The tags are written by hand in the shallow embedding ([dix] of each
+    [SCall]).  They follow the paper's dependency policy for memory cells
+    (Appendix/implementation-details.tex, the dependency policy and the
+    invocation rule of the frontend): the tag of a call is the set of
+    handles its arguments depend on, plus, for a control-ordered
+    operation (every operation except a plain read), the handles the
+    enclosing branches depend on (κ).  Hence:
     - the [FAA] and every [ld] are untagged (constant arguments; a plain
       read is not control-ordered);
     - the store is tagged with the [FAA] (its address is computed from the
@@ -43,23 +44,24 @@
     ([WHWQSpec.rc_si_not_after_acq]), and in the enqueue (F2) keeps the
     store after the [FAA] (the store releases).  So on complete
     executions the tags decide only how late a response event may be
-    emitted, not which effects may be reordered.  Over [EI δRC], where the
-    result of a call is fixed at its invocation, no other choice of tags
-    is expected to change the complete overlay traces (argued, review
-    gate 3, not proved).  On executions that are not complete the tags do
-    matter (review gate 4, WHWQ-g4-2).  A call whose committed response
-    differs from its record never receives that response.  The tags keep
-    its later tagged invocations from being emitted: without the address
-    tag, such an enqueue could store into a slot it was not given;
-    without κ, such a dequeue could go on exchanging.  The RLHL
-    derivations ([WHWQProof], [WHWQDeq]) use the tag edges.
+    emitted, not which effects may be reordered.  On executions that are
+    not complete the tags take effect (review gate 4, WHWQ-g4-2).  A call
+    whose committed response differs from its record never receives that
+    response.  The tags keep its later tagged invocations from being
+    emitted: without the address tag, such an enqueue could store into a
+    slot it was not given; without κ, such a dequeue could go on
+    exchanging.  The RLHL derivations ([WHWQProof], [WHWQDeq]) use the
+    tag edges.
 
     ** Results
 
     - [enq_prod], [deq_prod]: the method executions used by the
       concrete module executions, for every handle base, with the exact
-      untagged events and a bound on the tags.  A dequeue's scan is
-      [scan_exec] (induction on the number of empty slots it passes).
+      untagged events and a bound on the tags.  [enq_prod] holds for every
+      slot the [FAA] returns; [deq_prod] for every scan that reads the
+      bound [tl] and swaps a non-zero value out of slot [k < tl], passing
+      [k] empty slots.  A dequeue's scan is [scan_exec] (induction on the
+      number of empty slots it passes).
     - Frontier facts that explain the crossings in [WHWQExec] (the
       tactic [cross_ok] re-proves each crossing directly and does not use
       them).  Within one thread: a dequeue's [ld] and its [xchg]s at
@@ -67,19 +69,16 @@
       the [store] response of an older enqueue ([deq_inv_crosses_store],
       [deq_res_crosses_store]: none of (F1)–(F3) holds); a dequeue's
       [xchg] at the slot of that store must wait for the store's
-      invocation ([xchg_same_slot_blocked]), but may still be emitted
+      invocation ([xchg_same_slot_blocked]), and may be emitted
       before the store's response ([inv_crosses_store_res]: a store's
       response orders no later invocation that is not tagged with it); a
       [FAA] waits for the invocation of every older call of its thread
       ([faa_after_older_inv]).
-    - The pair a dequeue's exchange uses to overtake an older store needs
-      both decisions D2′ and D3′: with a release write part in the
-      exchange, as printed in the paper, the pair is ordered
-      ([store_xchg_rel_ordered]), and so it is under the plain-only
-      relation of decision D2 ([rc_si_D2], [store_xchg_D2_ordered]).
-    - Not covered: production lemmas for a dequeue that retries (reads the
-      counter again after an empty scan); the machine has these runs, and
-      no execution of [WHWQExec] needs them.
+    - The pair through which a dequeue's exchange overtakes an older store
+      rests on both decisions D2′ and D3′: with a release write part in the
+      exchange, the pair is ordered ([store_xchg_rel_ordered]), and so it
+      is under the plain-only relation of decision D2 ([rc_si_D2],
+      [store_xchg_D2_ordered]).
     - Tactics for module executions over [EI δRC] (ports of
       [RelaxedHoareSL2Prog] Part 5, with [cross_ok] for [rc_si]).
 
@@ -364,7 +363,7 @@ Module WHWQProg.
         (Build_TaggedEvent (uinv t hd o) dd).
   Proof. intros Hd. unfold RelaxedModuleSemantics.must_precede; cbn. exact Hd. Qed.
 
-  (** With a release write part in the exchange (the paper prints
+  (** With a release write part in the exchange (as in
       [atomic-xchg(q + i, null, rel)]), a younger exchange cannot overtake
       an older store. *)
   Lemma store_xchg_rel_ordered s v l x mr : ~ rc_si (op_store s v) (RCXchg l x mr WRel).

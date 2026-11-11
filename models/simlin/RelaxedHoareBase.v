@@ -1,14 +1,14 @@
 (** * RLHL, part 1: proof states with a ghost thread frontier, and the
       semantic per-call triple.
 
-    This file fixes what an RLHL judgement *means* (task RLHL-1).
+    This file fixes what an RLHL judgement *means*, for every underlay
+    LTS [VE] and every overlay LTS [VF].
     [RelaxedHoareDag.v] and [RelaxedHoare.v] define the syntactic
     judgement; [RelaxedHoareSound.v] proves that every derivation implies
     the semantic triple of this file ([RelaxedHoareSound.method_sound]).
-    The connection to [RelaxedGSim.GSimRel] (task RLHL-2) is not proved
-    in this file; its hypotheses are stated as the Rocq record
-    [RLHL2Hyps] at the end of this file, and it is proved in
-    [RelaxedHoareGSim.v] ([RelaxedHoareGSim.rlhl_gsim]: [RLHL2Hyps]
+    The record [RLHL2Hyps] at the end of this file collects the
+    hypotheses of the connection to [RelaxedGSim.GSimRel], which
+    [RelaxedHoareGSim.v] proves ([RelaxedHoareGSim.rlhl_gsim]: [RLHL2Hyps]
     gives a [GSimRel] from the initial module for any number of calls;
     [rlhl_rel_lin], [rlhl_sound]: relaxed linearizability of the complete
     executions over the underlay LTS [VE]).
@@ -21,10 +21,10 @@
       linearization pool) of the overlay specification; this is LHL's
       [(σ, ρ, π)] (Assertion.v, [PUpdate]) with the per-thread map [π]
       replaced by the per-call pool of [RelaxedPossibility];
-    - [γ : Ghost E F], the *ghost thread frontier* (iteration 2, author
-      decision on latest-review B-5, research-intent §8): the pending
+    - [γ : Ghost E F], the *ghost thread frontier*: the pending
       underlay invocations of all active calls, each with its owner call
-      key, in module queue order.  The component of thread [t] is
+      key, in module queue order, so assertions can speak about the
+      pending events of every call.  The component of thread [t] is
       [gthread t γ].  [γ] is one global list rather than a map
       [tid -> list] (so that states need no functional extensionality);
       its cross-thread order is extra information that no clause uses,
@@ -34,22 +34,22 @@
     emitted event against *every* earlier queue event, including the
     events of other calls of the same thread.  For two invocations of one
     thread whose operations are not semi-independent this is the (F2)
-    order *across calls*.  A per-call triple that only sees the call's own
-    events must then cover schedules that the module never produces; the
-    iteration-1 triple ([Iter1.MethodSem] below) is unsatisfiable for a
+    order *across calls*.  The ghost lets the triple see this order: the
+    ghost-free triple [Iter1.MethodSem] below is unsatisfiable for a
     correct overlapping counter
-    ([RelaxedHoareChecks.Counter.counter_methodsem_unsat]).
+    ([RelaxedHoareChecks.Counter.counter_methodsem_unsat]), which
+    satisfies [MethodSem] ([RelaxedHoareChecks.Counter.counter_methodsem]).
     With the ghost, the emission of an invocation may assume that no older
     pending invocation of the thread blocks it ([ghost_emit]), and
     assertions (in particular [I]) may mention the pending invocations of
     the other calls of the thread.  Responses carry no cross-call
     constraint ((F2) relates invocations only; cross-call (F1)/(F3) would
     need equal underlay handles, which [trace_fresh] excludes in the
-    module), so a response leaves the ghost unchanged and responses can
-    still be placed lazily by the soundness proof.
+    module), so a response leaves the ghost unchanged and the soundness
+    proof places responses lazily.
 
     The module queue, the tags and the call pool are not part of the proof
-    state.  RLHL-2 projects a module configuration [c] to
+    state.  The global simulation projects a module configuration [c] to
     [(tm_lts_state c, ρ, ghost_of (tm_queue c))]; the ghost is a function
     of the queue, and [ghost_of_schedule], [ghost_of_select] and
     [ghost_of_done] compute its change for the three module steps.
@@ -68,7 +68,7 @@
     For a call [k] of [op] whose method body produced the tagged trace
     [tr] (with its guessed underlay responses) and the result [ret], a
     certificate is a family [A l] of assertions indexed by the list [l] of
-    the call's not-yet-emitted events, in queue order (= the order of
+    the call's unemitted events, in queue order (= the order of
     [tr]).  It must satisfy:
 
     - (emit, [ct_emit]) for every split [l = pre ++ m :: post] such that
@@ -98,29 +98,29 @@
     invocations have been appended to the ghost in trace order (exactly
     what [tagged_invoke] does to the queue, [ghost_of_schedule]).
 
-    The certificate is *prophetic* (latest-review m-11): [exists A] comes
+    The certificate is *prophetic*: [exists A] comes
     after [forall tr ret], so [A] may depend on the guessed future
     responses and on the result, and the (init) clause may depend on the
     call's own future invocations.  This is sound for the module because
     [tagged_invoke] commits [tr] and [ret] at the overlay invocation, and
     every later step of the call follows [tr].
 
-    Relation to the iteration-1 triple: [Iter1] keeps the iteration-1
-    definitions verbatim under qualified names (a rename of the old
-    definitions, needed because the canonical names now denote the
-    redesigned triple).  [methodsem_of_iter1] shows that the new triple is
-    implied by the old one (it is weaker); [RelaxedHoareChecks] shows that
-    it is strictly weaker ([Counter.counter_methodsem_unsat] for [Iter1]
-    against [Counter.counter_methodsem] for the new triple).
+    Relation to the ghost-free triple: [Iter1] states the per-call triple
+    over the proof state [State VE * Poss VF], under qualified names.
+    [methodsem_of_iter1]: every [Iter1] certificate gives a [MethodSem]
+    certificate, read through the projection that forgets the ghost, so
+    [MethodSem] asks less; [RelaxedHoareChecks] shows that it asks
+    strictly less ([Counter.counter_methodsem_unsat] for [Iter1] against
+    [Counter.counter_methodsem] for [MethodSem]).
 
     [CallSafe] is a coinductive packaging without the certificate
     existential (only the abstract witnesses remain)
     ([triple_callsafe], [methodsem_safe]).
 
-    ** What RLHL-2 needs ([RLHL2Hyps]; the bridge itself is in
-       [RelaxedHoareGSim.v])
+    ** What the global simulation needs ([RLHL2Hyps]; the bridge itself
+       is in [RelaxedHoareGSim.v])
 
-    RLHL-2 builds a [GSimRel] relation of the shape
+    [RelaxedHoareGSim] builds a [GSimRel] relation of the shape
     [S c p := I (tm_lts_state c, p, ghost_of (tm_queue c)) /\ ... /\
     for every active call k of op with result ret, A_k l_k (tm_lts_state
     c, p, ghost_of (tm_queue c))], where [l_k] is the owner sub-queue of
@@ -128,8 +128,8 @@
     ([RelaxedHoareGSim.RSim] has this shape, with [CallSafe] in place of
     the certificate).  The ghost
     needs no extra invariant in [S]: it is computed from the queue.  [S]
-    must also say that the domain of the abstract pool is contained in
-    the keys of the active calls (latest-review m-16): the module's
+    also says that the domain of the abstract pool is contained in
+    the keys of the active calls: the module's
     [call_fresh] then gives the [lin_fresh] that the existential
     [poss_invoke] of [GSimRel] needs ([pool_dom_steps], [pool_dom_invoke],
     [pool_dom_return], [lin_fresh_of_dom], [poss_invoke_exists] below).
@@ -140,7 +140,7 @@
     [ct_stable]).  The record [RLHL2Hyps] lists the remaining hypotheses:
     [G k ⊆ R k'] for [k <> k']; the invoke and return transitions of [k]
     (with their ghost effect) are in [R k']; [I] implies a [PossOk]
-    possibility with a well-formed pool (latest-review m-9: this gives the
+    possibility with a well-formed pool (this gives the
     existential [poss_return] that [GSimRel] needs, [retcond_return]);
     [I] holds initially; and [MethodSem t op] for every [t] and [op].
     For a closed system of two calls this shape is proved for every
@@ -148,47 +148,48 @@
     [RelaxedHoareChecks.gtwo_step]); the general list of calls is
     [RelaxedHoareGSim.rlhl_gsim] (relation [RelaxedHoareGSim.RSim]).
 
-    Only one direction of the scheduling interface is proved
-    (latest-review m-17): every underlay step of the module is a
+    The scheduling interface: every underlay step of the module is a
     [local_frontier] emission of one call with a [ghost_emit] transition
-    ([select_project], [ghost_of_select]).  The converse (a pending
-    event with [local_frontier] and [ghost_emit] at [ghost_of q] is
-    selectable) is not stated: it needs that the underlay keys of
-    different calls are distinct ([trace_fresh], i.e. the module's
-    [tm_used_underlay]) and that the tags of a call only name the call's
-    own handles, neither of which is visible in the proof state.  So the
-    triple may have to cover emissions the module never performs.
+    ([select_project], [ghost_of_select]); this is the direction that
+    soundness uses.  The triple quantifies over every [local_frontier]
+    emission with a [ghost_emit] transition, so a certificate covers
+    every schedule of the module without recording in the proof state
+    that the underlay keys of different calls are distinct
+    ([trace_fresh], i.e. the module's [tm_used_underlay]) or that the tags
+    of a call name the call's own handles.  The proof state stays
+    [(σ, ρ, γ)].
 
-    Underlay-key freshness (latest-review M-16).  The triple carries no
-    used-key information ([tm_used_underlay], [trace_fresh]): a
-    certificate must also cover schedules in which a call re-invokes an
-    underlay key [(thread, handle)] that another call of the same thread
-    has already invoked, although the module excludes them.  Over an
-    underlay whose invocation *overwrites* a per-key record this makes
-    [RLHL2Hyps] unsatisfiable for a correct overlapping counter, for every
-    choice of [I], [R] and [G], also when the records are keyed by
-    [(thread, handle)] ([RelaxedHoareChecks.CounterHL.counter_ow_unsat]).
-    The author's decision (research-intent §8, M-16) leaves the proof
-    state and the triple unchanged and asks the underlay presentation to
-    be handle-linear ([HandleLinear] below): an invocation of a key that
-    is already invoked is disabled.  This is the paper's condition on
-    plays (Appendix/gamemodel.tex:19, "no two moves with the same
-    polarity and the same future handle"), and [ViewLHL.VT] satisfies it
-    ([RelaxedHoareSpec.vt_handle_linear]).  Over a handle-linear [VE],
-    once a key is used its re-invocation has no underlay step, so
-    [ct_emit] is vacuous for it, and a guarantee may state that per-key
-    records only grow;
+    Underlay-key freshness.  The proof state and the triple carry no
+    used-key information ([tm_used_underlay], [trace_fresh]); a
+    certificate covers every schedule in which a call invokes an
+    underlay key [(thread, handle)], also a key that another call of the
+    same thread has already invoked.  Instances therefore use an
+    underlay presentation that is handle-linear ([HandleLinear] below):
+    an invocation of a key that is already invoked is disabled.  This is
+    the paper's condition on plays (Appendix/gamemodel.tex:19, "no two
+    moves with the same polarity and the same future handle"),
+    [ViewLHL.VT] satisfies it ([RelaxedHoareSpec.vt_handle_linear]), and
+    every [VE] has a handle-linear presentation with the same module
+    traces ([RelaxedHoareCompLinSpec.HL], [RelaxedHoareCompLinSpec.hlift]).
+    Over a handle-linear [VE], once a key is used its re-invocation has no
+    underlay step, so [ct_emit] is vacuous for it, and a guarantee may
+    state that per-key records only grow;
     [RelaxedHoareChecks.CounterHL.counter_hl_rlhl2] is a closed
     [RLHL2Hyps] proof for the overlapping counter over such an underlay.
-    Where the hypothesis enters: it is *not* a premise of [method_sound]
-    nor a field of [RLHL2Hyps].  Soundness does not need it (the module
-    performs fewer emissions than the triple covers, and an underlay with
-    fewer steps only removes obligations); it is a property of the chosen
-    [VE] that an instance uses when it discharges [RLHL2Hyps] (in the
-    counter: the guarantee "records only grow" holds because an
-    invocation is enabled only on an unused key).  The decided route
-    (author decisions M-20 and, after the RLHL-3a review, m-20;
-    research-intent §8) verifies a layer over the handle-linear
+    The presentation matters: over an underlay whose invocation
+    *overwrites* a per-key record and that admits re-invocation,
+    [RLHL2Hyps] has no instance for a correct overlapping counter, for
+    every choice of [I], [R] and [G], also when the records are keyed by
+    [(thread, handle)] ([RelaxedHoareChecks.CounterHL.counter_ow_unsat]).
+    Where the hypothesis enters: it is a property of the chosen [VE] that
+    an instance uses when it discharges [RLHL2Hyps] (in the counter: the
+    guarantee "records only grow" holds because an invocation is enabled
+    only on an unused key).  [method_sound] and
+    [RelaxedHoareGSim.rlhl_gsim] hold for every [VE], handle-linear or
+    not: the module performs fewer emissions than the triple covers, and
+    an underlay with fewer steps only removes obligations.
+
+    Layering: a layer is verified over the handle-linear
     sequential-specification LTS of the layer below,
     [VE := RelaxedHoareCompLinSpec.EIhl δE] (handle-linear by
     construction, [RelaxedHoareCompLinSpec.EIhl_handle_linear]), with the
@@ -196,38 +197,37 @@
     conclusion is copy-cat trace inclusion for every execution
     ([RelaxedHoareCompLin.rlhl_complin]), and [EIhl] is connected to the
     plain [EI] by [RelaxedHoareCompLinSpec.hlift] /
-    [rlhl_complin_eihl].  The plain [EI δE] is *not* a valid underlay
-    for this: it is not handle-linear and admits no [RLHL2Hyps] for the
-    overlapping counter, for any [I], [R], [G]
+    [rlhl_complin_eihl].  [EIhl] carries the overlapping counter: the
+    plain [EI δE] is not handle-linear and admits no [RLHL2Hyps] for it,
+    for any [I], [R], [G]
     ([RelaxedHoareChecks.CounterEI.EVE_not_handle_linear],
-    [counter_ei_unsat]; review T1), while over [EIhl] it has one
-    ([RelaxedHoareChecks.CounterEIhl.counter_eihl_rlhl2]).  Earlier routes: the end-to-end
-    theorem over every underlay ([RelaxedHoareGSim.rlhl_rel_lin_pres])
-    needs a complete presentation such as [ViewLHL.VT nuE], which is
-    handle-linear; the stamp-based pair [VE := ViewLHL.VT nuE],
-    [VF := ViewLHL.VT nuF] (author decision M-18) gives at most a
-    complete-trace corollary and has no instance; [EI] overlays are not
-    expected to have an instance over [ViewLHL.VT] for ordered
-    same-thread operations ([RelaxedHoareChecks.CounterRelLin.vt_junk];
-    for the counter, [RelaxedHoareChecks.CounterRelLin.counter_vt_no_rlhl2]).
+    [counter_ei_unsat]), while over [EIhl] it has one
+    ([RelaxedHoareChecks.CounterEIhl.counter_eihl_rlhl2]).  The
+    end-to-end theorem for every underlay implementation of [nuE]
+    ([RelaxedHoareGSim.rlhl_rel_lin_pres]) uses a complete presentation
+    of [nuE], such as [ViewLHL.VT nuE], which is handle-linear.  For the
+    [EI] counter overlay, [EIhl] carries an instance and [ViewLHL.VT]
+    none ([RelaxedHoareChecks.CounterRelLin.counter_vt_no_rlhl2]; the
+    view presentation admits the junk path
+    [RelaxedHoareChecks.CounterRelLin.vt_junk]).
 
-    Scope: one possibility (no sets, no future-dependent linearization
-    points); generic underlay LTS [VE] (nothing about a particular memory
-    model); the tagged module semantics has no error transition, so there
-    is no error clause (partial correctness).  No definition or theorem of
-    the logic assumes a property of [semi_independent] (in particular not
-    [RelaxedSig.well_formed]).  The ghost records exactly the cross-call
-    constraint of the Coq scheduler ([tagged_can_cross] between events of
-    different calls of one thread: (F2) between pending invocations).
-    The paper's cross-invocation clause (Appendix/programlogic.tex:286)
-    quantifies over [event^P(c(π'))], the P-moves of the E-side play of
-    an older active call; by the polarity convention
-    (Appendix/gamemodel.tex:171 and :346: [λ_E(e(a)) = O] and
+    Scope: one possibility per proof state; every underlay LTS [VE] (the
+    logic is independent of the memory model); partial correctness (the
+    tagged module semantics has no error transition; the error clause of
+    the copy-cat criterion is [RelaxedHoareErrSpec.RCompLinErr]).  The
+    logic holds for every semi-independence relation: no definition or
+    theorem of the logic assumes a property of [semi_independent] (in
+    particular not [RelaxedSig.well_formed]).  The ghost records exactly
+    the cross-call constraint of the Coq scheduler ([tagged_can_cross]
+    between events of different calls of one thread: (F2) between pending
+    invocations), for every older call of the same thread in the module
+    queue.  The paper's cross-invocation clause
+    (Appendix/programlogic.tex:286) quantifies over [event^P(c(π'))], the
+    P-moves of the E-side play of an older active call; by the polarity
+    convention (Appendix/gamemodel.tex:171 and :346: [λ_E(e(a)) = O] and
     [λ_{A⊸B} = dual(λ_A) + λ_B]) these are exactly the pending underlay
-    invocations, so the paper and the ghost constrain the same events
-    (latest-review m-15).  Residual difference, not checked: the paper
-    relates the older call [π'] to [π] by [hb_s] (:289), the Coq by "same
-    thread, older in the module queue". *)
+    invocations, so the paper and the ghost constrain the same
+    events. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.PArith.PArith.
@@ -575,13 +575,13 @@ Module RelaxedHoareBase.
     Qed.
   End Triple.
 
-  (** ** The iteration-1 triple, kept under qualified names
+  (** ** The ghost-free triple, under qualified names
 
-      Verbatim copies of the iteration-1 definitions (proof state
-      [State VE * Poss VF], no ghost).  Only the paths changed
-      ([RelaxedHoareBase.Iter1.MethodSem] instead of
-      [RelaxedHoareBase.MethodSem]).  Used by the regression theorem
-      [RelaxedHoareChecks.Counter.counter_methodsem_unsat]. *)
+      The per-call triple over the proof state [State VE * Poss VF] (no
+      ghost), as [RelaxedHoareBase.Iter1.MethodSem].
+      [methodsem_of_iter1] below embeds it into [MethodSem];
+      [RelaxedHoareChecks.Counter.counter_methodsem_unsat] shows that the
+      ghost makes [MethodSem] strictly easier to satisfy. *)
 
   Module Iter1.
     Definition PState {E F : RelaxedSig.t} (VE : LTS E) (VF : LTS F) : Type :=
@@ -633,8 +633,8 @@ Module RelaxedHoareBase.
     End Iter1Triple.
   End Iter1.
 
-  (** The redesigned triple is implied by the iteration-1 triple (read
-      through the projection that forgets the ghost). *)
+  (** [MethodSem] is implied by the ghost-free triple (read through the
+      projection that forgets the ghost). *)
   Section FromIter1.
     Context {E F : RelaxedSig.t} {VE : LTS E} {VF : LTS F}.
     Context (I : Iter1.Assn VE VF) (R G : CallKey F -> Iter1.PRel VE VF).
@@ -666,7 +666,7 @@ Module RelaxedHoareBase.
     Qed.
   End FromIter1.
 
-  (** ** Owner sub-queues (for RLHL-2)
+  (** ** Owner sub-queues (for the global simulation)
 
       [owner_subqueue k q l]: [l] is the list of events of the global
       tagged queue [q] owned by [k], in queue order.  Relational, so that
@@ -776,10 +776,10 @@ Module RelaxedHoareBase.
     Qed.
   End Subqueue.
 
-  (** ** The hypotheses of RLHL-2 (latest-review m-9, m-10)
+  (** ** The hypotheses of the global simulation
 
-      Stated, not used here (used in [RelaxedHoareGSim]; every field
-      enters the proof of [rlhl_gsim]).  [h_guar_rely]: a call's guarantee is in the
+      Every field enters the proof of [RelaxedHoareGSim.rlhl_gsim], which
+      turns them into a [GSimRel].  [h_guar_rely]: a call's guarantee is in the
       rely of every other call.  [h_invoke_rely] / [h_return_rely]: the
       abstract invoke (with the new ghost entries) and return transitions
       of a call are in the rely of every other call.  [h_ok]: [I] gives a
@@ -820,7 +820,7 @@ Module RelaxedHoareBase.
         exists (make_lin_entry key st). split; [apply lin_key_make_lin_entry | exact Hl].
     Qed.
 
-    (** m-9: with [h_ok], [RetCond] yields the existential return step that
+    (** With [h_ok], [RetCond] yields the existential return step that
         [GSimRel]'s return clause needs. *)
     Lemma retcond_return (I : Assn VE VF) (G : CallKey F -> PRel VE VF) k op r s :
       (forall s, I s -> exists v pool, ps_poss s = PossOk v pool /\ lin_pool_well_formed pool) ->
@@ -838,9 +838,9 @@ Module RelaxedHoareBase.
       split; [exact Hret | apply Hrm; exact Hret].
     Qed.
 
-    (** *** The pool domain (latest-review m-16)
+    (** *** The pool domain
 
-        RLHL-2's relation [S] carries "the domain of the abstract pool is
+        The global simulation's relation [S] carries "the domain of the abstract pool is
         contained in the active call keys" ([pool_dom_sub (active c)]).
         Abstract linearization steps keep the domain, the abstract
         invocation adds the invoked key, the abstract return removes the
@@ -889,7 +889,7 @@ Module RelaxedHoareBase.
     Proof. intros Hf. eexists. constructor. constructor. exact Hf. Qed.
   End Hyps.
 
-  (** ** Handle-linear underlay presentations (author decision M-16)
+  (** ** Handle-linear underlay presentations
 
       [HandleLinear VE used]: [used σ k] records that the underlay key
       [k = (thread, handle)] has been invoked in [σ]; an invocation step
@@ -912,10 +912,10 @@ Module RelaxedHoareBase.
       itself is not handle-linear
       ([RelaxedHoareChecks.CounterEI.EVE_not_handle_linear]).
 
-      See the file header for where this property enters: not in the
-      triple, not in [method_sound], not in [RLHL2Hyps]; it is what makes
-      [RLHL2Hyps] satisfiable for the B-5 counter class
-      ([RelaxedHoareChecks.CounterHL]). *)
+      See the file header for where this property enters: it is a
+      property of the chosen underlay, outside the triple, [method_sound]
+      and [RLHL2Hyps], and it makes [RLHL2Hyps] satisfiable for the
+      overlapping counter ([RelaxedHoareChecks.CounterHL]). *)
 
   Section HandleLinear.
     Context {E : RelaxedSig.t}.

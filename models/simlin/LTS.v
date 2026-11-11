@@ -76,8 +76,6 @@ Module LTSSpec.
   (* ⊗ᵥ : horizontal composition (tensor) of LTSs. *)
   Notation "L1 ⊗ᵥ L2" := (tens_lts L1 L2) (at level 40, left associativity).
 
-  (* TODO: instantiate Jeremie's lts as LTS *)
-
   Ltac inversion_thread_event_eq :=
   match goal with
   | H : ?e1 = ?e2 |- _ =>

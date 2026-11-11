@@ -1,14 +1,12 @@
-(** * The implementation-side error obligation has teeth: the negative
-      half of [m8_gap] (task RLHL-latch L.10, part 1; plan §2.1,
-      RLHL-3c.md "m-8", design A §8; RD-10)
+(** * The implementation-side error obligation of [RCompLinErr] rejects
+      a module that misuses a lower lock
 
-    Purpose.  [RelaxedHoareErrSpec.RCompLinErr] obliges an implementation
-    to have every one of its error traces licensed by its own
-    specification (author decision m-8 / D5 (i), research-intent §8,
-    2026-10-15).  For LatchSet's underlay [EIhl δcoh] this obligation is
-    vacuous ([Error := False]).  This file exercises it on an underlay
-    that does have errors: a lower lock with a precondition, and a module
-    [Mbad] that misuses it.
+    [RelaxedHoareErrSpec.RCompLinErr] obliges an implementation to have
+    every one of its error traces licensed by its own specification.
+    This file exercises the obligation on an underlay that has errors: a
+    lower lock with a precondition, and a module [Mbad] that misuses it.
+    For every error-free overlay presentation, the obligation rejects
+    [Mbad] ([m8_gap_neg_any]).
 
     ** Objects
 
@@ -22,14 +20,17 @@
       [RelaxedHoareErrSpec.EIe]): [LAcq t'] is an error unless [t' = t]
       (the caller passes its own id); [LRel] is an error unless the lock
       is held by the caller ([fst σ = Some t]).  "Release only when held
-      by the caller".
+      by the caller": the acquire carries the acquirer's id and
+      [bad_lock] uses the thread argument of [EIe]'s [bad], so the
+      precondition can name the caller.  The rejection below uses its
+      release-while-free case.
     - [G1]: the overlay, one operation [Go : unit], handles [nat],
       semi-independence ∅; [δG] always succeeds; its specification [EI δG]
       has no error.
     - [Mbad Go t := acquire; release; release] (each [call]ed: [Future]
       then [Wait]).  The second release is a misuse.
 
-    ** Results (all closed under the global context, Rocq 9.3.0)
+    ** Results (all closed under the global context)
 
     - [mbad_produces]: the method trace [mtr t] of [Mbad Go t] (six
       events, explicit dependency tags).
@@ -42,12 +43,11 @@
       active call [(t0, 0)].
     - [m8_gap_neg_any]: for every error-free overlay presentation [VF]
       and every [v0], [~ RCompLinErr Mbad (EIe δlock bad_lock) (None, [])
-      VF v0].  [m8_gap_neg]: the instance [VF := EI δG] (plan §2.1).
+      VF v0].  [m8_gap_neg]: the instance [VF := EI δG].
     - [mbad_err_trace_licensed] (contrast; a use of
       [RelaxedHoareErrSpec.cc_license_indep] with the empty prefix
       [p := []], so its semi-independence side condition is vacuous
-      here; LatchSet's L.11 is where that condition is exercised): over
-      the overlay
+      here): over the overlay
       specification [EIe δG bad_go] whose precondition forbids [Go]
       altogether, the same error trace is in [RTracesClosed].  So the
       rejection above is caused by the overlay specification having no
@@ -58,35 +58,17 @@
     - K: every declaration of this file is closed (no [classic], no
       [eq_rect_eq]); results are compared by computation and
       [discriminate] on non-dependent constructors only.
-    - S: [m8_gap_neg_any] is universal over error-free overlay
-      presentations.  [mbad_err_trace_licensed] is about one trace, not
-      [RCompLinErr] for all traces of [Mbad].
-    - P: the paper has no error clause (see [RelaxedHoareErrSpec], P).
-    - R: latest-review m-8: a spec-side licence alone is unsound for
-      layering (counterexample "acquire; release; release" over a lower
-      lock that does not block on misuse).  [m8_gap_neg] shows that the
-      decided notion [RCompLinErr], with the implementation-side
-      obligation, rejects that module.
-
-    ** Deviations from the plan, and provisional decisions
-
-    - The plan's lock ([δlock false Acq tt true], [bad_lock (s, _) _ Rel
-      := s = false]) cannot say "held by the caller": [δ] in [ei_step]
-      receives no thread id (m-37).  The task asks for "release only when
-      held by the caller", so the acquire carries the acquirer's id
-      ([LAcq t], the "tid-carrying operations" alternative of m-37) and
-      [bad_lock] uses the thread argument of [EIe]'s [bad] (D5 (ii),
-      RD-9).  The negative half needs only "release while free".
-    - RD-10 (negative half only in the first deliverable): followed.
-    - The positive half of [m8_gap] (the old [RLHL2Hyps] over [EIhl
-      δlock] holds for [Mbad] because the misuse blocks) is NOT here: it
-      needs a full RLHL invariant (design A §8 estimates about 250 lines)
-      and was optional ("only if cheap").  Note that with overlapping
-      same-thread calls a [Go] call of [Mbad] can return over [EI δlock]
-      (another call of the same thread may re-acquire before the second
-      release), so that invariant is not trivial.  Hence [m8_no_rlhl2E]
-      (design A §8) is also not here; it would need the deferred
-      [RLHL2HypsE] anyway. *)
+    - S: [m8_gap_neg_any] holds for every error-free overlay
+      presentation [VF] and every initial state [v0].
+      [mbad_err_trace_licensed] places the error trace of
+      [mbad_err_trace] in [RTracesClosed (EIe δG bad_go) (tt, [])].
+    - P: the error clause follows CompLin's ([CompLin.v], Def. 4.1,
+      [ImplTracesClosed]), as in [RelaxedHoareErrSpec] (see its P).
+    - R: review concern m-8: a specification-side licence alone does
+      not suffice for layering (the module acquire; release; release
+      over a lower lock that does not block on misuse).  [m8_gap_neg]
+      shows that [RCompLinErr], with its implementation-side obligation,
+      rejects that module. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.PArith.PArith.
@@ -261,7 +243,7 @@ Module RelaxedHoareLockErr.
     (forall ev q, ~ Error VF ev q) -> ~ RCompLinErr Mbad (EIe δlock bad_lock) (None, []) VF v0.
   Proof. intros Hne HC. exact (noerr_rejects_err_trace VF v0 _ _ _ Hne (HC _ mbad_err_trace)). Qed.
 
-  (** The negative half of [m8_gap] (plan §2.1). *)
+  (** The instance over the error-free overlay specification [EI δG]. *)
   Theorem m8_gap_neg : ~ RCompLinErr Mbad (EIe δlock bad_lock) (None, []) (RelaxedHoareSpec.EI δG) (tt, []).
   Proof. apply m8_gap_neg_any. intros ev q H. exact H. Qed.
 

@@ -1,4 +1,5 @@
-(** * SeqLock ⊗ COH[z]: explicit real time and incomplete executions
+(** * SeqLock ⊗ COH[z]: the composition theorem under explicit real time
+      and for incomplete executions
 
     Extends the witness-level development of [SeqLockCOH] (unchanged) in
     two directions.
@@ -34,7 +35,7 @@
       exactly that of the timing).  Its witness lists the underlay calls
       that the completion keeps, called present: those that have
       responded and those completed by an appended response; the others
-      are not yet emitted, or are pending invocations that the completion
+      are unemitted, or are pending invocations that the completion
       drops.  [WF_inc] is [WF] with completeness asked of completed
       operations only, plus closure ([wfi_closed]): if a call is present,
       so is every earlier call of its thread, across operations, that has
@@ -50,13 +51,13 @@
       that is not semi-independent of it cannot be dropped (the Step rule
       of the module semantics only orders the emission of the two,
       earlier first; it does not say which calls a completion may drop).
-      [RelaxedTraceLin] formalizes complete traces only, so this is a
-      modelling assumption, not linked to the trace semantics in Rocq.
-      It is needed: without it a write could have [x := v] absent and
-      [rel] present, and a read after the [rel] would return a torn pair
-      that no completion explains.  For a complete execution it follows
-      from completeness ([WF_WF_inc], [WF_inc_WF]); [wfi_pres] orders
-      present calls only and says nothing about absent ones.
+      Closure is a hypothesis of [WF_inc], stated on the witness, so the
+      theorems below hold for every incomplete execution that satisfies
+      it.  It excludes, for example, a write with [x := v] absent and
+      [rel] present ([rel_all]), after which a read could return a torn
+      pair.  For a complete execution it follows from completeness
+      ([WF_WF_inc], [WF_inc_WF]); [wfi_pres] orders present calls only
+      and says nothing about absent ones.
 
       The completion uses closure four times:
       - a pending write with no [acq] present has no call present: every
@@ -87,7 +88,7 @@
       completed z-read; a completed read; and a pending read that saw a
       torn state.
 
-    Scope: as in [SeqLockCOH], everything is at the level of underlay
+    Scope: as in [SeqLockCOH], every result is at the level of underlay
     witnesses. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat micromega.Lia.
@@ -576,7 +577,7 @@ Module SeqLockRT.
 
   (** *** Incomplete executions
 
-      [pend q] holds of the operations still pending.  The witness lists
+      [pend q] holds of the pending operations.  The witness lists
       the present calls (those the completion keeps); completed operations
       have all their calls present; and the present calls of a thread are
       closed under earlier calls of the thread with a preserved edge to
@@ -1081,7 +1082,8 @@ Module SeqLockRT.
     Qed.
 
     (** The new witness is valid: dropped calls are neutral, and the open
-        write still holds the lock when its missing calls are appended. *)
+        write holds the lock when its missing calls are appended
+        ([held_forever]). *)
     Lemma L_valid p e : nth_error (Lc X pend) p = Some e -> pre (run init (firstn p (Lc X pend))) e = true.
     Proof.
       unfold Lc. intros Hp.
@@ -1386,11 +1388,10 @@ Module SeqLockRT.
   (** Every incomplete execution of SeqLock ⊗ COH[z]: its completed
       operations, together with possibly the pending write that holds the
       lock and the pending z-writes already performed, satisfy the
-      conclusion of [WindowTable] with read ↦ rmb, write ↦ wmb.  For the
-      statement to be meaningful, [pend] must be the set of operations
-      without a response: [pend] is a parameter here, and with
-      [pend ≡ true] completeness is vacuous and every read is dropped.
-      [incomplete_seqlock_z_rt] ties it to the timing. *)
+      conclusion of [WindowTable] with read ↦ rmb, write ↦ wmb.  [pend]
+      is a parameter here, intended as the set of operations without a
+      response; the headline theorem [incomplete_seqlock_z_rt] ties it to
+      the timing, where it is exactly that set. *)
   Theorem incomplete_seqlock_z rc K X pend :
     WF_inc rc K X pend -> K_ok K = true ->
     exists X' f, Psi_ok X X' pend f /\ WT.Conclusion (dtable rc) (setting sl_cf rc K X').
@@ -1494,7 +1495,7 @@ Module SeqLockRT.
       preserved edge leads from the write's absent calls to its [RdZ].
       A thread with a pending operation followed by a completed one is
       allowed by the futures semantics (a thread may invoke while its
-      earlier invocations are still active).  Thread 1: a completed
+      earlier invocations are active).  Thread 1: a completed
       [read() = (0,0)].  Thread 2: a pending read whose first iteration
       saw the torn (1,0) and failed, and whose retry has only
       [get_ticket] present. *)

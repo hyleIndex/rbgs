@@ -2,9 +2,8 @@
 
     [BracketedComposition.bracketed_composition] derives relaxed
     linearizability of the overlay from a record [Hyps] of scheduling and
-    specification facts, which were justified there only in comments.
-    This file derives every field of [Hyps] from a complete execution of
-    the dependency-frontier module semantics
+    specification facts.  This file derives every field of [Hyps] from a
+    complete execution of the dependency-frontier module semantics
     ([RelaxedModuleSemantics.module_step_tagged]), and so obtains
     [bracketed_link]:
 
@@ -14,14 +13,18 @@
       other ([local_correct]), then every complete execution of [M] whose
       underlay part is relaxed linearizable w.r.t. the tensor of the
       component specifications has an overlay part that is relaxed
-      linearizable w.r.t. the tensor of the overlay specifications, with
-      no overlay semi-independence at all.
+      linearizable w.r.t. the tensor of the overlay specifications, for
+      the empty overlay semi-independence relation.
 
-    Components are not composed by a separate [⊎] operator: [M] is any
-    module whose methods are partitioned by [compF]; two lock-protected
-    objects side by side ([Lock(O1) ⊎ Lock(O2)]) are the special case of
-    two components.  Only complete executions (empty queue, every call
-    returned) and safety are treated.
+    The empty relation gives the strongest conclusion: the overlay
+    witness respects every same-thread order, and by
+    [RelaxedTraceLin.rel_lin_mono] the conclusion holds for every overlay
+    semi-independence relation.  [M] is any module whose methods are
+    partitioned into components by [compF], so the theorem covers every
+    number of components; two lock-protected objects side by side
+    ([Lock(O1) ⊎ Lock(O2)]) are the case of two components.  A complete
+    execution is one whose queue is empty and whose calls have all
+    returned.
 
     The instrumented semantics of [RelaxedModuleFacts] provides the
     scheduling facts; [RelaxedTraceLin] provides Def. 3.14 on traces. *)

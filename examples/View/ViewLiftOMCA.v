@@ -1,7 +1,14 @@
-(** * What [ViewLift] over SC memory cannot express (x86-TSO, ARMv8)
+(** * Load buffering as a futures trace, and the blocking runs of [ViewLift] over SC memory (x86-TSO, ARMv8)
 
-    [ViewLift] over the SC memory with two locations [x] ([true]) and [y]
-    ([false]): reads may be timestamped in the past, writes are appended.
+    [lb_rel_lin]: load buffering as a futures trace (thread 1 invokes the
+    write without waiting for the read) is relaxed linearizable, verified
+    by a timeline possibility run of [ViewPossibility] with all writes
+    appended.  The overlap does the work of a promise.  No blocking run
+    has this outcome, for any tables ([no_lb]).
+
+    The blocking runs.  [ViewLift] over the SC memory with two locations
+    [x] ([true]) and [y] ([false]): reads may be timestamped in the past,
+    writes are appended.
     The dependency table [d] and the synchronization table are
     arbitrary ([TPd]).  The runs of [VL (TPd d sy)] are those of a
     blocking client: each thread's operations respond in program order,
@@ -21,11 +28,7 @@
       forbids.  So no table makes [VL] both complete for n6 and precise
       for message passing.  The cause is store forwarding: under TSO a
       thread reads its own write before the write is visible to others,
-      and the later read need not follow the write.
-    - [lb_rel_lin]: load buffering as a futures trace (thread 1 invokes
-      the write without waiting for the read) is verified by a timeline
-      possibility run of [ViewPossibility], with all writes appended.  The
-      overlap does the work of a promise. *)
+      and the later read need not follow the write. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.PArith.PArith.

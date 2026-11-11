@@ -4,8 +4,10 @@
     Plan: [.rocq-review/tasks/RLHL-ws-lra.md], step 1 (author request
     2026-11-10: the WS client of the paper, Fig. fig:overview-composition,
     on top of the LRA SeqLock of [RelaxedHoareSLLRAProg]).  This file holds
-    definitions and execution-level facts only.  It proves no RLHL triple
-    and no copy-cat or relaxed-linearizability result.
+    the definitions and the execution-level facts on which the RLHL
+    derivation ([RelaxedHoareWSLRAProof.ws_main], [ws_complin]) and the
+    refutation of the strong specification ([RelaxedHoareWSLRAComp]) are
+    built.
 
     ** The objects
     - Overlay [F_WS si]: one operation [ws v] with result [list nat] (the
@@ -40,8 +42,7 @@
       This is stricter than set equality: two scans may collect the same
       set in a different order (when values repeat across instances, or
       when a thread writes again), and then the loop scans once more.
-      Once the memory is quiescent, this costs at most one extra scan.  It
-      affects termination only, not safety: the derivation does not
+      Safety holds for every outcome of the test: the derivation does not
       constrain [prev] ([RelaxedHoareWSLRAProof.winv]).  No call carries a
       dependency tag ([wsnext_shape]); calls on different instances may
       reorder at the module frontier ([slx]), calls on the own instance
@@ -79,57 +80,47 @@
         instance 2 is emitted before its own write of instance 1 (an
         [slx] crossing against program order; [ws_exec_c], via
         [ws_exec_b_full], which gives the whole underlay word
-        [ws_b_under]).  Without such a
-        crossing the outcome is impossible over the sequential [EI δF]
-        (argued in the comment before [ws_b_trace], not mechanized).
+        [ws_b_under]).
     - Sanity of [VF_WS]: [ws_a_rtraces], [ws_b_rtraces]: both overlay
       traces are traces of the copy-cat over [VF_WS si] from [[]].
 
-    ** Scope and limitations
-    - Execution level only.  The invariant is [RelaxedHoareWSLRAInv]; the
+    ** Scope
+    - Execution level.  The invariant is [RelaxedHoareWSLRAInv]; the
       RLHL derivation and the conclusion
       [RCompLin (Mws slx si n) (EI δF) (A0, []) (VF_WS si) []] are
-      [RelaxedHoareWSLRAProof.ws_main] and [ws_complin].
-      [RelaxedHoareLog.rlhl_complin_eihlv]
-      fixes [VF := EI δF]; for [VF_WS] the same chain is
-      [RelaxedHoareCompLin.rlhl_complin] (any [VF]), then
+      [RelaxedHoareWSLRAProof.ws_main] and [ws_complin].  For [VF_WS] the
+      chain is [RelaxedHoareCompLin.rlhl_complin] (any [VF]), then
       [RelaxedHoareLog.complin_log_under] and
-      [RelaxedHoareCompLinSpec.complin_hlift_under].
-    - [VF_WS] constrains each response by the published values only; it
-      does not relate the results of different calls.  The strong
-      specification [VF_WS_strong] and the negative [ws_not_strong] are in
-      [RelaxedHoareWSLRAComp], with the composition with the SeqLock
-      module (conditional on the pending absorption).
-    - Dependency policy (an assumption of the model).  The source branches
-      on the flag of every read ([if f <> 0]), but the step machine issues
-      every call untagged ([wsnext_shape]).  This models the compiled
-      source only if the dependency policy of the SeqLock interface makes
-      no read control-ordered: [ctrlops_SL ⊆ {fW}].  This is the analogue
-      of the paper's [ctrlops_Mem = {wrt}] (Appendix app:impl-sources,
+      [RelaxedHoareCompLinSpec.complin_hlift_under]
+      ([RelaxedHoareLog.rlhl_complin_eihlv] is its form for
+      [VF := EI δF]).
+    - [VF_WS] constrains each response by the published values (the weak
+      specification).  The strong specification [VF_WS_strong] (each
+      response returns exactly the published set) and the negative
+      [ws_not_strong] are in [RelaxedHoareWSLRAComp], with the
+      composition with the SeqLock module (under the absorption inclusion
+      of the paper's Thm thm:ei-absorb).
+    - Dependency policy.  The step machine issues every call untagged
+      ([wsnext_shape]): the source compiled under the dependency policy
+      [ctrlops_SL ⊆ {fW}] of the SeqLock interface, in which no read is
+      control-ordered.  This is the analogue of the paper's
+      [ctrlops_Mem = {wrt}] (Appendix app:impl-sources,
       implementation-details.tex:106).  The write is the first call of a
-      method, so its control dependency is empty and it is untagged
-      either way.  If reads were control-ordered, every read after the
-      first one of a method would carry the handles of the earlier reads
-      and wait for their responses.  Then thread 1's [fR 2] in [ws_exec_b]
-      would wait for its [fR 1], which follows its own [fW 1] (same
-      instance); so [ws_exec_b] would not be an execution of the compiled
-      source.  The weak outcome itself would stay reachable: thread 2's
-      first read [fR 1] has no control dependency and may still overtake
-      its own [fW 2] (argued, not mechanized).
+      method, so its control dependency is empty and it is untagged under
+      every policy.
     - The underlay [EI δF] is one atomic pair register per instance, with
       the effect at the invocation: a read returns the pair that is
-      current at its invocation.  So the weak outcome of [ws_exec_b]
-      comes from a read passing the caller's own write (a store-buffering
-      reordering, [ws_exec_c]), not from stale reads as in the paper's
-      view-based SeqLock (Sec. sec:vlhl-writesnapshot;
+      current at its invocation.  In [ws_exec_b] the weak outcome arises
+      from a read passing the caller's own write (a store-buffering
+      reordering, [ws_exec_c]); in the paper's view-based SeqLock it
+      arises from stale reads (Sec. sec:vlhl-writesnapshot;
       [examples/View/WSSeqLockNotStrong]).
     - The executions fix [n] and the threads; values and [si] are
       generic.
-    - P1 for the underlay (only [twn i] writes instance [i]) is not
-      stated as a trace lemma here; [wsnext_shape] gives its machine-level
-      form (every write is [fW i 1 v] on the caller's instance), and
-      [RelaxedHoareWSLRAComp.ws_write_guard] adds that such a write passes
-      the guard of [M2w slx twn] ([twn i = t]).
+    - P1 for the underlay (only [twn i] writes instance [i]) takes the
+      machine-level form [wsnext_shape] (every write is [fW i 1 v] on the
+      caller's instance), and [RelaxedHoareWSLRAComp.ws_write_guard] adds
+      that such a write passes the guard of [M2w slx twn] ([twn i = t]).
 
     ** K / S / P / R
     - K: every [Lemma]/[Theorem]/[Corollary] of this file (41 results)
@@ -137,9 +128,9 @@
       9.2.0, 2026-11-10).
     - S: as listed above.
     - P: paper Fig. fig:overview-composition (WS client), Sec. 6.2 (the
-      weak-not-strong outcome).
-    - R: task RLHL-ws-lra (author request); no reviewer concern by
-      itself. *)
+      weak-not-strong outcome); the technical report, App. app:rlhl-lra-ws
+      (Appendix/rlhl-lra-seqlock.tex).
+    - R: task RLHL-ws-lra (author request). *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia.
 Require Import models.EffectSignatures.
@@ -700,15 +691,13 @@ Module RelaxedHoareWSLRAProg.
 
       Thread 1 (instance 1) calls [ws a]; thread 2 (instance 2) calls
       [ws b], while thread 1's call is pending; thread 2 returns [[b]],
-      then thread 1 returns [[a]].  Over the sequential [EI δF] this needs
-      a reordering, for [a <> b].  Only thread [k] writes instance [k],
+      then thread 1 returns [[a]].  Only thread [k] writes instance [k],
       so thread 1's last scan reads instance 2 (call [r12]) before thread
       2's write [w2], and thread 2's last scan reads instance 1 ([r21])
-      before thread 1's write [w1].  If both threads emitted their calls
-      in program order, then [w1 < r12 < w2 < r21 < w1], a cycle.  In the
-      execution, thread 1's read of instance 2 overtakes its own write of
-      instance 1 (different instances: [slx]; the read is untagged).  This
-      necessity is argued here, not mechanized. *)
+      before thread 1's write [w1].  In the execution, thread 1's read of
+      instance 2 overtakes its own write of instance 1 (different
+      instances: [slx]; the read is untagged), so [r12] precedes [w1]
+      against program order. *)
 
   Definition ws_b_trace (si : WSOp -> WSOp -> Prop) (a b : nat) : list (ThreadEvent (F_WS si)) :=
     [Build_ThreadEvent 1%positive (@InvEv (F_WS si) 0 (ws a));

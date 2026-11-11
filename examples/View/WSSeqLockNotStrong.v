@@ -25,7 +25,7 @@ Require Import examples.View.WSSeqLock.
 Require Import examples.View.WSSeqLockProof.
 
 
-(** * The double collect over view-based SeqLocks does not meet the strong specification
+(** * The double collect over view-based SeqLocks separates the weak and the strong write-snapshot specifications
 
     For the domain [D2] of threads [1] and [2] and two different values
     [a] and [b], the module [WSSeqLockImpl.ws_impl D2] over the cells
@@ -40,8 +40,8 @@ Require Import examples.View.WSSeqLockProof.
       threads write their cells; then each reads its own record and the
       other's initial record (store buffering).
     - [ws_seqlock_not_strong_seq]: the calls do not overlap ([seq_trace]).
-      Thread [2] invokes only after thread [1] has returned, and still
-      reads thread [1]'s initial record: thread [2] has no earlier
+      Thread [2] invokes only after thread [1] has returned, and reads
+      thread [1]'s initial record: thread [2] has no earlier
       operation on that cell, and its read may take a timestamp below
       thread [1]'s write.  So the module fails the strong specification
       already on a sequential history; any correctness condition that

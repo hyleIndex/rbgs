@@ -21,7 +21,7 @@ Require Import CompLinHComp.
 
     The composition operator on [ModuleImpl]s itself ([implVComp]/[▶ₘ]) is
     defined here fresh, independent of the [TPSimulationSet]/[AbstractConfig]
-    machinery of Definition 5.2, since this file only needs it to state
+    machinery of Definition 5.2, so that this file states
     compositionality directly for the trace semantics of [CompLin.v].
 
     Horizontal compositionality (Lemma 4.2) is in [CompLinHComp.v]. *)
@@ -544,7 +544,7 @@ Module CompLinVComp.
     (* Pass-2 invariant: how the given [idImpl]-over-[VF] pool [d] and the
        constructed [M2]-over-[VF] pool [c2] relate, per thread. While a
        thread is inside [M1]-code for [f] ([TgIn]), the [idImpl] thread for
-       [f] progresses through its three-phase lifecycle (not yet invoked
+       [f] progresses through its three-phase lifecycle (before invoking
        [f] on [VF] / invoked / answered with [v]), and the [M2] thread
        mirrors the [VF]-facing part of it exactly. *)
     Variant thread_inv2 (t : tid)
@@ -779,7 +779,7 @@ Module CompLinVComp.
     Qed.
 
     (* The [idImpl] step emitting a [TErr f] marker exposes a thread whose
-       pool entry is still at its pre-invocation phase together with the
+       pool entry is at its pre-invocation phase together with the
        [VF]-error justifying it. *)
     Lemma consume_err_step :
       forall (Y1 Y2 : @TraceConfig F F VF) f,

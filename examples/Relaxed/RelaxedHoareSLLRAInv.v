@@ -6,10 +6,12 @@
     [RelaxedHoareSLLRAProg]: the guarded module [M2w si tw] over the
     underlay [E_L] (registers [Sq i], [Sx i], [Sy i]; reads and writes
     only, no barriers), overlay [F2 si].  The structure and the names are
-    those of SL2Inv.  This file proves no method derivation except the
-    [div] case of a write ([sllra_write_other_provable]).  The lift to the
-    history presentation [EIhlv], the write and read derivations and the
-    main theorem are planned for later files (InvLog, Write, Read).
+    those of SL2Inv.  The method derivations are built on these
+    statements as they stand: the lift to the history presentation
+    [EIhlv] in [RelaxedHoareSLLRAInvLog], the write derivation in
+    [RelaxedHoareSLLRAWrite], the read derivation and the main theorem
+    [sllra_main] in [RelaxedHoareSLLRARead]; this file contributes the
+    [div] case of a write ([sllra_write_other_provable]).
 
     ** The statements (Part 1)
 
@@ -77,10 +79,10 @@
     instance [i] owns a pending access to [Sq_i], and two accesses to one
     location are never semi-independent ([sindep_same_loc]).  [ready_lp]
     proves the table once, for any LP event at [Sq_i]; [ready_read] and
-    [ready_write] are its instances.  Both need [si ⊇ slx]; in SL2,
-    [ready_write] needed no overlay relation (barriers blocked every
-    older call).  There is no recorded ([RecNB]) case: SL2 needed it only
-    because of [rmb].
+    [ready_write] are its instances.  Both need [si ⊇ slx] (SL2's
+    [ready_write] uses its barriers instead, which block every older
+    call).  The readiness check is simpler than SL2's: the recorded
+    ([RecNB]) case, which SL2 has because of [rmb], disappears.
 
     ** Changes from [RelaxedHoareSL2Inv]
     - No barriers.  Every clause about [rmb]/[wmb] ([isRmb], [isWmb],
@@ -106,10 +108,10 @@
     - Renamed: [rdshape_rmb] → [rdshape_rdsq], [owns_rmb_not_qsl] →
       [owns_rdsq_not_qsl], and every [sl2_*]/[sl2rd_*] lemma →
       [sllra_*].
-    - Not ported: the results that SL2Inv keeps only as superseded
-      history ([sl2_read_run_provable], [sl2rd_rlhl2_of_provable],
-      [sl2rd_rlhl2_of_methods]: read premise with [Qsl], unsatisfiable by
-      B-6), and the [EIhl] targets after the section
+    - Kept in SL2Inv alone: [sl2_read_run_provable],
+      [sl2rd_rlhl2_of_provable], [sl2rd_rlhl2_of_methods] (their read
+      premise has [Qsl], which B-6 refutes; the port uses [Qrd]), and the
+      [EIhl] targets after the section
       ([sl2rd_target_of_methods], [sl2rd_prov_target],
       [sl2rd_prov_target_imp], [sl2rd_prov_target_of_methods_rd],
       [sl2rd_target_of_methods_rd]).  [RelaxedHoareSLLRAProg] defines no
@@ -155,44 +157,44 @@
     ** K / S / P / R
     - K: all 131 [Lemma]/[Theorem] results of this file are closed under
       the global context ([Print Assumptions], Rocq 9.2.0, 2026-11-10):
-      no [classic], no [eq_rect_eq], no other axiom.  Compiling is not
-      evidence that the statements fit the later derivations; that is
-      checked only when InvLog, Write and Read are built on them.
+      no [classic], no [eq_rect_eq], no other axiom.  The statements fit
+      the derivations built on them: [RelaxedHoareSLLRAInvLog],
+      [RelaxedHoareSLLRAWrite] and [RelaxedHoareSLLRARead] use them
+      unchanged.
     - S: every statement is for every [si] and [tw]; [ready_lp],
       [ready_read], [ready_write], [isl_read_lp] and [isl_wr_lp] for every
       [si ⊇ slx].  The side fields are proved outright.  [h_sem] is a
       hypothesis of [sllra_rlhl2_of_provable_rd] (every method) and of
       [sllra_rlhl2_of_methods_rd] (reads on every thread, writes on
       [tw i]; writes on other threads are discharged by
-      [sllra_write_other_provable]).  Over [EIhl], as in SL2Inv; nothing
-      here is a relaxed-linearizability or copy-cat result.
-    - P: no paper statement.  The design is the proposal
-      [Claude outputs/lra-seqlock-proposal-2026-11-10.md] of the paper
-      repository; the proof pattern is RLHL's rely/guarantee with the
-      ghost frontier, in the mechanized RLHL of [RelaxedHoare].
+      [sllra_write_other_provable]).  Over [EIhl], as in SL2Inv; the
+      relaxed-linearizability and copy-cat results built on these
+      statements are [RelaxedHoareSLLRARead.sllra_rel_lin] and
+      [RelaxedHoareSLLRARead.sllra_complin].
+    - P: the RLHL proof of the technical report, App. app:rlhl-lra-proof
+      (Appendix/rlhl-lra-seqlock.tex): the linearization points and the
+      readiness check without the recorded case.  The design is the
+      proposal [Claude outputs/lra-seqlock-proposal-2026-11-10.md] of the
+      paper repository; the proof pattern is RLHL's rely/guarantee with
+      the ghost frontier, in the mechanized RLHL of [RelaxedHoare].
     - R: groundwork for reviewer W1 (the abstract claim that the RLHL
-      SeqLock admits LB); answers nothing by itself.
+      SeqLock admits LB); the RLHL-verified form of that claim,
+      [RelaxedHoareSLLRARead.sllra_lb_trace_rel_lin] and
+      [RelaxedHoareSLLRARead.sllra_slx_vs_slRA], is built on this file.
 
-    ** OPEN (inherited from SL2Inv)
-    SL2Inv's header argues that over [EIhl] the untagged read has no
-    [MethodProvable] derivation (the presentation forgets consumed
-    record values), and SL2 does the read over [EIhlv] instead.  The
-    read here is untagged as well, so the same argument is expected to
-    apply; it is not re-checked for this program.  Following the plan,
-    the derivations are to be over [EIhlv] (next file).
-
-    ** Limitations
+    ** Design
+    - The derivations are over the history presentation [EIhlv]
+      ([RelaxedHoareSLLRAInvLog]), which logs the record values that
+      [EIhl] consumes, as in SL2.
     - [Rsl]/[Gsl] let memory move by any [EIhl δS] steps (as
       [RelaxedHoareInherit.Rren]); value facts are carried by [SeqMono]
       and the holder protection, record facts by [eihl_mine].
     - Part 7's lemmas take what a derivation knows locally as
       hypotheses (the call's phase, [Holder], the coupling after the
-      emission, the register values); they do not choose the slot
-      assertions.
-    - [Coup] speaks of pending [rd Sq_i] only.  "After the LP the read
-      owns no invocation at all" is true of the footprint (every earlier
-      invocation of the read blocks its final [rd Sq_i]), but it is not a
-      clause of [IslC] and is not proved here.
+      emission, the register values), so each derivation chooses its own
+      slot assertions.
+    - [Coup] is stated for the pending [rd Sq_i] accesses, the accesses
+      that the read LP tests ([isl_read_lp]).
     - The underlay is the sequential register file of
       [RelaxedHoareSLLRAProg] (scope as stated there). *)
 
@@ -279,7 +281,7 @@ Module RelaxedHoareSLLRAInv.
     Definition isWrSq (i : nat) (o : SOp) : Prop := exists v, o = sWr (Sq i) v.
 
     (** [k] holds instance [i]: a write of [i] that has emitted its
-        [rd Sq_i] and still has a write of [Sq_i] pending (from its
+        [rd Sq_i] and has a write of [Sq_i] pending (from its
         [rd Sq_i] to its last [wr Sq_i]). *)
     Definition Holder (i : nat) (k : CallKey FS) (P : LinPool FS) (γ : Ghost ES FS) : Prop :=
       IsWr i k P /\ ~ Owns k (isRdSq i) γ /\ Owns k (isWrSq i) γ.
@@ -1818,10 +1820,10 @@ Module RelaxedHoareSLLRAInv.
         B-6 (SL2 reader-eval §1.3), unchanged here.  [RunCallOK] asks the
         derivation to cover every response value, so it must reach
         [Close] on a machine path that validates after fewer iterations
-        than the footprint in the ghost.  On such a path the read still
-        owns the [rd Sq_i] of the remaining iterations, and
+        than the footprint in the ghost.  On such a path the read owns
+        the [rd Sq_i] of the remaining iterations, and
         [owns_rdsq_not_qsl] ([Coup]) refutes [Qsl] there.  The read
-        postcondition [Qrd] adds the disjunct "[k] still owns a ghost
+        postcondition [Qrd] adds the disjunct "[k] owns a ghost
         entry", which [mp_ret] refutes by its [NoOwn] hypothesis
         ([qrd_ret], through [RelaxedHoareReady.retcond_or_owned]).  Writes
         keep [Qsl] ([Qop]). *)
@@ -1842,7 +1844,7 @@ Module RelaxedHoareSLLRAInv.
     Qed.
 
     (** The read postcondition: [k] has linearized with result [r]
-        ([Qsl]), or [k] still owns a pending ghost entry (the path
+        ([Qsl]), or [k] owns a pending ghost entry (the path
         returned before its footprint was used up; refuted at the return
         by [NoOwn]). *)
     Definition Qrd (k : CallKey FS) (i : nat) (r : far (fR i)) : Assn VE VF := fun s =>
@@ -1859,7 +1861,7 @@ Module RelaxedHoareSLLRAInv.
     Lemma qrd_of_qsl k i r s : Qsl k (fR i) r s -> Qrd k i r s.
     Proof. intros H. left. exact H. Qed.
 
-    (** [Qrd] holds wherever the read still owns an entry, in particular
+    (** [Qrd] holds wherever the read owns an entry, in particular
         in the B-6 state, where [Qsl] fails ([owns_rdsq_not_qsl]). *)
     Lemma qrd_of_owns k Q i r s : Owns k Q (ps_ghost s) -> Qrd k i r s.
     Proof. intros H. right. exact (owns_not_noown k Q _ H). Qed.

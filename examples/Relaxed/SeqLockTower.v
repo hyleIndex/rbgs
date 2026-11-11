@@ -82,10 +82,11 @@
       satisfies [WF0] ([ex_wf0]); its [W1] is computed ([ex_W1]) and
       checked by [SeqLockCOH]'s own decision procedure ([ex_X1_wf]).
 
-    Scope: as the two layer files, everything is at the level of underlay
-    witnesses of complete executions; the Counter is kept as an object
-    with categories [C] (its implementation over COH[own] is not
-    inlined). *)
+    Scope: as in the two layer files, every result is at the level of
+    underlay witnesses of complete executions.  The Counter is an object
+    with categories [C], and the link holds for every [C] with
+    [SL.K_ok (TL.tl_cats C)], the plain counter ([plainC]) and the RC
+    counter ([rcC]) included. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat micromega.Lia.
 From Stdlib Require Import Sorting.Sorted Sorting.Permutation.

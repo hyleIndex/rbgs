@@ -1,22 +1,22 @@
 (** * RLHL errors: trace-level error clause with an implementation-side
-      obligation (task RLHL-latch L.10, plan §2.1; latest-review m-8)
+      obligation, and licences from copy-cat errors
 
-    Purpose.  The author decided (research-intent §8, 2026-10-13 "Add TErr
-    like CompLin", and 2026-10-15 "m-8 / D5 (i): accepted") that the
-    relaxed copy-cat comparison gets a CompLin-style undefined-behaviour
-    clause, *and* that the implementation bears the error obligation: a
-    module that misuses its underlay produces an error trace, which its own
-    specification must license.  This file gives the trace-level
-    definitions of that clause, beside the old error-free ones of
-    [RelaxedHoareCompLin] (nothing old is changed), and the lemmas that
-    connect the two.  It contains no RLHL rule and no simulation with
-    errors (plan items A2/A3, [GSimRelErr], [RLHL2HypsE], are deferred).
+    Purpose.  The relaxed copy-cat comparison with a CompLin-style
+    undefined-behaviour clause, *and* with the error obligation on the
+    implementation: a module that misuses its underlay produces an error
+    trace, which its own specification must license.  This file gives
+    the trace-level definitions of that clause, beside the error-free
+    ones of [RelaxedHoareCompLin] (which it leaves unchanged), and the
+    lemmas that connect the two: the error-aware criterion agrees with
+    [RCompLin] when the LTSs have no [Error], copy-cat errors license
+    every continuation, and an invocation that violates a state-independent
+    precondition of the specification is licensed ([cc_license_indep]).
 
     ** Definitions
 
     - [TItem F]: a trace item, an overlay event [TEv e] or the error marker
       [TErr k op], tagged with the overlay key [k] and the overlay
-      operation [op] of the call that erred (D5 (iv), RD-9).
+      operation [op] of the call that erred.
     - [module_error_tagged VE k op c]: the tagged error rule.  Some
       frontier candidate of [c] ([select_frontier_tagged], so it could be
       emitted now) is an [Error] of [VE] at the current underlay state,
@@ -39,7 +39,7 @@
       (CompLin.v:150-153).
     - [RCompLinErr M VE σ0 VF v0]: every [MTracesE VE M σ0] trace is in
       [RTracesClosed VF v0].  The analogue of [CompLin.CompLin]
-      (Def. 4.1), now with both the spec-side licence and the
+      (Def. 4.1), with both the spec-side licence and the
       implementation-side obligation: an implementation error
       ([TErr] produced by [M] over [VE]) must itself be in
       [RTracesClosed], i.e. licensed by a copy-cat error over [VF] at the
@@ -50,9 +50,9 @@
     - [EIe δ bad]: the sequential specification LTS [RelaxedHoareSpec.EI
       δ] with an explicit precondition.  Its steps are exactly those of
       [EI δ] ([ei_step δ]); its [Error] holds at an invocation of [o] by
-      thread [t] in EI state [σ] when [bad σ t o] (D5 (ii), RD-9: [bad]
-      receives the thread id and the whole EI state, including the
-      pending records).  Steps at bad invocations are not removed: under
+      thread [t] in EI state [σ] when [bad σ t o] ([bad] receives the
+      thread id and the whole EI state, including the pending
+      records).  Steps at bad invocations are not removed: under
       the closure this makes no difference, and the error-free part of
       [EIe] is literally [EI δ] ([mtraces_eie_ei]).
 
@@ -97,11 +97,11 @@
       every call of [t] pending in [p] has an operation semi-independent
       of [op], then [Licensed V v (p ++ [inv t h op])].
       [cc_license_indep], [cc_license_indep_cl]: the instance [V := EIe δ
-      bad] from [RTraces (EI δ) (s0, []) p] (plan §2.1).
+      bad] from [RTraces (EI δ) (s0, []) p].
 
     ** K / S / P / R
 
-    - K: Rocq 9.3.0.  Every result is closed under the global context
+    - K: Rocq 9.2.  Every result is closed under the global context
       except: [complin_err_rel_lin] uses [Eqdep.Eq_rect_eq.eq_rect_eq] and
       [Classical_Prop.classic], both inherited from
       [RelaxedHoareCompLinSpec.cc_rel_lin] (through
@@ -112,9 +112,9 @@
       inverted.
     - S: all statements are generic in the LTSs, modules and signatures,
       cover every execution (complete or not), and change no existing
-      definition.  [complin_err_rel_lin] is for complete traces only and
-      excludes licensed traces (a licensed trace is undefined behaviour of
-      the specification: no claim).  [cc_license_*] need an inhabitant
+      definition.  [complin_err_rel_lin] is stated for complete,
+      unlicensed traces (a licensed trace is undefined behaviour of the
+      specification).  [cc_license_*] need an inhabitant
       [r0 : Sig.ar op] (the copy-cat commits its result at the overlay
       invocation; a module that can invoke [op] at all supplies one) and,
       for the closed versions, an inexhaustible handle type
@@ -126,48 +126,48 @@
       so by pigeonhole ([NoDup_incl_length]) not every handle of [t] is
       used; extracting the unused one from this double negation is where
       [classic] enters (handles have no decidable equality).
-    - P: the paper has no error or undefined-behaviour clause; its
-      soundness proposition (Appendix/relaxedlin.tex:665-667, ν_E;cc_E;M ⊆
-      ν_F;cc_F) is error-free.  The clause here is CompLin's (CompLin.v
-      Def. 4.1, [ImplTracesClosed]), as decided by the author (m-8,
-      research-intent §8).  Nothing in the paper can cite this file yet.
-    - R: latest-review m-8 (MAJOR after RLHL-3a iteration 2): a spec-side
-      licence alone is unsound for layering; the implementation must also
-      be obliged.  [RCompLinErr] carries that obligation;
-      [examples/Relaxed/RelaxedHoareLockErr.v] (negative half of [m8_gap])
+    - P: the clause is CompLin's (CompLin.v Def. 4.1,
+      [ImplTracesClosed]), for the relaxed copy-cat.
+      [rcomplin_err_of_rcomplin] and [rcomplin_of_err] connect it to the
+      error-free form, the form of the paper's soundness theorem for the
+      thread-pool simulation (Thm. thm:gsim-sound).
+    - R: the implementation-side obligation lets the criterion reject a
+      module that misuses an underlay with errors: [RCompLinErr] carries
+      it, and [examples/Relaxed/RelaxedHoareLockErr.v] ([m8_gap_neg_any])
       shows that it rejects a module that misuses a lower lock with a
-      precondition.  For LatchSet's underlay [EIhl δcoh] the obligation is
-      vacuous ([Error := False]), so [cc_license_indep] is the piece the
-      LatchSet error form ([latch_complin_err], task L.11) needs.
+      precondition, for every error-free overlay presentation.  Over an
+      underlay with [Error := False], such as [EIhl δ], the obligation is
+      vacuous; [cc_license_indep] is the licence lemma for an invocation
+      that violates a state-independent precondition.
 
-    ** Provisional decisions relied on (research-intent §7, not yet put to
-       the author)
+    ** Design choices
 
-    - RD-9 / D5 (ii): [EIe] with an explicit [bad] taking the EI state and
-      the thread id.  D5 (iv): [TErr] tagged with (key, op).  D5 (vi)
-      ([PossError] absorbs) concerns the deferred [GSimRelErr]; nothing
-      here depends on it.  D5 (iii) (licensed [cte_noerr]) and (v)
-      (error-aware layering) are deferred (RD-9).
-    - RD-1: LatchSet's error form is derived from an error-free RLHL proof
-      plus [cc_license_indep], not from [GSimRelErr] / [RLHL2HypsE].
-    - RD-10: the negative half of [m8_gap] is in the first deliverable
-      ([RelaxedHoareLockErr]).
+    - [EIe] with an explicit [bad] taking the EI state and the thread
+      id, so that a precondition can name the caller; the specification
+      step [δ] is thread-independent.
+    - [TErr] is tagged with the overlay key and operation of the call
+      that erred.
+    - The implementation side ends at its first error marker; the
+      closure licenses every continuation of an error prefix ([MTracesE]).
+    - Licensing is existential over copy-cat runs, as in CompLin: a
+      trace is licensed if *some* copy-cat run of a prefix errs.
+      [cc_license_*] use a state-independent [bad]: every invocation of
+      [op] by [t] is an [Error] in every state.
 
-    ** Known limitations
+    ** Scope
 
-    - No error-aware simulation or logic: [GSimRelErr], [gsim_complin_err],
-      [CallTripleE], [RLHL2HypsE], [method_soundE] (plan A2/A3) are not
-      here.  So no RLHL-verified module is yet shown to satisfy
-      [RCompLinErr] over an erroring underlay.
-    - Licensing is existential over copy-cat runs, as in CompLin: a trace
-      is licensed if *some* copy-cat run of a prefix errs.  For a
-      state-dependent [bad] this is angelic towards errors (design A §12
-      item 1).  [cc_license_*] avoid the issue by requiring a
-      state-independent [bad].
-    - Thread-unaware [δ] (m-37): [bad] sees the thread id, [δ] does not.
-    - [hliftE]'s [Error (HL V)] also holds at already-used keys, where
-      [Step (HL V)] is disabled; this matters only for the deferred
-      RLHL-side obligation (design A §7). *)
+    - The error clause is trace-level.  [rcomplin_err_of_rcomplin]
+      turns every [RCompLin] result over an underlay without [Error] into
+      [RCompLinErr], so every [RCompLin] conclusion of RLHL over such an
+      underlay ([RelaxedHoareCompLin.rlhl_complin]) gives the error-aware
+      form by one application of it.
+    - [hliftE]: [Error (HL V) ev σ] is [Error V ev (fst σ)] at every
+      key, and [MTracesE] is the same over [VE] and over [HL VE].
+    - [cc_license_*] are stated for an [Error] that holds in every state
+      ([cc_license_gen]) and for [EIe δ bad] from [RTraces (EI δ) (s0,
+      []) p] ([cc_license_indep]).
+    - From [RCompLinErr] into [EIe δ bad], every complete, unlicensed
+      trace is relaxed-linearizable ([complin_err_rel_lin]). *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Arith.PeanoNat.
@@ -907,7 +907,7 @@ Module RelaxedHoareErrSpec.
     Qed.
   End CopyCatErr.
 
-  (** *** The instance [EIe δ bad] (plan §2.1, [cc_license_indep])
+  (** *** The instance [EIe δ bad] ([cc_license_indep])
 
       From a copy-cat trace [p] over [EI δ] from [(s0, [])], a key [(t,
       h)] not invoked in [p], a state-independent error [forall σ, bad σ

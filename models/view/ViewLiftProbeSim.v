@@ -1,4 +1,4 @@
-(** * Probes are only a presentation: [VLP P probe] and [VL Pplus] simulate each other
+(** * Probes are a presentation: [VLP P probe] and [VL Pplus] simulate each other
 
     [Pplus] is [P] with the probes folded into the dependency table: a
     later [m] depends on [o] when it depends on [o] or on [o]'s probe

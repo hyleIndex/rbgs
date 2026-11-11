@@ -20,7 +20,7 @@ Require Import CompLin.
 
     The composition operator on [ModuleImpl]s itself ([implHComp]/[⊗ₘ]) is
     defined here fresh, independent of the [TPSimulationSet]/[AbstractConfig]
-    machinery of Definition 5.2, since this file only needs it to state
+    machinery of Definition 5.2, so that this file states
     compositionality directly for the trace semantics of [CompLin.v].
 
     Vertical compositionality (Lemma 4.3) is in [CompLinVComp.v]. *)

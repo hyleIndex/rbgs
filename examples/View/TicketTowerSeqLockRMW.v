@@ -23,17 +23,14 @@
     and its linearization point is its [trel], like the writer's.  The
     proof uses the plain dependency table of [TLCp] and no probe.
 
-    Over [TLC] the ticker's data reads are not ordered after its [tacq]:
-    a holder can read data from before the last release, even a torn
-    state ([TicketTowerRMW.tlc_torn_holder_read]), and [tick_read] fails.
-    Over presentation A the ticker's data reads are ordered only after
-    the probe of its acquire, so a read may lie in the probe's window,
-    below the acquire: an invariant over A would have to carry the
-    windows of the probes.  Also, the ghost transfer of [ViewLiftGhost]
-    (which supplies [TLCpm]) is stated for [VL] underlays only; the ghost
-    is a convenience here (see [TicketTowerSeqLock]), not a necessity.
-    [TicketTowerRMW.M_SLT_A] obtains the result over A from this proof,
-    through the bridge [lock_A_sim_by_B].
+    Presentation B is the one that orders the ticker's data reads after
+    its [tacq], which gives [tick_read]: over [TLC] a holder can read
+    data from before the last release, even a torn state
+    ([TicketTowerRMW.tlc_torn_holder_read]), and presentation A orders a
+    data read after the probe of the acquire, which may be earlier than
+    the acquire.  [ViewLiftGhost.cal_ghost_to_plain] removes the ghost
+    ([M_SLT_B]), and [TicketTowerRMW.M_SLT_A] obtains the result over A
+    from this proof, through the bridge [lock_A_sim_by_B].
 
     Results: [M_SLT_ghost] over [VL TLCpm], [M_SLT_B] over [VL TLCp]. *)
 

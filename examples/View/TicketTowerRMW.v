@@ -33,13 +33,13 @@
 
     Why the lock's proof uses A: on TSO the acquirer's data read can be
     timestamped below its write of [l_own] ([mem_read_below_acquire]);
-    TSO still orders it after the acquirer's spin reads ([hw_dep]).  At
+    TSO orders it after the acquirer's spin reads ([hw_dep]).  At
     the timestamps of the memory accesses, the lock's operations form a
     run of A, with the probe at the last spin read
     ([vlp_read_below_acquire]), but not of B ([tlcp_read_above_acquire]).
 
-    As for [TicketTower], the result is relative to the timeline model
-    of TSO ([MemHW]). *)
+    As in [TicketTower], the underlay is [VL MemHW], the timeline
+    presentation of TSO memory of [TicketTowerSpecs]. *)
 
 Require Import Stdlib.PArith.PArith.
 Require Import Stdlib.Lists.List.

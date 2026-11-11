@@ -1,4 +1,4 @@
-(** * Composite memory: the contract tensor (Appendix L, "Composite memory")
+(** * Composite memory: the contract tensor (Sec. sec:mem:composite)
 
     This file defines the tensor product of Def. mem:def:tensor,
 
@@ -24,16 +24,16 @@
       factors: [contract_matters] exhibits a trace of
       [VBuf_x ⊗_True VBuf_y] that is not in [V_RC[{x,y}]]; and the
       difference survives hiding: [Litmus.MP.hidden_tensor_is_not_a_product]
-      (message passing with release/acquire) shows
-      [ν_RC[{x,y}] ⊊ ν_RC[{x}] ⊗_True ν_RC[{y}]], so the hidden
-      specification of the composite memory is a tensor of its cells
-      only through the contract, i.e. as [hide(⊗_{Pc} VBuf_ℓ)].
+      (message passing with release/acquire) exhibits a trace of
+      [ν_RC[{x}] ⊗_True ν_RC[{y}]] that is not in [ν_RC[{x,y}]], so the
+      hidden specification of the composite memory is the tensor of its
+      cells through the contract, [hide(⊗_{Pc} VBuf_ℓ)] ([nu_big]).
 
     Location sets are decidable predicates [Loc -> bool]; a trace is
     "over" a set when all of its blocks are at locations in the set, and
-    [proj_set A s] is the projection [s↾A].  Disjointness of the two
-    factors is the intended reading of Def. mem:def:tensor but none of
-    the equations below needs it. *)
+    [proj_set A s] is the projection [s↾A].  The equations below hold for
+    every pair of location sets, overlapping ones included; the intended
+    reading of Def. mem:def:tensor takes the two factors disjoint. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Bool.Bool.
@@ -670,7 +670,7 @@ Module Tensor.
       Over the release/acquire instance with two locations, a thread
       issues a relaxed write at [y], then a release write at [x], and
       the memory publishes the release write while the relaxed write is
-      still pending.  Each projection is a behaviour of its cell, so the
+      pending.  Each projection is a behaviour of its cell, so the
       trace lies in [VBuf_x ⊗_True VBuf_y] (Def. def:spec-tensor), but
       the contract rejects the flush: a release write is published only
       after every pending write of smaller handle

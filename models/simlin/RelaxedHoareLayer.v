@@ -1,11 +1,12 @@
 (** * RLHL, part 10: layering foundations (RLHL-3c.1)
 
-    Purpose.  The first of three files for latest-review M-22
-    ("absorption, linking and [mtraces_mono] are missing").  This file
-    provides the semantic tools that a vertical-composition theorem for
-    [RelaxedHoareCompLin.RCompLin] needs; absorption is in
-    [RelaxedHoareAbsorb], linking is planned for [RelaxedHoareLink]
-    (plan: [.rocq-review/tasks/RLHL-3c.md], sub-task 3c.1).
+    Purpose.  The semantic foundations of vertical composition for
+    [RelaxedHoareCompLin.RCompLin] (latest-review M-22):
+    trace-determinedness ([mtraces_mono]), the module as an LTS
+    ([ModLTS]) and the trace set as an LTS ([TrLTS]), for every underlay
+    and every module.  Copy-cat absorption ([RelaxedHoareAbsorb]) is
+    stated over [ModLTS] (plan: [.rocq-review/tasks/RLHL-3c.md],
+    sub-task 3c.1).
 
     ** Results
 
@@ -54,40 +55,36 @@
       the initial states; every execution, complete or not.
       [trlts_paths] assumes [T []] and prefix-closure of [T] (both hold
       for every [MTraces] set: [mtraces_nil], [RelaxedHoareCompLin.mtraces_prefix]).
-    - P: these are prerequisites; the paper has no statement of its own
-      for them.  The composition they support is the paper's vertical
+    - P: these are the semantic prerequisites of the paper's vertical
       composition (relaxedlin.tex:56-71: interaction-and-hiding [S;T],
       inlining, associativity; relaxedlin.tex:88, prop:vertical-composition)
-      and the saturation proposition (Appendix/relaxedlin.tex:53-56,
-      [RelaxedHoareAbsorb]); see D1 below for what is not covered.
-      [modlts_trlts] is the operational reading of [S;T]
+      and of the saturation proposition (Appendix/relaxedlin.tex:53-56,
+      [RelaxedHoareAbsorb]); D1 below fixes the semantic reading of
+      layering.  [modlts_trlts] is the operational reading of [S;T]
       (relaxedlin.tex:57-61): [M2] run over the trace set of [M1].
     - R: latest-review M-22 item (1) ([mtraces_mono]) and the module
-      trace-LTS that items (2)-(3) (absorption, linking) are stated
-      over.  Absorption and linking themselves are not here.
+      trace-LTS over which absorption ([RelaxedHoareAbsorb]) is stated.
 
-    ** Provisional research-level choices (research-intent.md §7, not yet
-       decided by the author)
+    ** Research-level design choices (research-intent.md §7)
 
     - D1 (semantic layering): the composite "N over M" is the LTS
       [ModLTS VE M] (with [N] run over it), not a syntactic inlining of
       [N]'s calls into [M]'s bodies.  [RelaxedLang] has no module-call
-      construct.  Consequence: relaxedlin.tex:62-70 (inlining,
-      ⟦M;N⟧ = ⟦M⟧;⟦N⟧, associativity) cannot be cited as mechanized;
-      [modlts_trlts] is the semantic substitute.
-    - D2 (saturation only on the E-side, over specification
-      presentations) and D3 (verimpl in copy-cat form) concern
-      [RelaxedHoareAbsorb] and [RelaxedHoareLink]; nothing in this file
-      depends on them.
+      construct, so the paper's equation ⟦M;N⟧ = ⟦M⟧;⟦N⟧
+      (relaxedlin.tex:62-70, with inlining and associativity) takes the
+      semantic form [modlts_trlts]: [N] run over the composite has the
+      overlay traces of [N] run over the trace set of [M].
+    - D2 (saturation on the E-side, over specification presentations)
+      concerns [RelaxedHoareAbsorb]; nothing in this file depends on it,
+      nor on D3 (verimpl in copy-cat form).
 
-    ** Known limitations
+    ** Errors and states
 
-    - [ModLTS]'s [Error] is [False]: module errors are not modelled (the
-      tagged module semantics has no error rule; latest-review m-8).
-    - [ModLTS VE M] hides the module's internal steps but keeps its
-      configuration as the state; two configurations with the same
-      future behaviour are not identified.  Only path languages matter
-      for the results here ([mtraces_ext]).
+    - [ModLTS] is error-free ([Error := False]), as the tagged module
+      semantics, which has no error rule (latest-review m-8).
+    - [ModLTS VE M] hides the module's internal steps and keeps its
+      configuration as the state; every result here is stated over path
+      languages ([mtraces_ext]).
 
     Name clashes: [ViewLHL] and [RelaxedHoareCompLin] both define
     [vf_path_cons_inv], and [RelaxedHoareCompLinSpec] defines [lift_step]

@@ -1,33 +1,41 @@
-(** * VLHL in the paper's form, and the free choice of presentation (P1)
+(** * The free choice of presentation (P1, Prop. prop:presentation-choice)
+      and VLHL over stamped traces
 
-    The paper's VLHL (§6.2, App. I, Defs. I.7–I.8, Thms. I.9 and I.11)
-    works over relaxed traces with futures.  Its possibility is a pair
-    [(t, π)]: [t] is a view trace in [view(ν_F)] and [π] gives each pending
-    overlay call its phase [inv f | lin (f, h) | lin (f, r, h)].
-    VT-Invoke chooses a stamp [h] and extends [t] with the invocation;
-    VT-Return extends it with the response.  Underlay steps range over
-    [view(ν_E)].
+    [presentation_choice]: a global simulation of [RelaxedGSim] (S1) over
+    any complete underlay presentation of [(νE, IE)] and any sound overlay
+    presentation of [(νF, IF)] proves that the overlay of every complete
+    execution, over every underlay that implements [(νE, IE)], is
+    relaxed-linearizable to [(νF, IF)].  Neither presentation appears in
+    the conclusion or in the assumption on the layer below, so adjacent
+    layers may choose unrelated presentations of the object they share.
+    [vlhl_sound] instantiates it with the stamped traces [VT] on both
+    sides, which are a sound and a complete presentation ([vt_sound],
+    [vt_complete]).
 
-    This file shows that this is the global simulation of [RelaxedGSim]
-    (S1) with one particular choice of abstract LTS on each side:
+    The stamped possibility of the paper (Def. def:stamped-possibility,
+    Fig. fig:vlhl-stamps) is a pair [(t, π)]: [t] is a stamped abstract
+    trace and [π] gives each pending overlay call its phase
+    [inv f | lin (f, h) | lin (f, r, h)].  VT-Invoke chooses a stamp [h]
+    and extends [t] with the invocation; VT-Return extends it with the
+    response.  This is the global simulation of [RelaxedGSim] (S1) with
+    one particular choice of abstract LTS on each side:
 
-    - [VT nu] (Part 2) is the LTS of view traces.  Its state is a trace
+    - [VT nu] (Part 2) is the LTS of stamped traces.  Its state is a trace
       with a stamp per call key; a step appends one event and must keep
-      the trace in [view_rt] (Def. I.4 plus the real-time condition that
-      Thm. I.11 needs, see [PrefixView]).  Stamps of keys already in the
-      trace never change ([stable]).
+      the trace in [view_rt], the prefix view of Def. def:prefix-view
+      ([PrefixView]).  Stamps of keys already in the trace never change
+      ([stable]).
     - With [VF := VT nuF], the two-phase pool of [RelaxedPossibility] is
       [π]: [ls_inv], [ls_lini], [ls_linr] are [inv f], [lin (f, h)],
       [lin (f, r, h)], with [h] kept in the stamp map.  The abstract
       steps on [InvEv] / [ResEv] are VT-Invoke / VT-Return.
       [poss_invoke] / [poss_return] are VS-Invoke / VS-Return.
     - With [VE := VT nuE], the universally quantified underlay steps of
-      [GSimRel] are the UStep clause over [view(ν_E)].
+      [GSimRel] range over the steps of [VT nuE].
 
-    Differences from the paper: calls are keyed by (thread, handle), so a
-    thread may have several pending calls (futures); every step of the
-    simulation is universal (the paper's OStep is existential); and
-    [view_rt] adds real time.
+    Calls are keyed by (thread, handle), so a thread may have several
+    pending calls (futures), and every step of the simulation is
+    universal.
 
     Part 1 defines what it means for an abstract LTS to be a presentation
     of a relaxed specification [(ν, I)]:
@@ -43,26 +51,19 @@
     Part 3 moves a module execution from one underlay LTS to another
     along trace inclusion ([exec_transport]).
 
-    Part 4 states P1 ([presentation_choice]): a global simulation over
-    any complete underlay presentation and any sound overlay presentation
-    proves that the overlay of every complete execution, over every
-    underlay that implements [(νE, IE)], is relaxed-linearizable to
-    [(νF, IF)].  Neither presentation appears in the conclusion or in the
-    assumption on the layer below, so adjacent layers may choose
-    unrelated presentations of the object they share.
+    Part 4 states P1 ([presentation_choice]) and VLHL ([vlhl_sound]).
+    [vlhl_sound] is the instance [VE := VT nuE], [VF := VT nuF], for
+    every prefix-closed [nuE] with decidable call keys and every [nuF]
+    with [nuF []].  [VT] is a sound presentation ([vt_sound]) and a
+    complete one ([vt_complete], which is [PrefixView.rel_lin_view_rt]
+    plus prefix closure).
 
-    [vlhl_sound] is the instance [VE := VT nuE], [VF := VT nuF]: the
-    paper's Thms. I.9 and I.11 together, with real time added.
-    [VT] is a sound presentation ([vt_sound]) and a complete one
-    ([vt_complete], which is Prop. I.10 plus prefix closure).
-
-    The two requirements differ, and one presentation can meet one
-    without the other.  [VT0] is [VT] without real time, i.e. Def. I.4 as
-    printed.  It is complete ([vt0_complete]) but not sound
-    ([vt0_not_sound], on the counterexample to Thm. I.11 from
-    [PrefixView]).  So the paper's views can present an underlay but
-    not an overlay.  [complete_pres_enlarge] and [sound_pres_shrink]
-    say how a presentation may be swapped for another along trace
+    The two requirements differ.  [VT0] is [VT] without the real-time
+    condition ([PrefixView.view] in place of [view_rt]).  It is
+    complete ([vt0_complete]) and not sound ([vt0_not_sound], on the
+    register trace [PrefixView.s0]), so it serves as an underlay
+    presentation.  [complete_pres_enlarge] and [sound_pres_shrink] say
+    how a presentation may be swapped for another along trace
     inclusion. *)
 
 Require Import Stdlib.Lists.List.
@@ -234,7 +235,7 @@ Module ViewLHL.
       - rewrite Htr in Hv. exact (PrefixView.view_rt_rel_lin indep nu _ _ Hc Hv).
     Qed.
 
-    (** *** Completeness (Prop. I.10 plus prefix closure) *)
+    (** *** Completeness ([PrefixView.rel_lin_view_rt] plus prefix closure) *)
 
     Lemma vt_path_of_view H0 H u : u <> [] -> PrefixView.view_rt indep nu H u ->
       vf_path VT (mkV [] H0) u (mkV u H).
@@ -264,9 +265,10 @@ Module ViewLHL.
       - exists (mkV (x :: u') H). apply vt_path_of_view; [discriminate | exact Hu].
     Qed.
 
-    (** *** The paper's views, without real time *)
+    (** *** Stamped traces without the real-time condition *)
 
-    (** [VT0] is [VT] with Def. I.4 as printed: no real-time condition. *)
+    (** [VT0] is [VT] with [PrefixView.view] in place of [view_rt]: no
+        real-time condition. *)
     Inductive vt0_step : ThreadEvent E -> vstate -> vstate -> Prop :=
     | vt0_step_intro ev L H H' :
         stable L H H' -> PrefixView.view indep nu H' (L ++ [ev]) ->
@@ -320,11 +322,11 @@ Module ViewLHL.
     Proof. exact (complete_pres_enlarge nu _ _ _ _ (vt_complete key_dec nu_prefix H0) (vt_incl_vt0 H0)). Qed.
   End VT.
 
-  (** [VT0] is not sound.  The trace [PrefixView.s0] of the counterexample
-      to Thm. I.11 ("thread 1 writes 1 and returns; then thread 2 reads 0")
-      is complete, well formed, a [VT0] trace, and not relaxed
-      linearizable.  So the paper's views may present an underlay, but not
-      an overlay. *)
+  (** [VT0] is not sound.  The register trace [PrefixView.s0] ("thread 1
+      writes 1 and returns; then thread 2 reads 0") is complete, well
+      formed, a [VT0] trace, and not relaxed linearizable.  So [VT0]
+      serves as an underlay presentation, and the overlay side uses [VT],
+      whose real-time condition makes it sound. *)
   Theorem vt0_not_sound (H0 : CallKey PrefixView.Reg -> nat) :
     ~ sound_pres (PrefixView.reg_ok 0) (VT0 (E := PrefixView.Reg) (PrefixView.reg_ok 0)) (mkV [] H0).
   Proof.
@@ -413,9 +415,9 @@ Module ViewLHL.
       - exact Hsound.
     Qed.
 
-    (** The paper's VLHL: both presentations are view traces.  This is
-        Thms. I.9 and I.11 together, with real time added to the views and
-        with universal simulation steps. *)
+    (** VLHL over stamped traces: both presentations are [VT], the
+        instance of [presentation_choice] with [VT] on both sides, with
+        universal simulation steps. *)
     Corollary vlhl_sound (key_dec : forall k k' : CallKey E, {k = k'} + {k <> k'})
         (nuE_prefix : forall l1 l2, nuE (l1 ++ l2) -> nuE l1) (nuF_nil : nuF [])
         (HE : CallKey E -> nat) (HF : CallKey F -> nat) S :

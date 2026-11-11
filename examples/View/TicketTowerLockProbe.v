@@ -31,19 +31,16 @@
     the facts about the memory's steps are those of [TicketTowerLock],
     reused.
 
-    Against presentation B ([VL TLCp], where a data read is ordered after
-    the reader's own [tacq]) this pointwise proof does not go through:
-    the data read may be timestamped below the acquire's write of
-    [l_own], because TSO does not order a write before a read of another
-    location ([hw_dep (hW l_own _) (hR l_x) = false];
-    [TicketTowerRMW.mem_read_below_acquire]).  A proof against B
-    directly would have to timestamp some operations of the lock away
-    from their memory accesses, e.g. move such a data read above the
-    acquire, as [ViewLiftProbeSim.probe_sim] does once for all clients.
-    This is a statement about the shape of the proof, not about the
-    correctness of [M_TL] against B, which would follow from
-    [M_TL_probe] and [lock_A_sim_by_B] by a transfer along the overlay
-    (not stated in this repository).
+    Presentation A keeps the proof pointwise.  On TSO a data read may be
+    timestamped below the acquire's write of [l_own], because TSO does
+    not order a write before a later read of another location
+    ([hw_dep (hW l_own _) (hR l_x) = false];
+    [TicketTowerRMW.mem_read_below_acquire]); it is above the spin read
+    that saw the turn, which A takes as the probe.  Presentation B
+    ([VL TLCp]) orders a data read after the reader's own [tacq];
+    [ViewLiftProbeSim.probe_sim] moves such a data read above the acquire
+    once for all clients, so every client proved against B runs over A
+    ([TicketTowerProbeSpecs.lock_A_sim_by_B]).
 
     Results: [M_TL_probe_ghost] (over [MemHWg]), [M_TL_probe] (over
     [MemHW]). *)

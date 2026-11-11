@@ -11,7 +11,7 @@ Module RelaxedLang.
 
   (** [FutureRef E A] is a statically typed view of a raw future handle.
       The operation stored in the reference determines the response type
-      [A]; the operational semantics still uses the raw handle to match the
+      [A]; the operational semantics uses the raw handle to match the
       invocation and response events. *)
   Inductive FutureRef (E : RelaxedSig.t) : Type -> Type :=
   | MkFutureRef
@@ -48,9 +48,9 @@ Module RelaxedLang.
       dependencies, the paper's [kappa]) and the handles earlier address
       arguments were computed from (the paper's [A], the counterpart of the
       hardware ordering [addr;po;[W]]).  In this shallow embedding values
-      flow through Coq-level binding, so the tag cannot be computed by the
-      semantics from the program text as the paper's [depof] does; it is
-      part of the compiled program.  The tag is consulted only by the
+      flow through Coq-level binding, so the tag is part of the compiled
+      program (the paper's [depof] computes it from the program text).
+      The tag is consulted only by the
       module-level scheduler ([RelaxedModuleSemantics.select_frontier_tagged]):
       an invocation may be emitted before every earlier response of its
       thread that it is not tagged with.

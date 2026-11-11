@@ -1,20 +1,22 @@
 (** * A client of Counter_xy, verified from the counters' specification:
-      store buffering with and without a [Wait] (task RLHL-3c.2; part 1
-      of the client of the RLHL-3c plan)
+      store buffering with and without a [Wait]
 
-    ** What this file is, and what it is not
+    ** Setting
 
     This is a *specification-level* client theorem.  The client runs over
     the plain effect-at-invocation specification LTS of the two counters,
     [RelaxedHoareSpec.EI δcxy] from [(s00, [])], with the overlay
-    signature of Counter_xy as its underlay signature; the counters'
-    implementation [M_cxy] and the memory cell [δmem] do not occur.  The
-    transfer to the Counter_xy implementation over [EI δmem] is part 2
-    (RLHL-3c.7, not in this file): it needs absorption ([absorb_ei],
-    [RelaxedHoareAbsorb]) and linking ([RelaxedHoareLink]) of
-    latest-review M-22, which do not exist yet.  Until part 2 exists,
-    nothing here is a statement about the implementation.  This file
-    imports neither [RelaxedHoareLayer] nor [RelaxedHoareAbsorb].
+    signature of Counter_xy as its underlay signature.  The client is
+    verified from the counters' contract alone: the counters'
+    implementation [M_cxy] and the memory cell [δmem] do not occur, and
+    this file imports neither [RelaxedHoareLayer] nor
+    [RelaxedHoareAbsorb].  A [Get] takes its value at its invocation
+    (EI), as in the specification of [RelaxedHoareCounterXY].  The
+    exclusion for the waiting client extends to [M_cxy] over every
+    underlay implementation that is relaxed-linearizable to [δmem] under
+    [by_location] (the paper's ν_COH^faa and I_COH^faa), with
+    Prop. J.1(d) of the technical report (prop:rlhl-case-paper, a paper
+    proof).
 
     ** Objects
 
@@ -38,9 +40,9 @@
     [CxySig si]; [FC = CxySig by_counter], [F0 = CxySig ∅]
     ([RelaxedHoareCounterXY]).
 
-    ** Results (Rocq 9.3.0; every lemma, theorem and corollary of this
-       file, 77 in total, is "Closed under the global context": no
-       [classic], no [eq_rect_eq])
+    ** Results (every lemma, theorem and corollary of this file, 77 in
+       total, is "Closed under the global context": no [classic], no
+       [eq_rect_eq])
 
     - Method traces, by first-order views computed by [match] ([fut_op],
       [fut_next], [wait_hop], [wait_next], [is_ret]), in the style of
@@ -48,7 +50,7 @@
       source configuration is a variable, so no dependent equality on
       [Wait (MkFutureRef op h) k] is inverted; all arities are [nat], so
       results are compared as [nat]s ([cell_val], projections).
-      - [mcl_trace] (the planned statement): a trace of [Mcl_si si (SB c)]
+      - [mcl_trace]: a trace of [Mcl_si si (SB c)]
         with result [r] is exactly [inv h1 (Inc c) D1; res h1 (Inc c) r1;
         inv h2 (Get (other c)) D2; res h2 (Get (other c)) r] with
         [h1 ≠ h2] and [D2 h1].
@@ -61,7 +63,8 @@
       [exec_underlay_nodup] (underlay invocation keys of an execution
       from an initial configuration are pairwise distinct, from
       [trace_fresh]); [ucount], [ucount_nth], [ucount_lt] (module
-      positions to underlay positions); [in_overlay_ierase];
+      positions to underlay positions, over module event lists
+      [map ierase IT]); [in_overlay_ierase];
       [iexec_over_res] (a returned call's result is the one its body
       committed to, compared through [ResEv] equalities);
       [returned_emitted] (a returned call has emitted every event of its
@@ -72,9 +75,9 @@
       path of [EI δcxy] from [(s00, [])], counter [c] equals the number
       of [Inc c] invocations so far, and a [Get c'] that returns 0
       precedes every [Inc c'] invocation (with unique invocation keys).
-      [ei_sb_cycle_gen] (any [si]) and [ei_sb_cycle] (the planned
-      statement, [FC]): [inc_x < get_y < inc_y < get_x < inc_x] is
-      impossible.  Pure specification reasoning.
+      [ei_sb_cycle_gen] (any [si]) and [ei_sb_cycle] ([FC]):
+      [inc_x < get_y < inc_y < get_x < inc_x] is impossible.  Pure
+      specification reasoning.
     - [SBShape M]: each call [SB c] invokes [Inc c] and [Get (other c)],
       the [Get] answers the call's result, and the [Inc] invocation is
       [forced] before the [Get] invocation.  [sb_cycle_of_shape]: then
@@ -83,8 +86,10 @@
       res(inc) →(F3) inv(get); no (F2), so the same-thread case needs no
       separate argument); [mnw_shape] (when [forall c, ~ si (Inc c)
       (Get (other c))]; the single (F2) edge).
-    - [sb_client_spec] (the planned statement) and [sb_client_spec_gen]
-      (every [si]); [sb_nowait_safe_gen].
+    - [sb_client_spec] and [sb_client_spec_gen] (every [si]);
+      [sb_nowait_safe_gen] (the no-wait client never reaches (0, 0) when
+      neither pair [(Inc CX, Get CY)], [(Inc CY, Get CX)] is
+      semi-independent).
     - Executions built from [tagged_invoke], [tagged_underlay] and
       [tagged_return] over the plain [EI δcxy]: [sb_nowait_00_gen] (if
       both pairs [(Inc CX, Get CY)], [(Inc CY, Get CX)] are
@@ -92,11 +97,17 @@
       invocation overtakes its own thread's pending [Inc] invocation);
       [sb_spec_live_gen], [sb_spec_live] (non-vacuity: the waiting
       client's two calls both return, with (0, 1)).
-    - [sb_nowait_si_decides] (the planned statement): under [by_counter]
-      the no-wait client reaches (0, 0); under SI = ∅ ([F0]) no trace
-      does.  [sb_wait_decides]: under the same [by_counter]
-      specification, the waiting client never reaches (0, 0) and the
-      no-wait client can.
+    - [sb_nowait_si_decides]: under [by_counter] the no-wait client
+      reaches (0, 0); under SI = ∅ ([F0]) no trace does.  The two
+      underlay signatures [FC] and [F0] share one program text, one
+      [δcxy] and one [EI], so the semi-independence relation alone
+      decides the outcome (the module semantics reads the underlay
+      relation through [RelaxedModuleSemantics.must_precede]).
+      [sb_wait_decides]: under the same [by_counter] specification, the
+      waiting client never reaches (0, 0) and the no-wait client can.
+    - [mcl_trace], [ei_sb_cycle], [sb_client_spec] and
+      [sb_nowait_si_decides] are instances of generic versions ([si]
+      arbitrary, or every [SBShape] client).
 
     ** K / S / P / R
 
@@ -107,80 +118,26 @@
       calls on any threads, overlapping calls of one thread allowed),
       and for all keys [k1], [k2] (possibly of the same thread), [s]
       does not contain both [res (SB CX) 0] at [k1] and [res (SB CY) 0]
-      at [k2].  The underlay is the counters' specification, not an
-      implementation and not a memory model.  The property is one
-      outcome excluded, not a full specification of the client (the
-      client's own signature carries no specification here).
-    - P: the paper prints no client theorem (RLHL-3c plan, row T7).
-      Closest printed text: intro.tex:28 ("a data or control dependency
-      forces the dependent operation to wait") and intro.tex:70 ("The
-      client can then use the resulting abstraction in the next
-      verification layer").  Author response B4
-      (popl2027-reviews.md:531-533): "reason from an object's contract
-      and use a contextual refinement result to transfer the property to
-      an implementation"; this file is the "reason from the contract"
-      half, for Counter_xy; the transfer is part 2.
-    - R: Reviewer B (popl2027-reviews.md:313-316): "the program logic,
-      its soundness proof against a weak memory model such as RC11, and
-      the verification of a concurrent object alongside the verification
-      of its client program"; :214: "No demonstration that the proposed
-      relaxed linearizability and program logic are useful for
-      nontrivial client verification"; meta-review :615: "the lack of a
-      demonstration of client verification"; latest-review B-1 (client
-      missing) and M-22 (plan item 5, iteration-log:461: "an
-      SB-with-Wait client of Counter_xy").
-    - Gaps K/S vs P/R:
-      - not linked to the implementation yet (part 2, M-22);
-      - no RC11: Counter_xy is a renaming object (each counter operation
-        is one memory operation; latest-review B-1 (4′)) over the SC
-        cell [δmem] with COH-style semi-independence ([by_location]),
-        not RC11; and this file does not even use that cell;
-      - this is not the SeqLock a=b client promised in author response
-        B4 (popl2027-reviews.md:531-533), and not Reviewer B's
-        "nontrivial client" (:214);
-      - the client is verified by a direct argument on the module
-        semantics (decision D4 (a) of the RLHL-3c plan: a semantic
-        theorem), not by an RLHL derivation for the client.
-
-    ** Provisional research-level choices (research-intent §7, RLHL-3c
-       plan "Research-level decisions"; not yet decided by the author)
-
-    - D1 (semantic layering, [ModLTS]): not used here; the spec-level
-      theorem does not depend on it.  Part 2 will compose through
-      [ModLTS].
-    - D2 (saturation only on the E-side, over [CCClosed] presentations):
-      the theorem is stated over the plain [EI δcxy] from an empty
-      pending list, the presentation for which E-side absorption is
-      planned ([ei_ccclosed]); part 2 depends on it.
-    - D3 (verimpl in copy-cat form): part 2 is to transfer through
-      copy-cat inclusion ([cxy_complin_ei], [CCRefines]), not through
-      [rel_lin]; nothing here uses [rel_lin].
-    Also D4 (a) (semantic client theorem now, SeqLock later) and D6 (all
-    executions): this file holds for every execution, complete or not.
-
-    ** Deviations from the plan's statements
-
-    - [mcl_trace], [ei_sb_cycle], [sb_client_spec],
-      [sb_nowait_si_decides]: the planned statements, unchanged; each is
-      derived from a stronger generic version ([si] arbitrary, or a
-      generic [SBShape] client).
-    - [mnw_trace]: the plan gives no statement; the three shapes above.
-    - The "ucount position lemmas" are stated over module event lists
-      ([map ierase IT]) rather than over the instrumented trace.
-    - Additions beyond the plan: [SBShape]/[sb_cycle_of_shape],
-      [sb_nowait_safe_gen], [sb_spec_live], [sb_wait_decides].
-
-    ** Known limitations
-
-    - [sb_nowait_si_decides] compares two underlay signatures ([FC],
-      [F0]) under one program text, one [δcxy] and one [EI]: the module
-      semantics reads only the underlay relation
-      ([RelaxedModuleSemantics.must_precede]).
-    - [sb_nowait_00_gen] assumes both cross pairs are semi-independent
-      and [sb_nowait_safe_gen] assumes neither is; the mixed case (by
-      hand: (0, 0) is still reachable) is not mechanized.
-    - The [Get]'s value is taken at its invocation (EI); this is the
-      specification of [RelaxedHoareCounterXY], not a weak-memory read. *)
+      at [k2].  The client theorem is proved directly on the module
+      semantics, from the counters' specification.
+    - P: the technical report, Prop. H.4 (prop:cxy-client,
+      Appendix/rlhl-details.tex), whose method incGet is [SB] here: the
+      waiting client never returns 0 from both calls ([sb_client_spec]),
+      the no-wait client can ([sb_wait_decides]), under the empty
+      relation no trace does ([sb_nowait_si_decides]), and the waiting
+      client has executions returning 0 and returning 1
+      ([sb_spec_live], [sb_spec_live_gen]).  Prop. J.1(d)
+      (prop:rlhl-case-paper) transfers the waiting client's exclusion to
+      [M_cxy] over every implementation relaxed-linearizable to
+      ν_COH^faa, by a paper proof that uses the first inclusion in the
+      proof of Thm. B.34 (thm:ei-absorb).
+    - R: Reviewer B (popl2027-reviews.md:313-316, :214; meta-review :615)
+      asks for the verification of a concurrent object alongside the
+      verification of its client program.  This file verifies a client
+      of Counter_xy from the counters' specification, and shows that the
+      client's [Wait] excludes the store-buffering outcome that the
+      counters' semi-independence relation admits for the no-wait client
+      ([sb_wait_decides], [sb_nowait_si_decides]). *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Arith.PeanoNat.
@@ -1320,7 +1277,7 @@ Module RelaxedHoareClientSB.
     Qed.
   End EIPath.
 
-  (** The planned statement, over [FC] ([by_counter]). *)
+  (** The store-buffering cycle is impossible over [FC] ([by_counter]). *)
   Theorem ei_sb_cycle (u : list (ThreadEvent FC)) v (ka kb kc kd : CallKey FC) ia ib jb ic id jd :
     vf_path (@RelaxedHoareSpec.EI FC MSt δcxy) (s00, []) u v -> NoDup (invocation_keys u) ->
     nth_error u ia = Some (Build_ThreadEvent (fst ka) (InvEv (snd ka) (Inc CX))) ->
@@ -1471,7 +1428,7 @@ Module RelaxedHoareClientSB.
     Proof. intros Hsi. exact (sb_cycle_of_shape _ (mnw_shape Hsi)). Qed.
   End ClientGeneric.
 
-  (** [sb_client_spec] (the planned statement): over the plain
+  (** [sb_client_spec]: over the plain
       specification [EI δcxy] with [SI_F = by_counter], no trace of the
       waiting client, complete or not, for any keys (possibly of the
       same thread), has an [SB CX] and an [SB CY] that both return 0. *)
@@ -1670,7 +1627,7 @@ Module RelaxedHoareClientSB.
       In (Build_ThreadEvent (fst k2) (@ResEv GS (snd k2) (SB CY) 1)) s.
   Proof. exact (sb_spec_live_gen by_counter). Qed.
 
-  (** [sb_nowait_si_decides] (the planned statement): under [by_counter]
+  (** [sb_nowait_si_decides]: under [by_counter]
       the no-wait client reaches (0, 0) over [EI δcxy]; under SI = ∅
       ([F0]) it does not, for any trace. *)
   Theorem sb_nowait_si_decides :

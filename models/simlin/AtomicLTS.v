@@ -11,18 +11,18 @@ Require Import LTS.
 
 (* IMPORTANT *)
 (*    
-    It turns out Coq is more stupid than this. Doing the following cannot solve all similar problems.
+    Convention for the transition relations of LTSs.
 
-    When a single thread event could have multiple transitions,
-    must defined transitions in the following way:
+    When a single thread event can have several transitions,
+    define the transitions in the following way:
     Variant Step : ... :=
     | rule_name params e:
         e = {| te_tid := t; te_ev := ev |} ->
         Step e s1 s2
     ...
-    The event should not appear in the conclusion,
-    otherwise inversion on the relation will not work.
-    Doing so also make sure it will work with the current automation.
+    The event does not appear in the conclusion, so that
+    inversion on the relation works, and the current
+    automation applies to the relation.
 *)
 
 Module AtomicLTS.

@@ -4,9 +4,9 @@
     signature (selected by [sel]); this lets the same definition be used
     for a plain underlay trace, for the underlay part of a module trace,
     and for its overlay part.  Operations are identified by their call key
-    [(thread, handle)].  Only complete traces are treated: every invoked
-    operation is required to appear in the witness, and the append/drop
-    convention for pending operations is not needed. *)
+    [(thread, handle)].  The definition is for complete traces: every
+    invoked operation appears in the witness, so no append/drop
+    convention for pending operations is needed. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Relations.Relation_Definitions.

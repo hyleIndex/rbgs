@@ -409,8 +409,8 @@ Module POQueueRWitness.
 
   (** A merge is a run of the vertex queue when the dequeues, in order,
       remove the vertices in the order [Erem ++ map fst ek] (the queue
-      content [Erem] followed by the enqueues still to come), and every
-      dequeue that removes a vertex still to come gets a larger key than
+      content [Erem] followed by the enqueues to come), and every
+      dequeue that removes a vertex to come gets a larger key than
       that vertex. *)
   Lemma merge_vq ek ds Erem :
     StronglySorted (fun a b => snd a <= snd b) ek ->

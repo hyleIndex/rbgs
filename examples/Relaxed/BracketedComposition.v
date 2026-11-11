@@ -1,30 +1,39 @@
 (** * Horizontal composition of lock-bracketed components
 
-    This file studies two lock-protected objects placed side by side,
-    [Lock(O1) ⊎ Lock(O2)], where every overlay method has the shape
-    [acq; body; rel] over [Lock ⊗ Data].
+    This file proves horizontal composition for lock-protected objects
+    placed side by side, [Lock(O1) ⊎ Lock(O2)], where every overlay
+    method has the shape [acq; body; rel] over [Lock ⊗ Data].  The
+    composition theorem [bracketed_composition] holds for every family
+    of such components (indexed by an arbitrary type [Comp]) and reduces
+    the correctness of the composite to one local obligation per
+    component.
 
-    - Part 1 shows that the compatibility condition of the paper
-      (Def. 5.8: for every pair of underlay calls issued by two overlay
-      methods, underlay semi-independence iff overlay semi-independence)
-      can never hold for such components, whatever overlay
-      semi-independence relation and fence modes are chosen, because
-      [(acq1, acq2)] is not semi-independent while [(rel1, acq2)] is.
-      It then shows that a variant which compares only a designated
-      linearization-point call ([acq]) does hold, with every overlay
-      operation given mode [RFence] (an overlay operation behaves like
+    - Part 1 identifies the compatibility condition that fits these
+      components.  The variant of the compatibility condition of the
+      paper that compares one designated linearization-point call
+      ([acq]) per overlay operation holds, with every overlay operation
+      given mode [RFence] ([rfence_lp_compatible],
+      [lock_registers_lp_compatible]; an overlay operation behaves like
       an acquire: later operations of other objects cannot be
       linearized before it, earlier ones can be linearized after it).
+      The all-calls form of Def. 5.8 (for every pair of underlay calls
+      issued by two overlay methods, underlay semi-independence iff
+      overlay semi-independence) excludes every such pair of components,
+      whatever overlay semi-independence relation and fence modes are
+      chosen ([bracketed_not_compatible],
+      [lock_registers_not_compatible]), because [(acq1, acq2)] is not
+      semi-independent while [(rel1, acq2)] is.  Part 2 therefore
+      composes components that Def. 5.8 does not reach.
 
-    - Part 2 proves the composition theorem that replaces Def. 5.8 in
-      this situation, at the level of sequential witnesses: ordering the
-      overlay operations by the witness position of their [acq] call
-      yields an overlay witness that (a) respects per-thread overlay
-      order with an empty overlay semi-independence relation and the
-      real-time order, and (b) projects onto each component as a trace
-      of that component's overlay specification, provided each component
-      is correct when its critical sections run one after the other (a
-      purely local obligation).
+    - Part 2 proves the composition theorem for these components, at
+      the level of sequential witnesses: ordering the overlay operations
+      by the witness position of their [acq] call yields an overlay
+      witness that (a) respects per-thread overlay order with an empty
+      overlay semi-independence relation (the strongest order
+      constraint) and the real-time order, and (b) projects onto each
+      component as a trace of that component's overlay specification,
+      provided each component is correct when its critical sections run
+      one after the other (a purely local obligation).
 
     - Part 3 instantiates Part 2 on two lock-protected registers and
       machine-checks that the store-buffering (SB) and IRIW weak
@@ -37,7 +46,7 @@
     trace semantics provides about a linked execution (see the comment
     on [Hyps]).  [BracketedLink] derives all of them from complete
     executions of [RelaxedModuleSemantics.module_step_tagged], and
-    [LockedRegisters] redoes the SB example against the semantics. *)
+    [LockedRegisters] proves the SB example against the semantics. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Sorting.Sorted.

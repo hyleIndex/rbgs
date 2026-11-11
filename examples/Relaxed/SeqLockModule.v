@@ -46,8 +46,8 @@
     Real time comes from the module semantics inside [window_link_table];
     no timing assumption is made.  The theorem holds for every TicketLock
     signature [K] with [SeqLockCOH.K_ok K] ([seqlock_module_rel_lin_K]);
-    [plainTL] is the one [TicketLockCOH] exports.  Only complete
-    executions and safety, as in [BracketedLink]. *)
+    [plainTL] is the one [TicketLockCOH] exports.  The theorem is a
+    safety statement about complete executions, as in [BracketedLink]. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith micromega.Lia.
 From Stdlib Require Import Sorting.Sorted Sorting.Permutation.

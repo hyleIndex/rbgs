@@ -1,9 +1,12 @@
 (** * Horizontal composition via windows and mode inheritance
 
-    Replaces the compatibility condition of the paper (Def. 5.8), which
-    [BracketedComposition.bracketed_not_compatible] shows can never hold
-    for methods that call both an acquire-like and a release-like
-    operation.
+    The witness-level core of the window-composition theorem of the
+    technical report (Appendix/composition-details.tex,
+    Thm. thm:window-composition); [WindowLink.window_link] states it for
+    the module semantics.  It composes methods that call both an
+    acquire-like and a release-like operation, such as lock-bracketed
+    ones, for which the compatibility condition of the paper (Def. 5.8)
+    cannot hold ([BracketedComposition.bracketed_not_compatible]).
 
     Every complete overlay operation [q] designates two of its own
     underlay calls, [lo q] and [hi q] (its window), and a linearization

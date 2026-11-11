@@ -18,8 +18,8 @@
     derivation, the actual store [Ha], and the actual tagged prefix [trp]:
 
     - [lazier Hl Ha]: [Hl] differs from [Ha] only in handles that are
-      resolved in [Ha] and still pending in [Hl] (early responses not yet
-      placed);
+      resolved in [Ha] and pending in [Hl] (early responses, placed
+      later);
     - every slot event occurs in [trp]; every event of [trp] is a slot
       event or such an early response;
     - every edge of the context's dag is an edge of [trp], in trace order

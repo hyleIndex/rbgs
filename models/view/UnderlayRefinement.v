@@ -3,11 +3,11 @@
     If every step of an underlay LTS [VE'] can be matched by a step of
     [VE] (a forward simulation on underlay states), and every error of
     [VE'] is an error of [VE], then a thread-pool simulation of an
-    implementation over [VE] is also one over [VE'].  The overlay side
-    is untouched.
+    implementation over [VE] is also one over [VE'] ([cal_refine]).  The
+    overlay side is untouched.
 
     [EBStackTSOImpl.components_correct] (examples/View/EBStackTSO.v)
-    uses it, together with T1 ([ViewLiftTensor]).  This replaced a
+    uses it, together with T1 ([ViewLiftTensor]), in place of a
     hand-written bridge of about 980 lines to CSL-Lin's global view.
 
     Simulations compose: [us_refl], [us_trans], and [us_tens] for the

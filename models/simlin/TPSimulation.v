@@ -59,7 +59,8 @@ Module TPSimulation.
     Definition cal (σ0 : State VE) (ρ0 : State VF) : Prop :=
       TPSimulation σ0 (TMap.empty _) ρ0 (TMap.empty _).
 
-    (* TODO: soundness: linearizability *)
+    (* Soundness: [cal] gives compositional linearizability, through
+       [TPSimulation_singleton] below and [CompLinSound.cal_to_CompLin]. *)
   End Simulation.
 
 

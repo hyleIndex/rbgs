@@ -93,10 +93,12 @@ Module LockedRegisters.
       ([WindowComposition], [BracketedWindow]) an operation linearized at
       an acquire can be exported with a mode of at most [RFence].  [Fence]
       would additionally promise that earlier operations of other objects
-      are never linearized after the acquire, which the implementation
-      does not guarantee (a release may be overtaken by a later acquire of
-      another lock).  [BracketedLink.bracketed_link] does not read the
-      overlay modes; [BracketedWindow.lock_window_link] does. *)
+      are never linearized after the acquire; a release may be overtaken
+      by a later acquire of another lock, so the acquire window carries
+      [RFence] and not [Fence]
+      ([LockedRegistersWindow.fence_not_inheritable]).
+      [BracketedLink.bracketed_link] holds for every choice of overlay
+      modes; [BracketedWindow.lock_window_link] uses them. *)
   Definition F0 : RelaxedSig.t :=
     {| effect := FSig; handle := nat; semi_independent := fun _ _ => False; mode := fun _ => RFence |}.
 

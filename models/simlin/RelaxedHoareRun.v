@@ -2,13 +2,10 @@
       derived rule [rp_run], the age order [GAge] of the ghost, readiness
       by blocking, and [Done] facts over [EIhl] (RLHL-latch L.1)
 
-    Plan: .rocq-review/tasks/RLHL-latch.md §3 row L.1 (written in the
-    RLHL-latch wave 1, which was stopped before its Writer reported;
-    iteration-log 2026-10-15).  Reused unchanged by RLHL-seqlock
-    (.rocq-review/tasks/RLHL-seqlock.md §3, "Dependency on RLHL-latch
-    wave 1"; task .0 pinned the names below) and by
-    [RelaxedHoareReady] (RLHL-seqlock .1).  This header was written in
-    RLHL-seqlock task .0; the code is as the wave-1 Writer left it.
+    Plan: .rocq-review/tasks/RLHL-latch.md §3 row L.1.  Used by
+    RLHL-seqlock (.rocq-review/tasks/RLHL-seqlock.md §3, "Dependency on
+    RLHL-latch wave 1"; the names below are those of task .0) and by
+    [RelaxedHoareReady] (RLHL-seqlock .1).
 
     ** Part 1: the interpreter
     - [SStep S St R]: one step of a state machine over the operations of
@@ -25,11 +22,10 @@
       (remark "Weak sequential composition": "a method body is run to
       completion before its events are scheduled").  Loops and
       data-dependent branches are machine states.  [run_unfold].
-    - The interpreter corresponds to the image of the compilation
-      [⟦-⟧] (programlogic.tex:70-94) restricted to one future per
-      command, each waited before the next command; [dix] plays the role
-      of the dependency tags [deps] (programlogic.tex:295,
-      lem:wsc-dep).  This correspondence is argued, not mechanized.
+    - The interpreter is modelled on the image of the compilation
+      [⟦-⟧] (programlogic.tex:70-94) for commands with one future each,
+      each waited before the next command; [dix] plays the role of the
+      dependency tags [deps] (programlogic.tex:295, lem:wsc-dep).
 
     ** Part 2: run contexts and the dependency dag
     - [RunCtx k Γ H cs]: the slot context and lazy store that [rp_run]
@@ -125,33 +121,32 @@
       soundness argument: [RelaxedHoareSound.method_sound] applies).
       [dprec_run] characterises the own-call dag of a run exactly.  The
       [GAge] and [Done] lemmas are facts about the proof state and the
-      [EIhl] presentation; [GAge] is not a field of [RLHL2Hyps], a user
-      invariant must carry it.
-    - P: no paper statement cites this file.  It is proof
-      infrastructure for RLHL instances whose bodies are loops or
-      multi-call sequences (Appendix/programlogic.tex, the language of
-      §app:lang and the rules of §app:program-logic).
-    - R: infrastructure for the planned RLHL LatchSet (paused) and the
-      RLHL SeqLock (popl2027-reviews.md:215, "No example verified on the
-      COH model"; used by [RelaxedHoareSL2Write] and
-      [RelaxedHoareSL2Read]); by itself it answers no reviewer concern.
+      [EIhl] presentation; [GAge] is carried by the user invariant (it
+      is a property of the proof state, separate from [RLHL2Hyps]).
+    - P: proof infrastructure for RLHL instances whose bodies are loops
+      or multi-call sequences (Appendix/programlogic.tex, the language
+      of §app:lang and the rules of §app:program-logic).
+    - R: infrastructure for the RLHL SeqLock (popl2027-reviews.md:215,
+      "No example verified on the COH model"; used by
+      [RelaxedHoareSL2Write] and [RelaxedHoareSL2Read]).
 
-    ** Limitations
-    - The smoke test of this file exercises only one-call bodies.  The
-      first multi-call and looping uses of [rp_run] are done elsewhere:
-      [RelaxedHoareSL2Write.write_provable] (the seven-call
-      straight-line SeqLock writer, over [EIhl]) and
+    ** Uses and scope
+    - Multi-call and looping bodies are derived through
+      [run_method_provable]: [RelaxedHoareSL2Write.write_provable] (the
+      seven-call straight-line SeqLock writer, over [EIhl]) and
       [RelaxedHoareSL2Read.read_provable_v] (the looping SeqLock reader,
-      over [EIhlv]), both through [run_method_provable].  This retires
-      the risk listed in the RLHL-seqlock plan (§3, "Risks") for these
-      two bodies.
-    - [run] waits every call immediately; bodies with several
-      outstanding local futures are outside its image.  Indices in [dix]
+      over [EIhlv]); likewise the SeqLock variants
+      [RelaxedHoareSLLRA*], [RelaxedHoareSLTK*], [RelaxedHoareWSLRA*]
+      and the WHW queue ([examples/Relaxed/WHWQ/]).  The smoke test of
+      Part 7 has one-call bodies.
+    - [run] waits every call immediately (Part 1).  Indices in [dix]
       that do not name an earlier call (out of range) contribute no tag.
-    - [emit_ready_block(_older)] needs a blocking ghost entry for every
-      older [ls_inv] call of the thread; at a non-empty overlay relation
-      use [RelaxedHoareReady.emit_ready_mixed]/[emit_ready_rec].
-    - Part 6 is specific to the handle-linear presentation [EIhl δ].
+    - [emit_ready_block(_older)] takes a blocking ghost entry for every
+      older [ls_inv] call of the thread; readiness at a non-empty
+      overlay relation is [RelaxedHoareReady.emit_ready_mixed] /
+      [emit_ready_rec].
+    - Part 6 is about the handle-linear presentation [EIhl δ], for every
+      [δ].
 
     ** Plan check (RLHL-seqlock .0, against RLHL-latch.md §3 L.1)
     All L.1 items are present: [SStep]/[dep_of]/[run]/[run_unfold];

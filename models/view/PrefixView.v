@@ -1,48 +1,60 @@
-(** * The paper's prefix views (App. I), and what they need to be sound
+(** * Prefix views characterize relaxed linearizability (Thm. thm:view-rt)
 
-    This file states Defs. I.2–I.4 of the paper for complete relaxed
-    traces, in the representation of [RelaxedTraceLin]:
+    On complete well-formed traces, relaxed linearizability holds iff the
+    trace has a prefix view (Def. def:prefix-view)
+    ([rel_lin_iff_view_rt]), for every semi-independence relation and
+    every prefix-closed sequential specification [nu], with decidable call
+    keys.  The definitions, in the representation of [RelaxedTraceLin]:
 
-    - a stamp [H k] for every call key (Def. I.2(2): invocation and
-      response share the stamp);
+    - a stamp [H k] for every call key (invocation and response share the
+      stamp);
     - [po_ok]: same-thread invocations that are not semi-independent get
-      increasing stamps (Def. I.2(3));
-    - [lin_h]: the timestamp-ordered prefix witnesses of Def. I.3, where
-      the completion appends responses to some pending invocations and
-      drops the others;
-    - [view]: Def. I.4, every prefix of the trace has such a witness.
-
-    Def. I.2 places no constraint between operations of different threads.
-    [view_rt] adds one: if [o] responds before [o'] is invoked, then
-    [H o < H o'] ([rt_ok]).
+      increasing stamps (Def. def:prefix-view (i), program order);
+    - [rt_ok]: if [o] responds before [o'] is invoked, then [H o < H o']
+      (Def. def:prefix-view (ii), real time);
+    - [lin_h]: the timestamp-ordered prefix witnesses of
+      Def. def:prefix-view (iii), where the completion appends responses
+      to some pending invocations and drops the others;
+    - [view]: a well-formed trace with [po_ok] in which every prefix has
+      such a witness; [view_rt] adds [rt_ok], and is the prefix view of
+      Def. def:prefix-view.
 
     Results:
 
-    - [view_rt_rel_lin], [rel_lin_view_rt], [rel_lin_iff_view_rt]: on
-      complete well-formed traces, relaxed linearizability holds iff there
-      is a real-time-respecting prefix view.  The direction from [rel_lin]
-      (Prop. I.10) needs no view-based compatibility: the stamp of an
-      operation is its position in the witness, and the witness for a
-      prefix is the shortest prefix of the witness that contains every
-      operation completed so far.
-    - [thm_I11_rt]: Thm. I.11 with [view_rt] in place of [view], for
-      complete executions.  It follows from the two directions above.
+    - [view_rt_rel_lin], [rel_lin_view_rt], [rel_lin_iff_view_rt]:
+      Thm. thm:view-rt.  The direction from [rel_lin] uses prefix closure
+      of [nu] and no other property of it: the stamp of an operation is
+      its position in the witness, and the witness for a prefix is the
+      shortest prefix of the witness that contains every operation
+      completed so far.
     - [rel_lin_view_rt_chain]: moreover the prefix witnesses form a chain
       of prefixes of one witness.  No operation is ever inserted below an
-      operation already justified, which is the only situation in which
-      view-based compatibility (Def. I.1) is used.
-    - Part 2 ([Counterexample]): without [rt_ok], Thm. I.11 fails.  The
+      operation already justified, so the characterization needs no
+      insertion property of [nu] (view-based compatibility).
+    - [thm_I11_rt]: transfer through an implementation, for complete
+      executions.  If every interaction whose underlay has a prefix view
+      has an overlay with one, then the implementation maps
+      relaxed-linearizable underlays to relaxed-linearizable overlays.  It
+      follows from the two directions above.
+    - Part 2 ([Counterexample]): the real-time condition is essential.  The
       implementation [write(v) = E.wrt(v); read() = return 0] of a register
-      whose reads may overtake earlier writes of the same thread has a
-      prefix view for every overlay trace ([zero_reads_view]), so the
-      premise of Thm. I.11 holds.  But the execution "thread 1 writes 1
-      and returns; then thread 2 reads 0" has a relaxed linearizable
+      whose reads may overtake earlier writes of the same thread returns 0
+      at every read, and every well-formed trace whose reads return 0 has
+      a [view] ([zero_reads_view]), so the premise of the transfer holds
+      with [view] in place of [view_rt].  The execution "thread 1 writes 1
+      and returns; then thread 2 reads 0" has a relaxed-linearizable
       underlay and an overlay that is not relaxed linearizable
-      ([counterexample_I11]).
-    - Part 3 ([Compat]): Def. I.1 as printed fails for the register
-      ([reg_not_compat_printed]); with the hypothesis that the inserted
-      operation overtakes a later operation of its own thread, it holds
-      ([reg_compat_fixed]). *)
+      ([counterexample_I11]), and [rt_ok] rules that overlay out
+      ([s0_no_view_rt]).
+    - Parts 3 and 4 ([Compat], [Examples]): the insertion properties known
+      as view-based compatibility, which the results above dispense with.
+      The register has the own-thread property [compat_fixed]
+      ([reg_compat_fixed]) and lacks the unrestricted property
+      [compat_printed] ([reg_not_compat_printed]); the SC register lacks
+      it too ([sc_reg_not_compat_printed]).  The transfer requires [rt_ok]
+      under [compat_fixed] as well ([compat_does_not_save_I11]), and
+      [completion_witness] shows why the prefix witnesses of
+      [rel_lin_view_rt] are prefixes of the global witness. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Sorting.Sorted.
@@ -99,8 +111,8 @@ Module PrefixView.
     Abbreviation inv L := (inv_at sel L).
     Abbreviation res L := (res_at sel L).
 
-    (** Concurrent plays (Def. I.2(1)): each key is invoked at most once
-        and responds at most once, after its invocation. *)
+    (** Concurrent plays: each key is invoked at most once and responds at
+        most once, after its invocation. *)
     Definition wf (L : list (ThreadEvent E)) : Prop :=
       (forall i j k op op', inv L i k op -> inv L j k op' -> i = j) /\
       (forall i j k op op' (r : Sig.ar op) (r' : Sig.ar op'),
@@ -110,17 +122,18 @@ Module PrefixView.
     Definition complete (L : list (ThreadEvent E)) : Prop :=
       forall i k op, inv L i k op -> exists j (r : Sig.ar op), res L j k op r.
 
-    (** Def. I.2(3). *)
+    (** Program order: Def. def:prefix-view (i). *)
     Definition po_ok (H : CallKey E -> nat) (L : list (ThreadEvent E)) : Prop :=
       forall i j k k' op op', inv L i k op -> inv L j k' op' -> i < j ->
         fst k = fst k' -> ~ indep op op' -> H k < H k'.
 
-    (** Real time: not part of Def. I.2. *)
+    (** Real time: Def. def:prefix-view (ii). *)
     Definition rt_ok (H : CallKey E -> nat) (L : list (ThreadEvent E)) : Prop :=
       forall i j k k' op op' (r : Sig.ar op), res L i k op r -> inv L j k' op' -> i < j -> H k < H k'.
 
-    (** Def. I.3: [t] is a legal sequential witness of some completion of
-        [p], and it orders operations by stamp. *)
+    (** Prefix witnesses, Def. def:prefix-view (iii): [t] is a legal
+        sequential witness of some completion of [p], and it orders
+        operations by stamp. *)
     Definition lin_h (H : CallKey E -> nat) (p : list (ThreadEvent E)) (t : list (Op E)) : Prop :=
       nu t /\ NoDup (map op_key t) /\
       (forall o, In o t ->
@@ -129,10 +142,12 @@ Module PrefixView.
       (forall j k op (r : Sig.ar op), res p j k op r -> In (Build_Op k op r) t) /\
       (forall o o', In o t -> In o' t -> H (op_key o) < H (op_key o') -> before t o o').
 
-    (** Def. I.4. *)
+    (** Conditions (i) and (iii) of Def. def:prefix-view on a well-formed
+        trace. *)
     Definition view (H : CallKey E -> nat) (L : list (ThreadEvent E)) : Prop :=
       wf L /\ po_ok H L /\ forall n, n <= length L -> exists t, lin_h H (firstn n L) t.
 
+    (** The prefix view of Def. def:prefix-view: all three conditions. *)
     Definition view_rt (H : CallKey E -> nat) (L : list (ThreadEvent E)) : Prop :=
       view H L /\ rt_ok H L.
 
@@ -387,7 +402,7 @@ Module PrefixView.
           exists t. rewrite Ht. reflexivity.
       Qed.
 
-      (** The prefix witnesses only grow at the end: no operation is ever
+      (** The prefix witnesses grow at the end: no operation is ever
           inserted below an operation already in a witness. *)
       Lemma prefix_witness_chain n m : n <= m ->
         exists t', firstn (bound (resp_keys (firstn m L))) W = firstn (bound (resp_keys (firstn n L))) W ++ t'.
@@ -425,7 +440,7 @@ Module PrefixView.
       intros Hwf Hc (W & HW). eexists. exact (W_view_rt key_dec nu_prefix L Hwf W HW).
     Qed.
 
-    (** Prop. I.10 without compatibility, with the witness family made
+    (** The direction from [rel_lin], with the witness family made
         explicit: the witnesses form a chain of prefixes. *)
     Theorem rel_lin_view_rt_chain (key_dec : forall k k' : CallKey E, {k = k'} + {k <> k'})
         (nu_prefix : forall l1 l2, nu (l1 ++ l2) -> nu l1) L :
@@ -451,9 +466,9 @@ Module PrefixView.
       - intros (H & Hv). exact (view_rt_rel_lin H L Hc Hv).
     Qed.
 
-    (** Prop. I.10 in the paper's own form (Def. I.4, no real time): no
-        view-based compatibility is needed.  The input is relaxed
-        linearizable, so its witness already respects real time. *)
+    (** The same direction for [view], conditions (i) and (iii): the
+        witness of a relaxed-linearizable trace respects real time, so
+        [view] follows from [view_rt]. *)
     Corollary rel_lin_view (key_dec : forall k k' : CallKey E, {k = k'} + {k <> k'})
         (nu_prefix : forall l1 l2, nu (l1 ++ l2) -> nu l1) L :
       wf L -> complete L -> rel_lin sel L indep nu -> exists H, view H L.
@@ -464,7 +479,7 @@ Module PrefixView.
   End Def.
 
 
-  (** ** Thm. I.11 with real time *)
+  (** ** Transfer through an implementation *)
 
   Section Composition.
     Context {E F : RelaxedSig.t} {X : Type}.
@@ -478,9 +493,8 @@ Module PrefixView.
     (** If every interaction whose underlay has a real-time-respecting
         prefix view has an overlay with one, then the implementation maps
         relaxed linearizable underlays to relaxed linearizable overlays
-        (complete executions).  View-based compatibility is not used:
-        it belongs to the proof that a VLHL simulation establishes the
-        premise (Thm. I.9). *)
+        (complete executions), for every prefix-closed [nuE] and every
+        [nuF], with no insertion property of either. *)
     Theorem thm_I11_rt (Beh : list X -> Prop) :
       (forall s, Beh s -> (exists H, view_rt IE nuE H (pE s)) -> exists H', view_rt IF nuF H' (pF s)) ->
       forall s, Beh s -> wf (pE s) -> complete (pE s) -> complete (pF s) ->
@@ -492,7 +506,7 @@ Module PrefixView.
     Qed.
   End Composition.
 
-  (** ** Part 2: without real time, Thm. I.11 fails *)
+  (** ** Part 2: the real-time condition is essential *)
 
   Section Counterexample.
 
@@ -503,8 +517,8 @@ Module PrefixView.
     Canonical Structure RegSig : Sig.t := {| Sig.op := RegOp; Sig.ar := RegAr |}.
 
     (** A register whose reads may be ordered before earlier writes of the
-        same thread.  Only state-preserving operations overtake, which is
-        the paper's criterion for view-based compatibility. *)
+        same thread.  Only state-preserving operations overtake, the
+        discipline of the retroactive operations of [ViewLift]. *)
     Definition rd_bypass (a b : RegOp) : Prop :=
       match a, b with Wr _, Rd => True | _, _ => False end.
 
@@ -942,13 +956,13 @@ Module PrefixView.
             destruct (inv_s0 _ _ _ Hj) as [(-> & _ & _) | (-> & _ & _)]; lia.
     Qed.
 
-    (** Thm. I.11 fails for [M = {write(v) = E.wrt(v); read() = return 0}]
-        over [E = F = Reg]:
+    (** The transfer [thm_I11_rt] needs [rt_ok], as shown by
+        [M = {write(v) = E.wrt(v); read() = return 0}] over [E = F = Reg]:
 
-        - its premise holds: every overlay trace of [M] is well formed and
-          its reads return 0, so it has a prefix view ([zero_reads_view]);
-          the VLHL possibility rules derive this view, stamping each read
-          below every write;
+        - its premise, with [view] in place of [view_rt], holds: every
+          overlay trace of [M] is well formed and its reads return 0, so it
+          has a [view] ([zero_reads_view]), stamping each read below every
+          write;
         - [s0] / [u0] is a complete execution of [M] whose underlay is
           relaxed linearizable and whose overlay is not. *)
     Theorem counterexample_I11 :
@@ -962,14 +976,14 @@ Module PrefixView.
       split; [exact u0_rel_lin | exact s0_not_rel_lin].
     Qed.
 
-    (** With real time, [s0] has no view: Def. I.2 plus [rt_ok] rules it out. *)
+    (** With real time, [s0] has no prefix view: [rt_ok] rules it out. *)
     Corollary s0_no_view_rt : ~ exists H, @view_rt Reg rd_bypass nuR H s0.
     Proof.
       intros (H & Hv). apply s0_not_rel_lin. exact (@view_rt_rel_lin Reg rd_bypass nuR H s0 complete_s0 Hv).
     Qed.
   End Counterexample.
 
-  (** ** Part 3: Def. I.1 *)
+  (** ** Part 3: insertion properties (view-based compatibility) *)
 
   Section Compat.
     Context {E : RelaxedSig.t}.
@@ -977,19 +991,18 @@ Module PrefixView.
 
     Definition thread (o : Op E) : LinCCALBase.tid := fst (op_key o).
 
-    (** Def. I.1 as printed, for a specification of sequential traces.
-        There [s1 · α:f · s2 · α:r ∈ ν] forces [s2 = ε], so the definition
-        says: inserting the operation [o = (α, f, r)] after [s1] keeps the
-        suffix [s3] legal whenever every operation of [α] in [s3] is
-        semi-independent of [f].  The hypothesis is vacuous when [α] has no
-        operation in [s3]. *)
+    (** The unrestricted insertion property, for a specification of
+        sequential traces: inserting the operation [o = (α, f, r)] after
+        [s1] keeps the suffix [s3] legal whenever every operation of [α] in
+        [s3] is semi-independent of [f].  The hypothesis is vacuous when
+        [α] has no operation in [s3]. *)
     Definition compat_printed : Prop :=
       forall s1 s3 (o : Op E), nu (s1 ++ s3) ->
         (forall o', In o' s3 -> thread o' = thread o -> indep (op_op o') (op_op o)) ->
         nu (s1 ++ [o]) -> nu (s1 ++ o :: s3).
 
-    (** The intended reading: only an operation that overtakes a later
-        operation of its own thread must be insertable. *)
+    (** The own-thread insertion property: the insertion is required when
+        [o] overtakes a later operation of its own thread. *)
     Definition compat_fixed : Prop :=
       forall s1 s3 (o : Op E), nu (s1 ++ s3) ->
         (exists o', In o' s3 /\ thread o' = thread o) ->
@@ -999,7 +1012,7 @@ Module PrefixView.
 
   Section CompatReg.
 
-    (** As printed, the register is not compatible: a write of thread 1
+    (** The register lacks the unrestricted property: a write of thread 1
         inserted before a read of thread 2 changes the value read. *)
     Theorem reg_not_compat_printed : ~ @compat_printed Reg rd_bypass (reg_ok 0).
     Proof.
@@ -1013,8 +1026,8 @@ Module PrefixView.
     Qed.
 
     (** The same holds for the plain SC register, with no reordering at
-        all: the failure comes from inserting a write before a read of
-        another thread, not from any semi-independence. *)
+        all: inserting a write before a read of another thread changes the
+        value read, whatever the semi-independence relation. *)
     Theorem sc_reg_not_compat_printed : ~ @compat_printed Reg (fun _ _ => False) (reg_ok 0).
     Proof.
       intros Hc. specialize (Hc [] [o2] o1).
@@ -1036,8 +1049,8 @@ Module PrefixView.
       - destruct H1 as [Hr1 H1]. destruct H2 as [_ H2]. split; [exact Hr1 | exact (IH c H1 H2)].
     Qed.
 
-    (** Read correctly, it is: only reads overtake, and reads do not
-        change the state. *)
+    (** The register has the own-thread property: only reads overtake,
+        and reads do not change the state. *)
     Theorem reg_compat_fixed : @compat_fixed Reg rd_bypass (reg_ok 0).
     Proof.
       intros s1 s3 [k [v|] r] Hnu (o' & Ho' & Ht) Hind Hno.
@@ -1046,14 +1059,14 @@ Module PrefixView.
     Qed.
   End CompatReg.
 
-  (** ** Part 4: what compatibility does and does not cover *)
+  (** ** Part 4: the reach of the insertion properties *)
 
   Section Examples.
 
-    (** The fixed Def. I.1 says nothing about inserting an operation of one
-        thread before operations of other threads only, and such an
-        insertion can break the suffix: thread 1's write placed before
-        thread 2's read of 0. *)
+    (** [compat_fixed] constrains insertions before operations of the
+        inserted operation's own thread.  An insertion before operations of
+        other threads alone can break the suffix: thread 1's write placed
+        before thread 2's read of 0. *)
     Theorem fixed_compat_silent :
       @compat_fixed Reg rd_bypass (reg_ok 0) /\
       reg_ok 0 ([] ++ [o2]) /\ reg_ok 0 ([] ++ [o1]) /\
@@ -1066,8 +1079,8 @@ Module PrefixView.
       - simpl. intros [H _]. discriminate H.
     Qed.
 
-    (** Compatibility does not rescue Thm. I.11: the register of the
-        counterexample is compatible in the fixed sense. *)
+    (** The transfer needs [rt_ok] under [compat_fixed] as well: the
+        register of Part 2 has the own-thread property. *)
     Corollary compat_does_not_save_I11 :
       @compat_fixed Reg rd_bypass (reg_ok 0) /\
       (forall L, wf L -> zero_reads L -> exists H, @view Reg rd_bypass (reg_ok 0) H L) /\
@@ -1077,12 +1090,14 @@ Module PrefixView.
       split; [exact reg_compat_fixed|]. auto.
     Qed.
 
-    (** Why the paper's proof of Prop. I.10 inserts, and why it need not.
-        In the prefix [p1], thread 2's read of 1 has returned while thread
-        1's write of 1 is still pending.  Restricting the witness to the
-        completed operation gives [rd = 1] alone, which is illegal.  The
-        completion of Def. I.3 may also answer the pending write, and the
-        prefix [wrt 1; rd = 1] of the global witness is legal. *)
+    (** Why the prefix witnesses of [rel_lin_view_rt] are prefixes of the
+        global witness.  In the prefix [p1], thread 2's read of 1 has
+        returned while thread 1's write of 1 is pending.  Restricting the
+        witness to the completed operation gives [rd = 1] alone, which is
+        illegal ([naive_restriction_fails]).  The completion of
+        Def. def:prefix-view (iii) may also answer the pending write, and
+        the prefix [wrt 1; rd = 1] of the global witness is legal
+        ([completion_witness]). *)
     Definition p1 : list (ThreadEvent Reg) := [
       Build_ThreadEvent t1 (InvEv (E := Reg) 0%nat (Wr 1));
       Build_ThreadEvent t2 (InvEv (E := Reg) 0%nat Rd);

@@ -1,42 +1,41 @@
-(** * View-based possibilities without view-based compatibility
+(** * Soundness of stamped possibilities (Thm. thm:poss-sound)
 
-    The paper's Thm. I.9 (soundness of the view-based possibility
-    simulation, Def. I.7–I.8) assumes that the objects are view-based
-    compatible (Def. I.1).  Its proof uses compatibility to keep a
-    timestamp-ordered witness after an operation is stamped below an
-    operation already justified.  This file checks two claims about that
-    assumption, for complete traces and with real time ([view_rt],
-    [models/view/PrefixView.v]).
+    A possibility run whose steps meet the premises of Fig. fig:vlhl-stamps
+    gives its complete well-formed concrete trace a prefix view
+    ([poss_view_rt]), so the concrete trace is relaxed linearizable
+    ([poss_rel_lin]), for every semi-independence relation and every
+    sequential specification [ν] with [ν []].  The proof needs no
+    insertion property of [ν] (view-based compatibility), and concrete
+    traces may have several pending operations per thread (futures).
 
-    Part 1 ([Poss]): the possibility rules VT-Invoke / VT-Return already
-    require [t · e ∈ view(ν)] of the abstract trace [t].  If this side
-    condition is checked as stated, compatibility is not needed.
+    Part 1 ([Poss]): stamped possibility runs
+    (Def. def:stamped-possibility).
 
     - A possibility run interleaves concrete events ([CEv]) with abstract
       VT-Invoke ([AInv]) and VT-Return ([ARet]) steps.  The stamp of an
       abstract invocation of key [k] is [H k].
     - Each step satisfies local conditions ([ok]).  An abstract invocation
       follows the concrete one.  Its stamp is above the stamps of the
-      operations that responded before the concrete invocation (real time,
-      the condition missing from the paper; see [PrefixView]) and of the
-      earlier dependent invocations of the same thread.  An abstract
-      response follows the abstract invocation and is the first for its
-      key.  A concrete response follows the abstract one, with the same
-      value.
-    - The side condition ([side]) asks only that the extended abstract
-      trace have a timestamp-ordered witness ([PrefixView.lin_h]).  This is
-      weaker than [t · e ∈ view(ν)], which also asks it of every prefix
-      and asks Def. I.2(3) of [t].
-    - Concrete traces may have several pending operations per thread
-      (futures); Def. I.7 allows one.
+      operations that responded before the concrete invocation (premise
+      RT, real time; see [PrefixView]) and of the earlier dependent
+      invocations of the same thread (premise PO).  An abstract response
+      follows the abstract invocation and is the first for its key.  A
+      concrete response follows the abstract one, with the same value.
+    - The side condition ([side], premise Legal) asks that the extended
+      abstract trace have a timestamp-ordered witness ([PrefixView.lin_h]).
+      It concerns the extended trace alone, a lighter obligation than
+      making [t · e] a prefix view, which also asks it of every prefix and
+      asks program order of [t]; the proof of [poss_view_rt] supplies the
+      rest.
     - [poss_view_rt]: the concrete trace has a real-time-respecting prefix
-      view, so it is relaxed linearizable ([poss_rel_lin]).  The only
+      view, so it is relaxed linearizable ([poss_rel_lin]).  The one
       hypothesis on [ν] is [ν []].
 
     Part 2 ([Timeline]): when [ν] is the sequential specification of a
     [ViewLift] parameter set, the [ViewLift] timeline rule discharges the
-    side condition.  The rule is: an operation is appended above every
-    existing timestamp, unless it leaves the state unchanged.
+    side condition (the last clause of Thm. thm:poss-sound).  The rule is:
+    an operation is appended above every existing timestamp, unless it
+    leaves the state unchanged.
 
     - [TValid]: the local conditions hold, and the abstract responses of
       the run, in order and with the possibility's stamps, form a
@@ -45,8 +44,8 @@
       The witness is the incremental witness of [ViewLiftAdequacy] ([Wit])
       with the run's keys put back.
     - [timeline_view_rt], [timeline_rel_lin]: hence the conclusions of
-      Part 1 hold for every [ViewLift] object, with no compatibility
-      hypothesis.
+      Part 1 hold for every [ViewLift] parameter set [P] and initial state
+      [s0].
 
     [examples/View/ViewLiftMultiWriter.v] gives a run satisfying [TValid]
     whose concrete trace is a non-SC TSO behaviour ([poss_run_rel_lin]). *)
@@ -236,7 +235,7 @@ Module ViewPossibility.
                concrete invocation. *)
             (forall i j k' m' (r' : Sig.ar m'), inv (conc r1) i k m -> res (conc r1) j k' m' r' ->
                j < i -> H k' < H k) /\
-            (* Def. I.2(3): above every earlier dependent invocation of the
+            (* Program order: above every earlier dependent invocation of the
                same thread, which is already abstractly invoked. *)
             (forall i j k' m', inv (conc r1) i k m -> inv (conc r1) j k' m' -> j < i ->
                fst k' = fst k -> ~ indep m' m -> (exists a, inv (abs r1) a k' m') /\ H k' < H k)
@@ -244,8 +243,8 @@ Module ViewPossibility.
             (exists a, inv (abs r1) a k m) /\ (forall b m' (r' : Sig.ar m'), ~ res (abs r1) b k m' r')
         end.
 
-      (** The side condition of VT-Invoke / VT-Return: the extended abstract
-          trace has a timestamp-ordered witness. *)
+      (** The side condition of VT-Invoke / VT-Return (premise Legal): the
+          extended abstract trace has a timestamp-ordered witness. *)
       Definition side (r1 : list PStep) (st : PStep) : Prop :=
         match st with
         | CEv _ => True

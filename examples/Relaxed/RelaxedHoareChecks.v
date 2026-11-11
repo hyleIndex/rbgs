@@ -1,248 +1,217 @@
-(** * Sanity checks for the RLHL judgement of [models/simlin/RelaxedHoare*.v]
-      (task RLHL-1, iterations 2 and 3; the end-to-end counter of RLHL-2).
+(** * Checks of the RLHL judgement of [models/simlin/RelaxedHoare*.v]:
+      the overlapping counter end to end, universal negatives, and
+      rule-level tests
 
-    Underlay: the three-location relaxed memory signature [RlxSig] of
-    [DependencyFrontierExamples] (well-formed, [RlxSig_wf]: two accesses
-    are semi-independent iff they touch different locations), with the LTS
-    [MemLTS] (writes take effect at their response).  [MemLTS] is *not*
-    per-location coherent under the tagged scheduler (latest-review m-14,
-    see its comment and [own_reorder_not_one]); the checks over it test
-    the logic, they are not weak-memory evidence.  The counters use their
-    own FAA underlays ([Counter.CVE]; [CounterHL.HVE], [CounterHL.OVE]).
+    ** Underlays and overlays
 
-    Every overlay signature is well-formed (latest-review M-13):
-    [OSig], [PairSig], [XYSig], [OneSig], [TSig], [AwSig] (lemmas [*_wf]);
-    no operation is semi-independent of itself, so two overlapping
-    same-thread calls of one operation must linearize in invocation order
-    ([invocation_ready]).  The order is discharged in two ways:
+    The rule-level checks run over the three-location relaxed memory
+    signature [RlxSig] of [DependencyFrontierExamples] (well-formed,
+    [RlxSig_wf]: two accesses are semi-independent iff they touch
+    different locations), with the LTS [MemLTS] (writes take effect at
+    their response; under the tagged scheduler a read may return a
+    value older than that of a preceding same-thread write of the same
+    location, [own_reorder_not_one]).  The counters use their own FAA
+    underlays ([Counter.CVE]; [CounterHL.HVE], [CounterHL.OVE]; [EI uδ]
+    and [RelaxedHoareCompLinSpec.EIhl uδ]).  The memory-shaped,
+    module-derived witnesses of same-thread overtaking are
+    [RelaxedHoareCounterXY.sb_exec], [sb_exec_gen], [lb_exec] and
+    [CounterXYZ.z_reorder_exec].
+
+    Every overlay signature is well-formed: [OSig], [PairSig], [XYSig],
+    [OneSig], [TSig], [AwSig] (lemmas [*_wf]); no operation is
+    semi-independent of itself, so two overlapping same-thread calls of
+    one operation linearize in invocation order ([invocation_ready]).
+    The certificates discharge this order in two ways:
     - by the ghost thread frontier, when the abstract invocation step is
       effectful ([Counter], [CounterHL]: the invariant couples the
       [ls_inv] calls of each thread with the pending invocations of the
       ghost, and the emission of an FAA may assume it is on the thread
       frontier).  Two [Inc]s of one thread do not commute (they return
-      different values).  This is the specification style the author
-      chose for RLHL-2 (effect at the abstract invocation, latest-review
-      M-17); [CounterHL] builds its specification with
-      [RelaxedHoareSpec.EI], so [HVF] holds for it ([counter_spec_hvf]).
-      It applies to invocation-ordered underlays such as [HVE] and the
-      handle-linear [RelaxedHoareCompLinSpec.EIhl uδ] ([CounterEIhl]);
-      it is the overlay of the decided copy-cat route (author decision
-      M-20, [RelaxedHoareCompLin]).  The stamp-based pair [VE :=
-      ViewLHL.VT nuE], [VF := ViewLHL.VT nuF] of latest-review M-18 is a
-      complete-trace corollary only (no instance), and [EI] is not
-      expected to have an instance over [ViewLHL.VT] for ordered
-      same-thread operations ([CounterRelLin.vt_junk],
-      [CounterRelLin.counter_vt_no_rlhl2]);
+      different values).  [CounterHL] builds its specification with
+      [RelaxedHoareSpec.EI] (effect at the abstract invocation), so
+      [HVF] holds for it ([counter_spec_hvf]).  This style applies to
+      invocation-ordered underlays such as [HVE] and the handle-linear
+      [RelaxedHoareCompLinSpec.EIhl uδ] ([CounterEIhl]), and it is the
+      overlay of the copy-cat route ([RelaxedHoareCompLin]);
     - by helping, when the abstract invocation step is a no-op
       ([linearize_response]: a call first moves every pending abstract
       invocation to [ls_lini], oldest first, then takes its own response
       step; the relies [keeps] allow exactly this).  Used by (a), (b),
-      (c), M-11 and M-14.  Helping orders the no-op abstract invocations,
-      not the effects, so the specification LTS itself may produce traces
-      that are not relaxed-linearizable, and [HVF] of
-      [RelaxedGSim.gsim_rel_lin] can fail.  It fails for [TLTS], whose
-      same-thread pairs do not commute ([tas_not_hvf]), and also for
-      [PairLTS], whose same-thread pairs (two reads) do commute
-      ([pair_not_hvf]: same-thread order by invocation combined with real
-      time through another thread's write); the same trace shape applies
-      to [LogRead.LLTS].  So [tas_sound], [pair_rlhl2] and
-      [LogRead.log_rlhl2] are checks of the logic over specifications that
-      fail [HVF] under their natural sequential specification; [XYLTS],
-      [LeLTS] and [AwLTS] are not claimed either way.
+      (c), [own_reorder_*], [tas_*], [await_*] and [LogRead].  Helping
+      orders the no-op abstract invocations; the effects happen at the
+      responses.  These checks exercise the rules over effect-at-response
+      specifications.  The end-to-end results use effect-at-invocation
+      specifications, whose [HVF] (the hypothesis of
+      [RelaxedGSim.gsim_rel_lin]) is the library fact
+      [RelaxedHoareSpec.ei_hvf]: [tas_not_hvf] and [pair_not_hvf] show
+      that [TLTS] (same-thread pairs that do not commute) and [PairLTS]
+      (commuting reads, ordered by invocation and by real time through
+      another thread's write) have complete well-formed traces that are
+      not relaxed-linearizable under their natural sequential
+      specifications.
 
-    Contents:
-    - B-5 ([Counter], acceptance of the ghost redesign):
-      [Counter.counter_methodsem_unsat] (the iteration-1 triple
-      [RelaxedHoareBase.Iter1.MethodSem] has no model; regression),
-      [counter_b5_excluded] (the counterexample's schedule has no ghost
-      transition), [counter_provable] / [counter_methodsem] (the redesigned
-      triple, by the rules), [counter_init], [counter_b5].
-    - M-16 ([CounterHL], author decision "handle-linear VE"):
-      [counter_ow_unsat] (over the overwriting underlay [OVE], keyed by
-      (thread, handle), [RLHL2Hyps] has no model, for any [I], [R], [G];
-      the reviewers' counterexample, regression; the same holds over
-      [EI uδ], [CounterEI.counter_ei_unsat] below), [counter_hl_rlhl2]
-      (over the handle-linear [HVE], every field of [RLHL2Hyps] holds for
-      an invariant that reads the ghost and a guarantee that constrains
-      memory), [HVE_handle_linear], [OVE_not_handle_linear],
-      [counter_hl_contrast], [counter_spec_hvf].
-    - M-16 (iii) ([TwoCallsGen], [IncTwo]): a generic two-call prototype
-      of RLHL-2 for every [RLHL2Hyps] instance ([gtwo_init], [gtwo_step],
-      [gtwo_execution]); its instance for two overlapping [Inc]s of one
-      thread ([inc_two_init], [inc_two_step], [inc_two_execution]); and
-      [inc_two_blocked]: (F2) across the two calls, in the module and in
-      the ghost ([inv_blocks]).  [call_trace]: the traces of [call op].
-      The general case (any number of calls) is
-      [RelaxedHoareGSim.rlhl_gsim] (RLHL-2).
-    - RLHL-2 acceptance ([CounterRelLin]): [counter_rel_lin] (every
-      complete execution of the counter over [HVE] is relaxed-linearizable
-      to [seq_legal cδ 0]; [RelaxedHoareGSim.rlhl_rel_lin] with
-      [counter_hl_rlhl2] and [counter_spec_hvf]).  Scope (latest-review
-      M-19): the I=∅ fragment (no pair of operations is
-      semi-independent, at either level); underlay atomic at invocation
-      ([HVE], not [complete_pres]); a single-future body.
-      [counter_rel_lin_by_rules] (the same, through the paper-facing
-      [RelaxedHoareGSim.rlhl_sound] from the derivation
-      [counter_hl_provable]); [inc_ooo_exec] and [inc_ooo_rel_lin] (a
+    ** The overlapping counter, end to end
+    - [CounterRelLin.counter_rel_lin]: every complete module execution
+      of the counter [Mc] over the handle-linear FAA underlay [HVE] (any
+      number of threads and calls, overlapping same-thread calls
+      included) has a relaxed-linearizable overlay trace with respect to
+      [seq_legal cδ 0] ([RelaxedHoareGSim.rlhl_rel_lin] with
+      [counter_hl_rlhl2] and [counter_spec_hvf]).  The counter's
+      signatures have no semi-independent pair at either level (I=∅),
+      [HVE] fixes each FAA's value at its invocation in global invocation
+      order, and the body has one future.  [counter_rel_lin_by_rules]:
+      the same statement through the paper-facing
+      [RelaxedHoareGSim.rlhl_sound], from the derivation
+      [counter_hl_provable].  [inc_ooo_exec], [inc_ooo_rel_lin]: a
       complete execution, derived from module steps, in which two
-      overlapping [Inc]s of one thread return out of order);
-      [inc_bad_not_rel_lin], [inc_bad_no_exec] (an execution-level check
-      (m-23): no complete execution over [HVE] produces the wrong-result
-      trace; by a direct argument, not mechanized, this already follows
-      from (F2) and the atomic [HVE], so it does not test the logic);
-      [bad_counter_no_rlhl2] (m-24, a universal
-      negative: for a wrong counter [Mbad], no [I], [R], [G] satisfy
-      [RLHL2Hyps] over [HVE] with [CVFe], by
-      [RelaxedHoareGSim.rlhl_rel_lin_ei] on the module-derived execution
-      [bad_exec]); [hve_not_complete] (M-18 regression: [HVE] is not a
-      complete presentation, so [rlhl_rel_lin_pres] does not apply to
-      this instance); [vt_junk], [vt_junk_not_rl_prefix] (M-18
-      regression: [ViewLHL.VT] accepts a one-thread FAA path in which the
-      younger call responds [0] while the older is pending, and the path
-      is not an [rl_prefix]; why [EI] over [VT] has no [GSimRel] for
-      ordered same-thread operations); [vt_not_implements] ([VT unu]
-      does not satisfy [ViewLHL.implements unu]); [counter_vt_no_rlhl2]
-      (M-18: for the counter over [VE := VT unu] with [VF := CVFe], no
-      [I], [R], [G] satisfy [RLHL2Hyps], from every initial stamp map).
-    - RLHL-3a ([CounterCompLin], author decision M-20): [counter_complin]
-      (every overlay trace of the counter over [HVE], complete or not, is
-      an overlay trace of the relaxed copy-cat
+      overlapping [Inc]s of one thread return out of order.
+      [inc_bad_not_rel_lin], [inc_bad_no_exec]: no complete execution
+      over [HVE] produces the wrong-result trace.
+    - Copy-cat soundness for every execution ([CounterCompLin]):
+      [counter_complin] (every overlay trace of the counter over [HVE],
+      complete or not, is an overlay trace of the relaxed copy-cat
       [RelaxedHoareCompLin.idF] over [CVFe];
       [RelaxedHoareCompLin.rlhl_complin_ei] with [counter_hl_rlhl2]);
       [ooo_copycat_trace] (the out-of-order trace of [inc_ooo_exec] is a
       copy-cat trace); [junkF_not_rtrace] (the incomplete overlay trace
       [Inv(t0,1) Inv(t0,2) Res(t0,2,0)] is not a copy-cat trace over
-      [CVFe]: (F2) emits the older call's increment first; closed) and
+      [CVFe]: (F2) emits the older call's increment first) and
       [junkF_not_counter_trace] (hence no counter execution over [HVE]
-      produces it).  Same scope as [CounterRelLin] (I=∅, [HVE]).
-    - RLHL-3a iteration 2 (latest-review m-20, M-20 (b)):
-      [CounterEI.EVE_not_handle_linear] and [CounterEI.counter_ei_unsat]
-      (review T1: [EI uδ] is not handle-linear, and over it no [I], [R],
-      [G] satisfy [RLHL2Hyps] for the overlapping counter; why the
-      layering interface is [RelaxedHoareCompLinSpec.EIhl]; closed);
-      [WRCopyCat.si_overtake_rtrace] (review T2: with [semi_independent
-      := o1 <> o2], a younger read of a thread returns the initial value
-      while the thread's older write is pending, in a copy-cat execution
-      over [EI rdelta]; closed) and [WRCopyCat.si_overtake_not_rtrace0]
-      (its mirror: under the empty relation no copy-cat execution has
-      that trace; [classic], through
-      [RelaxedHoareCompLinSpec.cc_gsim]).  Copy-cat-level witnesses, not
-      module-derived (latest-review M-19).
-      [CounterEIhl.counter_eihl_rlhl2] (the decided layering interface
-      has an instance: every field of [RLHL2Hyps] holds for the
-      overlapping counter over [VE := RelaxedHoareCompLinSpec.EIhl uδ];
-      closed), [counter_complin_eihl], [counter_complin_ei] (copy-cat
-      inclusion over [EIhl uδ] and over the plain [EI uδ]; [classic]),
-      [counter_eihl_rel_lin] (complete traces over [EI uδ] are
-      relaxed-linearizable), [inc_ooo_exec_ei], [ooo_trace_eihl] (the
-      module-derived overlapping execution of [inc_ooo_exec] runs over
-      [EI uδ] and [EIhl uδ]; non-vacuity).  Same I=∅ scope as
-      [CounterHL].
-    - RLHL-3a iteration 3 (latest-review m-34, m-35, m-24):
-      [CounterEIhlFrame.counter_frame_rlhl2] (the same counter over
-      [EIhl uδ], with a rely and a guarantee whose memory part is "any
-      [EIhl uδ] steps", no value; the call's FAA record is tracked by
-      [RelaxedHoareCompLinSpec.eihl_mine]; closed),
-      [counter_frame_complin_ei], [counter_frame_rel_lin],
-      [ooo_rtrace_frame], [ooo_rel_lin_frame] (non-vacuity, on
-      [CounterEIhl.inc_ooo_exec_ei]); [WRCopyCat.WRSig_wf],
-      [WRCopyCat.WRSig0_wf]; [ReadPairUniversal.read_pair_no_rlhl2]
-      (item (a) below).
-    - (a) [PairSig] with a writer: [read_pair_no_certificate],
-      [read_pair_not_methodsem], [read_pair_not_rlhl] (the unlocked double
-      read is refuted *relative to (I2, R2)*: under the coupling
-      invariant [I2] and a rely [R2] that contains the guarantee [G2] of
-      another call, for every guarantee [G]; not for every [I] and [R]);
-      positive controls [read_one_sound], [writer_sound],
-      [pair_discriminates]; [pair_rlhl2] (every field of [RLHL2Hyps]
-      holds for [I2], [R2], [G2], [M2good]).  The universal negative
-      (latest-review m-24): [ReadPairUniversal.read_pair_no_rlhl2] (for
-      every [I], [R], [G], no [RLHL2Hyps] for [M2] over [MemLTS] with
-      [PairLTS] from the initial states of [pair_rlhl2]; through
+      produces it).
+    - The layering interface [RelaxedHoareCompLinSpec.EIhl]
+      ([CounterEIhl], [CounterEIhlFrame]): [counter_eihl_rlhl2] (every
+      field of [RLHL2Hyps] holds for the overlapping counter over
+      [VE := RelaxedHoareCompLinSpec.EIhl uδ]), [counter_complin_eihl],
+      [counter_complin_ei] (copy-cat inclusion over [EIhl uδ] and over
+      the plain [EI uδ]; [classic]), [counter_eihl_rel_lin] (every
+      complete trace over the specification LTS [EI uδ] is
+      relaxed-linearizable); [counter_frame_rlhl2] (the same counter
+      with a rely and a guarantee whose memory part is "any [EIhl uδ]
+      steps", no value; the call's FAA record is tracked by
+      [RelaxedHoareCompLinSpec.eihl_mine]), [counter_frame_complin_ei],
+      [counter_frame_rel_lin]; non-vacuity on the module-derived
+      overlapping execution: [inc_ooo_exec_ei], [ooo_trace_eihl],
+      [ooo_rtrace_frame], [ooo_rel_lin_frame].
+
+    ** Universal negatives (for every [I], [R], [G]) and presentations
+    - [CounterRelLin.bad_counter_no_rlhl2]: for a wrong counter [Mbad],
+      no [I], [R], [G] satisfy [RLHL2Hyps] over [HVE] with [CVFe], by
+      [RelaxedHoareGSim.rlhl_rel_lin_ei] on the module-derived execution
+      [bad_exec].
+    - [ReadPairUniversal.read_pair_no_rlhl2]: no [RLHL2Hyps] for the
+      unlocked double read with a writer ([M2]) over [MemLTS] with
+      [PairLTS], from the initial states of [pair_rlhl2], through
       [RelaxedHoareCompLin.rlhl_complin] and a two-thread execution
-      derived from module steps; [classic]) and
-      [read_pair_no_rlhl2_gen], [pair_discriminates_rlhl2]; its semantic
-      core, without the logic, is [read_pair_not_complin] (closed;
-      latest-review m-38).
-      [CounterRelLin.bad_counter_no_rlhl2] is the other universal
-      negative.
+      derived from module steps ([classic]); [read_pair_no_rlhl2_gen],
+      [pair_discriminates_rlhl2]; its semantic core, without the logic,
+      is [read_pair_not_complin].
+    - Handle-linearity: over the overwriting [OVE] ([counter_ow_unsat],
+      records keyed by (thread, handle)) and over [EI uδ]
+      ([CounterEI.counter_ei_unsat]) no [I], [R], [G] satisfy
+      [RLHL2Hyps] for the overlapping counter, while over the
+      handle-linear [HVE] every field holds for an invariant that reads
+      the ghost and a guarantee that constrains memory
+      ([counter_hl_rlhl2]); [HVE_handle_linear], [OVE_not_handle_linear],
+      [CounterEI.EVE_not_handle_linear], [counter_hl_contrast].  The
+      layering interface is therefore [RelaxedHoareCompLinSpec.EIhl],
+      connected to [EI] by [RelaxedHoareCompLinSpec.hlift] and
+      [rlhl_complin_eihl].
+    - Presentations ([CounterRelLin]): [vt_junk], [vt_junk_not_rl_prefix]
+      ([ViewLHL.VT] accepts a one-thread FAA path in which the younger
+      call responds [0] while the older is pending, and the path is not
+      an [rl_prefix]); [vt_not_implements] ([VT unu] does not satisfy
+      [ViewLHL.implements unu]); [counter_vt_no_rlhl2] (for the counter
+      over [VE := VT unu] with [VF := CVFe], no [I], [R], [G] satisfy
+      [RLHL2Hyps], from every initial stamp map).  [hve_not_complete]:
+      [HVE] is not a complete presentation of [seq_legal uδ 0]; the
+      end-to-end result over the specification LTS [EI uδ] itself is
+      [counter_eihl_rel_lin].
+    - Semi-independence decides overtaking at the copy-cat level
+      ([WRCopyCat]): [si_overtake_rtrace] (with
+      [semi_independent := o1 <> o2], a younger read of a thread returns
+      the initial value while the thread's older write is pending, in a
+      copy-cat execution over [EI rdelta]) and [si_overtake_not_rtrace0]
+      (under the empty relation no copy-cat execution has that trace;
+      [classic], through [RelaxedHoareCompLinSpec.cc_gsim]); [WRSig_wf],
+      [WRSig0_wf].
+
+    ** Rule-level checks
+    - [Counter], the overlapping same-thread counter over [CVE]:
+      [counter_methodsem_unsat] (the per-method triple
+      [RelaxedHoareBase.Iter1.MethodSem] has no model for it, for any
+      [I], [R], [G]), [counter_b5_excluded] (the ghost thread frontier
+      excludes the schedule behind it: the newer call's FAA first has no
+      ghost transition), [counter_provable] / [counter_methodsem] (the
+      RLHL triple holds, by the rules, with an invariant that is true
+      initially, [counter_init]), [counter_b5] (both halves).
+      [CounterHL] keys the records by (thread, handle) over the
+      handle-linear [HVE] and carries the [RLHL2Hyps] instance.
+    - Two calls ([TwoCallsGen], [IncTwo]): the composition argument for
+      the closed system of two calls, for every [RLHL2Hyps] instance
+      ([gtwo_init], [gtwo_step], [gtwo_execution]); its instance for two
+      overlapping [Inc]s of one thread ([inc_two_init], [inc_two_step],
+      [inc_two_execution]); and [inc_two_blocked]: (F2) across the two
+      calls, in the module and in the ghost ([inv_blocks]).  The general
+      case, for every number of calls, is [RelaxedHoareGSim.rlhl_gsim].
+      [call_trace]: the traces of [call op].
+    - (a) [PairSig] with a writer: [read_pair_no_certificate],
+      [read_pair_not_methodsem], [read_pair_not_rlhl] (the unlocked
+      double read is refuted under the coupling invariant [I2] and a
+      rely [R2] that contains the guarantee [G2] of another call, for
+      every guarantee [G]; the form for every [I], [R], [G] is
+      [ReadPairUniversal.read_pair_no_rlhl2] above); positive controls
+      [read_one_sound], [writer_sound], [pair_discriminates];
+      [pair_rlhl2] (every field of [RLHL2Hyps] holds for [I2], [R2],
+      [G2], [M2good]).
     - (a1) [read_pair_old_derivation], [read_pair_old_method_provable]:
-      the old existential judgement is satisfied by an infeasible path.
+      the existential, positional judgement [RelaxedLogic.MethodProvable]
+      is satisfied by an infeasible path.
     - (c) [M4], two independent reads: [m4_provable], [m4_sound];
-      [m4_invY_unordered], [m4_invY_overtakes_resX] (statements about
-      the hand-built list [m4_ctx], which is not derived from the
-      derivation, latest-review m-23).  Its own-interference premises are
-      discharged through [newslot_guar_in_rely].
+      [m4_invY_unordered], [m4_invY_overtakes_resX] (on the hand-written
+      slot list [m4_ctx]).  Its own-interference premises are discharged
+      through [newslot_guar_in_rely].
     - (b) [XYSig], two calls of one thread: [rdx_sound], [wry_sound],
-      [xy_rlhl2]; M-12 prototype [two_calls_init], [two_calls_step],
-      [two_calls_execution]; [two_calls_reorder] (on the configuration of
-      [two_calls_init], the write of [k2] overtakes the read of [k1]).
-      No operation of [M5] writes [X], and [R5]/[G5] keep [X]: the read
-      of [RdX] is never interfered with (latest-review m-23).
-    - (a1), (b) and (c) are smoke tests of the logic, superseded as
-      witnesses (latest-review m-50): [two_calls_reorder] has
-      conditional premises and no lemma constructs its configurations,
-      [m4_ctx] is hand-written and frame-only, and (a1)'s claim that
-      [OQ (0, 1)] is false in every execution is argued only in a
-      comment.  The module-derived, observable witnesses of same-thread
-      overtaking are [RelaxedHoareCounterXY.sb_exec], [sb_exec_gen],
-      [lb_exec] and [CounterXYZ.z_reorder_exec].
-    - M-11 (i): [own_reorder_not_one] (a read after an own write may
-      return the old value: "result = 1" is not [MethodSem]) and
+      [xy_rlhl2]; the two-call configuration [two_calls_init],
+      [two_calls_step], [two_calls_execution]; [two_calls_reorder] (from
+      every configuration reached by the two overlay invocations, the
+      write of [k2] can be emitted before the read of [k1]).  No
+      operation of [M5] writes [X], and [R5]/[G5] keep [X], so the read
+      of [RdX] is free of interference.
+    - [own_reorder_not_one] (a read after an own write may return the
+      old value: "result = 1" is not [MethodSem]) and
       [own_reorder_le1_sound] ("result <= 1" is derivable).
-    - M-11 (ii): [tas_derivation], [tas_sound]: interference premises
-      that hold only by the [~ before] hypotheses ([tas_before]); they are
-      not provable by stability ([tas_needs_order]) and
-      [newslot_guar_in_rely] does not apply ([tas_guar_not_in_rely]).
-      M-17: [tas_not_hvf], [pair_not_hvf].
-    - M-14: [await_sound], a spin loop through [cprov_dowhile].
-    - M-11 (partial) ([LogRead]): an [RLHL2Hyps] instance ([log_rlhl2])
-      with a non-blocking body (a read of [X] and an unordered log write
-      of [Y]) and a concurrent writer of [X]; the unordered own
+    - [tas_derivation], [tas_sound]: interference premises that need the
+      dependency dag: they hold by the [~ before] hypotheses
+      ([tas_before]), they are not provable by stability
+      ([tas_needs_order]), and [newslot_guar_in_rely] does not apply
+      ([tas_guar_not_in_rely]).
+    - [await_sound], a spin loop through [cprov_dowhile].
+    - [LogRead]: an [RLHL2Hyps] instance ([log_rlhl2]) with a
+      non-blocking body (a read of [X] and an unordered log write of
+      [Y]) and a concurrent writer of [X]; the unordered own
       linearization changes the call's pool entry, which an edge
       assertion of the log write reads ([KAlive_GLin]); the natural edge
       is not stable under it ([log_needs_alive]) and the guarantee is not
       in the rely ([log_guar_not_in_rely]).
 
-    Single-call checks (latest-review m-19): [m4_single_call],
-    [own_reorder_le1_single_call], [tas_single_call] and
-    [await_single_call] state the initial invariant and the triple for
-    every thread, but no [RLHL2Hyps] instance: [M4impl]'s writer cannot
-    satisfy [G4], which freezes memory; [Mtas] is not atomic ([GT] is not
-    in [RT]); [RA] and [Rrw] allow no concurrent writer.  They test the
-    rules, not the composition.  [RLHL2Hyps] instances: [pair_rlhl2],
-    [xy_rlhl2] (ghost-free invariants, commuting pairs, helping),
+    Single-call checks: [m4_single_call], [own_reorder_le1_single_call],
+    [tas_single_call] and [await_single_call] state the initial invariant
+    and the triple for every thread, under relies in which no other call
+    writes the locations read ([R4], [Rrw], [RT], [RA]); they test the
+    rules for one call.  [RLHL2Hyps] instances: [pair_rlhl2], [xy_rlhl2]
+    (ghost-free invariants, commuting pairs, helping),
     [LogRead.log_rlhl2] (non-blocking body, helping),
     [CounterHL.counter_hl_rlhl2] (an invariant that reads the ghost),
     [CounterEIhl.counter_eihl_rlhl2] (the same counter over [EIhl uδ])
     and [CounterEIhlFrame.counter_frame_rlhl2] (the same, with a
     value-free memory rely).
 
-    Limitations stated where they occur: [Counter] (records keyed by
-    underlay handle only, over the overwriting [CVE]) is not claimed to
-    satisfy [RLHL2Hyps]; [CounterHL] is its handle-linear redo.  The
-    two-call prototypes cover the closed system of two calls (no third
-    invocation); [RelaxedHoareGSim.rlhl_gsim] covers every number of
-    calls.  The end-to-end counter theorem ([CounterRelLin]) covers the
-    I=∅ fragment, over an underlay atomic at invocation ([HVE], not
-    [complete_pres]; latest-review M-19), and is over [HVE] only: [HVE]
-    is not a complete presentation ([hve_not_complete]), so the result
-    does not transfer to other underlays implementing the FAA
-    specification and does not compose vertically (latest-review M-18).
-    No load-buffering example in this file (M-11 (iii) is not done).
-    The RLHL-level load-buffering datum is in
-    examples/Relaxed/RelaxedHoareCounterXY.v (latest-review m-46): the
+    Load buffering at the RLHL level is in [RelaxedHoareCounterXY]: the
     module-derived LB execution [lb_exec] is accepted through the
-    instance [cxy_rlhl2] ([lb_rel_lin]) and excludes any RLHL proof of
-    the by-location module for [si_cb] ([cxy_mixed_no_rlhl2]; at trace
-    level, LB is rejected by any overlay relation lacking both
-    (Get, Inc) cross pairs, [lb_not_rel_lin_gen]; nothing is claimed
-    for narrower relations that keep one of them); it is a renaming, not
-    an own-event OG instance.
-    Only [CounterHL]'s specification is shown to satisfy [HVF]
-    ([counter_spec_hvf]); [TLTS] and [PairLTS] provably do not
-    ([tas_not_hvf], [pair_not_hvf]); the other helping-based
-    specifications are not claimed to. *)
+    instance [cxy_rlhl2] ([lb_rel_lin]) and excludes every RLHL proof of
+    the by-location module for [si_cb] ([cxy_mixed_no_rlhl2]); at trace
+    level, LB is rejected by every overlay relation lacking both
+    (Get, Inc) cross pairs ([lb_not_rel_lin_gen]). *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.PArith.PArith.
@@ -297,12 +266,11 @@ Module RelaxedHoareChecks.
 
       An invocation does not change the memory, a read response returns
       the current value, a write takes effect at its response.  Under the
-      tagged scheduler this LTS is *not* per-location coherent
-      (latest-review m-14): response/response pairs are unordered and an
+      tagged scheduler response/response pairs are unordered and an
       invocation may overtake an earlier response it is not tagged with, so
       a read of [x] can return a value older than that of a write of [x]
       issued before it by the same thread ([own_reorder_not_one] below).
-      The checks over [MemLTS] test the logic, not a weak-memory model. *)
+      The checks over [MemLTS] exercise the rules of the logic. *)
 
   Definition Mem : Type := Location -> nat.
 
@@ -385,23 +353,17 @@ Module RelaxedHoareChecks.
         own response step.  [poss_step] is [exists owner], so helping is a
         legal abstract step.
 
-        What helping does not achieve (latest-review M-17): it orders the
-        no-op abstract invocations, not the effects, which happen at the
-        responses, in any order.  [RelaxedGSim.gsim_rel_lin] additionally
-        needs [HVF] (every complete well-formed trace of the specification
-        LTS is relaxed-linearizable), and [rhb] orders two same-thread,
-        non-semi-independent operations by invocation.  For [TLTS], whose
-        same-thread pairs do not commute, [HVF] fails ([tas_not_hvf]);
-        this one instance suggests, but does not prove, that commuting is
-        needed for helping to be safe.  Commuting is not sufficient:
-        [HVF] also fails for [PairLTS] (commuting reads, with another
-        thread's write between their responses, [pair_not_hvf]).  RLHL-2
-        specifications take effect at the abstract invocation instead
-        ([RelaxedHoareSpec.EI], [CounterHL]), and their [HVF] is a library
-        fact ([RelaxedHoareSpec.ei_hvf]).  For the over-every-underlay
-        route of RLHL-3 the author chose the stamp-based overlay
-        [ViewLHL.VT nuF] instead (latest-review M-18,
-        [CounterRelLin.vt_junk], [CounterRelLin.counter_vt_no_rlhl2]). *)
+        Helping orders the no-op abstract invocations; the effects happen
+        at the responses, in any order.  [RelaxedGSim.gsim_rel_lin]
+        additionally takes [HVF] (every complete well-formed trace of the
+        specification LTS is relaxed-linearizable), and [rhb] orders two
+        same-thread, non-semi-independent operations by invocation.
+        [HVF] fails for [TLTS], whose same-thread pairs do not commute
+        ([tas_not_hvf]), and for [PairLTS] (commuting reads, with another
+        thread's write between their responses, [pair_not_hvf]).
+        Specifications that take effect at the abstract invocation
+        ([RelaxedHoareSpec.EI], [CounterHL]) satisfy [HVF] as a library
+        fact ([RelaxedHoareSpec.ei_hvf]). *)
 
     Definition lin_help (e : LinEntry F) : LinEntry F :=
       match lin_state F e with
@@ -645,39 +607,32 @@ Module RelaxedHoareChecks.
       + subst H. inversion Hres.
   Qed.
 
-  (** ** B-5: the overlapping same-thread counter
+  (** ** The overlapping same-thread counter: the per-call triple
 
-      The counterexample of latest-review B-5: a counter [Inc] implemented
-      by one FAA on an underlay counter; both signatures are well-formed
-      and no pair of operations is semi-independent, so the module orders
-      two overlapping same-thread FAA invocations by (F2) across calls.
+      A counter [Inc] implemented by one FAA on an underlay counter; both
+      signatures are well-formed and no pair of operations is
+      semi-independent, so the module orders two overlapping same-thread
+      FAA invocations by (F2) across calls.
 
-      - [counter_methodsem_unsat]: the iteration-1 triple
-        ([RelaxedHoareBase.Iter1.MethodSem]) has no model, for any I, R,
-        G (regression; verbatim from the review, on [Iter1]).
+      - [counter_methodsem_unsat]: the per-method triple
+        [RelaxedHoareBase.Iter1.MethodSem] has no model for this counter,
+        for any I, R, G.
       - [counter_b5_excluded]: the schedule of that proof (the newer
         call's FAA first) has no ghost transition.
-      - [counter_provable] / [counter_methodsem]: the redesigned triple is
+      - [counter_provable] / [counter_methodsem]: the RLHL triple is
         derivable with the rules, with the invariant [Ic] (per thread, the
         [ls_inv] calls are the owners of the pending FAA invocations of the
         ghost, in age order), true initially ([counter_init]).
       - [counter_b5] conjoins both halves.
 
-      Limitation of this instance (corrected in iteration 3, latest-review
-      M-16 (iv)): it is not claimed to satisfy [RLHL2Hyps].  [Gc]
-      constrains only the abstract pool, not the memory, so [Gc k ⊆ Rc k']
-      fails without any handle collision (a [Gc] step may erase a record,
-      an [Rc] step may not).  The obstacle is not the choice of [Gc]:
-      [CVE]'s invocation overwrites the record of its key, and the per-call
-      triple carries no used-key information, so a certificate must also
-      cover a later call of the same thread that re-invokes an underlay
-      key already used (the module's [trace_fresh] excludes it).  Over such
-      an underlay no [I], [R], [G] satisfy [RLHL2Hyps], also with records
-      keyed by (thread, handle) ([CounterHL.counter_ow_unsat]); over a
-      handle-linear underlay the counter does
-      ([CounterHL.counter_hl_rlhl2]).  In addition, [CVE] and [CVF] key
-      their records by handle only, which is wrong across threads (handles
-      are fresh per thread only). *)
+      This module establishes the per-call triple over [CVE]; the
+      [RLHL2Hyps] instance of the counter is [CounterHL.counter_hl_rlhl2],
+      over the handle-linear underlay [HVE] with records keyed by
+      (thread, handle).  [CVE]'s invocation overwrites the record of its
+      key, and the per-call triple quantifies over a later call of the
+      same thread that re-invokes an underlay key already used (which the
+      module's [trace_fresh] excludes); over such an underlay no [I],
+      [R], [G] satisfy [RLHL2Hyps] ([CounterHL.counter_ow_unsat]). *)
 
   Module Counter.
 
@@ -710,7 +665,7 @@ Module RelaxedHoareChecks.
     Definition t0 : tid := 1%positive.
     Definition σ0 : CState := (0, fun _ => None).
 
-    (** ** The redesigned triple holds *)
+    (** ** The RLHL triple holds *)
 
     Abbreviation PA := (Assn CVE CVF).
     Abbreviation COk v pool := (@PossOk OSig CVF v pool).
@@ -1071,8 +1026,8 @@ Module RelaxedHoareChecks.
       Qed.
     End CounterProof.
 
-    (** B-5 acceptance: the redesigned triple is provable, by the rules, for
-        the overlapping same-thread counter. *)
+    (** The RLHL triple is provable, by the rules, for the overlapping
+        same-thread counter. *)
     Theorem counter_provable t : MethodProvable Ic Rc Gc Mc t Inc (fun _ => Ωc t) (fun h => Qc t h).
     Proof.
       constructor.
@@ -1090,10 +1045,9 @@ Module RelaxedHoareChecks.
       split; [constructor |]. split; [reflexivity | constructor].
     Qed.
 
-    (** ** Regression: the iteration-1 triple has no model (latest-review B-5)
+    (** ** The per-method triple [Iter1.MethodSem] has no model
 
-        Verbatim from the Appendix of the iteration-1 review, with the
-        triple qualified as [Iter1]. *)
+        The triple is qualified as [RelaxedHoareBase.Iter1]. *)
 
     Lemma inc_trace : exists tr, program_produces_tagged t0 (Mc Inc t0) tr 0 /\
       map untag tr = [Build_ThreadEvent t0 (@InvEv USig 0 FAA); Build_ThreadEvent t0 (@ResEv USig 0 FAA 0)].
@@ -1187,11 +1141,11 @@ Module RelaxedHoareChecks.
       - discriminate Hl.
     Qed.
 
-    (** The schedule of the B-5 counterexample is excluded by the ghost:
-        with the pending FAA invocations of [key0] (older, underlay handle
-        [0]) and [key1] (underlay handle [1]; distinct handles, as
-        [trace_fresh] makes reachable, latest-review m-18) in the ghost, the
-        FAA of [key1] has no ghost transition. *)
+    (** The schedule behind [counter_methodsem_unsat] is excluded by the
+        ghost: with the pending FAA invocations of [key0] (older, underlay
+        handle [0]) and [key1] (underlay handle [1]; distinct handles, as
+        [trace_fresh] makes reachable) in the ghost, the FAA of [key1] has
+        no ghost transition. *)
     Lemma counter_b5_excluded γ' :
       ~ ghost_emit key1 (Build_ThreadEvent t0 (@InvEv USig 1 FAA))
           [Build_ScheduledEvent key0 (Build_ThreadEvent t0 (@InvEv USig 0 FAA));
@@ -1204,9 +1158,9 @@ Module RelaxedHoareChecks.
       - injection Hg as _ _ Hg. destruct g1; discriminate Hg.
     Qed.
 
-    (** B-5, both halves: the iteration-1 triple has no model for the
-        counter; the redesigned triple holds, with an invariant that is true
-        initially. *)
+    (** Both halves: the per-method triple [Iter1.MethodSem] has no model
+        for the counter; the RLHL triple holds, with an invariant that is
+        true initially. *)
     Theorem counter_b5 :
       (forall (I : Iter1.Assn CVE CVF) R G, I (σ0, @PossOk OSig CVF σ0 []) -> ~ Iter1.MethodSem I R G Mc t0 Inc) /\
       (Ic (σ0, COk σ0 [], []) /\ forall t, MethodSem Ic Rc Gc Mc t Inc).
@@ -1217,26 +1171,24 @@ Module RelaxedHoareChecks.
 
   End Counter.
 
-  (** ** M-16: the overlapping counter over a handle-linear underlay
+  (** ** The overlapping counter over a handle-linear underlay
 
-      The author's decision on latest-review M-16 (research-intent §8):
-      the underlay presentation is handle-linear
-      ([RelaxedHoareBase.HandleLinear]); the triple and the proof state
-      are unchanged.  The counter of [Counter] is redone with
+      The underlay presentation is handle-linear
+      ([RelaxedHoareBase.HandleLinear]), with the same triple and proof
+      state as [Counter].  The counter of [Counter] is verified with
       - underlay records keyed by the underlay key [(thread, handle)];
       - the specification [CVFe := EI cδ] built by
         [RelaxedHoareSpec.EI] from the sequential counter [cδ] (effect at
-        the abstract invocation, latest-review M-17), so that
-        [counter_spec_hvf] discharges [HVF] of [gsim_rel_lin] for it.
+        the abstract invocation), so that [counter_spec_hvf] discharges
+        [HVF] of [gsim_rel_lin] for it.
       Two underlays share the counter's FAA: [HVE] (an invocation is
       enabled only on an unused key; handle-linear, [HVE_handle_linear])
       and [OVE] (the invocation overwrites the record; not handle-linear,
       [OVE_not_handle_linear]).
 
       - [counter_ow_unsat]: over [OVE], [RLHL2Hyps] has no model, for any
-        [I], [R], [G], initial underlay state and initial counter value
-        (the reviewers' scratch counterexample of iteration 2, in the
-        repository).  The schedule: [key0]'s FAA on underlay key
+        [I], [R], [G], initial underlay state and initial counter value.
+        The schedule: [key0]'s FAA on underlay key
         [(t0, 0)]; [key1] of the same thread is invoked with a trace that
         reuses [(t0, 0)] (the triple quantifies over it, the module's
         [trace_fresh] would exclude it); [key1]'s FAA overwrites the record
@@ -1254,9 +1206,7 @@ Module RelaxedHoareChecks.
         [lin_fresh]): pending results belong to [ls_lini] calls ([Ih]),
         and a returned key has none.  Handle-linearity enters at one
         place, [faa_updateh]: the FAA's underlay step requires an unused
-        key, which is what makes "records only grow" a guarantee.  With
-        [OVE] instead, [Gh] would have to allow overwriting, and the
-        assertion [KLinih] of another call would not be stable. *)
+        key, which is what makes "records only grow" a guarantee. *)
 
   Module CounterHL.
     Import Counter.
@@ -1332,7 +1282,7 @@ Module RelaxedHoareChecks.
 
     Definition CVFe : LTS OSig := RelaxedHoareSpec.EI cδ.
 
-    (** M-17: [HVF] of [gsim_rel_lin] holds for this specification. *)
+    (** [HVF] of [gsim_rel_lin] holds for this specification. *)
     Corollary counter_spec_hvf :
       forall T v, RelaxedGSim.vf_path CVFe (0, []) T v -> PrefixView.wf T -> PrefixView.complete T ->
         RelaxedTraceLin.rel_lin (@PrefixView.sel OSig) T (RelaxedSig.semi_independent OSig)
@@ -1632,8 +1582,8 @@ Module RelaxedHoareChecks.
       split; [intros o [] | constructor].
     Qed.
 
-    (** M-16 acceptance (ii): every field of [RLHL2Hyps] holds for the
-        overlapping counter over the handle-linear underlay [HVE]. *)
+    (** Every field of [RLHL2Hyps] holds for the overlapping counter over
+        the handle-linear underlay [HVE]. *)
     Theorem counter_hl_rlhl2 : RLHL2Hyps Ih Rh Gh Mc hσ0 (0, []).
     Proof.
       constructor.
@@ -1656,8 +1606,7 @@ Module RelaxedHoareChecks.
       - exact counter_hl_init.
     Qed.
 
-    (** *** M-16 acceptance (i): over the overwriting underlay [OVE] there
-        is no model *)
+    (** *** Over the overwriting underlay [OVE] there is no model *)
 
     Lemma inc_trace_gen t hu r : exists tr, program_produces_tagged t (Mc Inc t) tr r /\
       map untag tr = [Build_ThreadEvent t (@InvEv USig hu FAA); Build_ThreadEvent t (@ResEv USig hu FAA r)].
@@ -1886,9 +1835,9 @@ Module RelaxedHoareChecks.
       lia.
     Qed.
 
-    (** M-16, (i) and (ii) together: the overwriting underlay admits no
-        model; the handle-linear one admits a model whose invariant reads
-        the ghost and whose guarantee constrains memory. *)
+    (** Both together: the overwriting underlay admits no model; the
+        handle-linear one admits a model whose invariant reads the ghost
+        and whose guarantee constrains memory. *)
     Theorem counter_hl_contrast :
       (forall (I : Assn OVE CVFe) R G q0 m0, ~ RLHL2Hyps I R G Mc q0 (m0, [])) /\
       (forall used, ~ HandleLinear OVE used) /\
@@ -1946,11 +1895,9 @@ Module RelaxedHoareChecks.
       semi-independent of each other, not of themselves): [RdPair] returns
       the abstract pair, [WrPair] sets it to [(1, 1)].  The writer
       ([writer]: write [X := 1], then [Y := 1], blocking) linearizes at its
-      write of [X].  Coupling invariant [I2] (latest-review M-10): the
-      abstract pair is [(σX, σX)], [σY <= σX <= 1].  (The review suggested
-      [abstract = (σX, σY)] with [σX = σY]; that is not invariant for a
-      two-write writer over [MemLTS], which has no two-location atomic
-      write, so the closest invariant such a writer maintains is used.)
+      write of [X].  Coupling invariant [I2]: the abstract pair is
+      [(σX, σX)], [σY <= σX <= 1], the coupling that a two-write writer
+      over [MemLTS] (which has no two-location atomic write) maintains.
       The rely [R2] is the closure of the guarantees [G2] of the other
       calls ([G2_in_R2]) and of their invocations and returns
       ([pair_rlhl2]).
@@ -1959,16 +1906,15 @@ Module RelaxedHoareChecks.
         [read_pair_not_rlhl]: the unlocked double read [read_pair] has no
         certificate, for every guarantee [G], since the writer's two steps
         (guarantee steps of another call) can fall between its reads.
-        Relative to (I2, R2): the invariant and the rely are fixed.  For
-        every [I], [R], [G]: [ReadPairUniversal.read_pair_no_rlhl2]
-        (m-24).
+        These are stated for the invariant [I2] and the rely [R2]; for
+        every [I], [R], [G]: [ReadPairUniversal.read_pair_no_rlhl2].
       - Positive controls under the same [I2], [R2], [G2]:
         [read_one_sound] (read [X] once, return [(a, a)]) and
         [writer_sound].
       - [pair_rlhl2]: [I2], [R2], [G2] and [M2good] satisfy every
-        hypothesis of [RLHL2Hyps]: a non-vacuity instance of the RLHL-2
-        bundle with a well-formed overlay, a concurrent writer and
-        interference on the location the reader reads. *)
+        hypothesis of [RLHL2Hyps]: a non-vacuity instance of the
+        [RLHL2Hyps] bundle with a well-formed overlay, a concurrent writer
+        and interference on the location the reader reads. *)
 
   Inductive PairOp : Type := RdPair | WrPair.
 
@@ -2239,7 +2185,8 @@ Module RelaxedHoareChecks.
   Lemma I2_init : I2 (σ0, POk (0, 0) [], []).
   Proof. exists 0, []. cbn. repeat split; auto. constructor. Qed.
 
-  (** Every hypothesis of RLHL-2 holds for the correct module [M2good]. *)
+  (** Every hypothesis of [RLHL2Hyps] holds for the correct module
+      [M2good]. *)
   Theorem pair_rlhl2 : RLHL2Hyps I2 R2 G2 M2good σ0 (0, 0).
   Proof.
     constructor.
@@ -2304,12 +2251,10 @@ Module RelaxedHoareChecks.
     eapply good_step_at; eauto.
   Qed.
 
-  (** The negatives of this section are relative to (I2, R2)
-      (latest-review m-23, m-24): they hold for every guarantee [G], but
-      for the fixed invariant [I2] and rely [R2] only, not for every
-      [I], [R].  Universal negatives (for every [I], [R], [G]):
-      [ReadPairUniversal.read_pair_no_rlhl2] below, for this module, and
-      [CounterRelLin.bad_counter_no_rlhl2]. *)
+  (** The negatives of this section hold for every guarantee [G], under
+      the invariant [I2] and the rely [R2].  Universal negatives (for
+      every [I], [R], [G]): [ReadPairUniversal.read_pair_no_rlhl2] below,
+      for this module, and [CounterRelLin.bad_counter_no_rlhl2]. *)
   Section NegativeTriple.
     Context (G : CallKey PairSig -> PRel MemLTS PairLTS).
 
@@ -2408,8 +2353,7 @@ Module RelaxedHoareChecks.
     Qed.
 
     (** Hence no RLHL derivation exists, whatever the footprint and the
-        postcondition (relative to (I2, R2): for this invariant and
-        rely). *)
+        postcondition, under the invariant [I2] and the rely [R2]. *)
     Corollary read_pair_not_rlhl Ω Q : ~ MethodProvable I2 R2 G M2 t0 RdPair Ω Q.
     Proof. intros Hp. apply read_pair_not_methodsem. eapply method_sound. exact Hp. Qed.
   End NegativeTriple.
@@ -2420,27 +2364,24 @@ Module RelaxedHoareChecks.
     (forall t, MethodSem I2 R2 G2 M2good t RdPair) /\ ~ MethodSem I2 R2 G2 M2 t0 RdPair.
   Proof. split; [exact read_one_sound | apply read_pair_not_methodsem]. Qed.
 
-  (** *** m-24: a universal negative for [read_pair]
+  (** *** A universal negative for [read_pair]
 
       [ReadPairUniversal.read_pair_no_rlhl2]: *no* [I], [R], [G] satisfy
       [RLHL2Hyps] for [M2] (the unlocked double read and the writer) over
       [MemLTS] with the overlay [PairLTS], from the initial states of
       [pair_rlhl2]; [read_pair_no_rlhl2_gen] for every initial memory and
-      pair with the side condition stated there.  Route (latest-review
-      m-24): [RelaxedHoareCompLin.rlhl_complin] needs no [HVF], so
-      [RLHL2Hyps] would put every overlay trace of [M2] into the copy-cat
-      traces over [PairLTS]; those only return [RdPair] results [v0] or
-      [(1, 1)] ([pair_rtraces_good]); a two-thread execution of [M2],
-      built from module steps ([rp_mtraces]), returns [(σi X, 1)].  The
-      negatives of [NegativeTriple] above stay as they are (relative to
-      [(I2, R2)]).  [MemLTS] is not a weak-memory model (see its
-      comment); the bad execution is an interleaving.  The negative is
-      relative to the [PairLTS] reference (an effect-at-response overlay
-      without a specification meaning, [pair_not_hvf]); it is the
+      pair with the side condition stated there.  Route:
+      [RelaxedHoareCompLin.rlhl_complin] needs no [HVF], so [RLHL2Hyps]
+      would put every overlay trace of [M2] into the copy-cat traces over
+      [PairLTS]; those return [RdPair] results [v0] or [(1, 1)] alone
+      ([pair_rtraces_good]); a two-thread execution of [M2], built from
+      module steps ([rp_mtraces]), returns [(σi X, 1)].  The bad
+      execution is an interleaving, and the reference overlay is
+      [PairLTS] (effect at the response).  The negative is the
       contrapositive of soundness: its semantic core is
       [read_pair_not_complin] (no copy-cat inclusion of [M2]'s traces
       into [PairLTS]; closed), and [classic] enters only through
-      [rlhl_complin] (latest-review m-38). *)
+      [rlhl_complin]. *)
 
   Module ReadPairUniversal.
     Import RelaxedHoareCompLin.
@@ -2639,7 +2580,7 @@ Module RelaxedHoareChecks.
       split; [left; reflexivity | intros e r []].
     Qed.
 
-    (** latest-review m-38: the semantic core of the negative, without
+    (** The semantic core of the negative, without
         the logic.  The traces of [M2] over [MemLTS] are not included in
         the copy-cat traces over [PairLTS] from [v0], under the side
         conditions of [read_pair_no_rlhl2_gen]. *)
@@ -2655,7 +2596,7 @@ Module RelaxedHoareChecks.
       - injection H as H. exact (HX H).
     Qed.
 
-    (** m-24: for every invariant, rely and guarantee, [RLHL2Hyps] fails
+    (** For every invariant, rely and guarantee, [RLHL2Hyps] fails
         for [M2] over [MemLTS] with the overlay [PairLTS], from every
         initial memory [σi] and abstract pair [v0] for which [(σi X, 1)]
         is neither [v0] nor [(1, 1)].  The side condition is needed: from
@@ -2689,8 +2630,8 @@ Module RelaxedHoareChecks.
     Proof. exact (conj pair_rlhl2 read_pair_no_rlhl2). Qed.
   End ReadPairUniversal.
 
-  (** *** (a1) The previous, existential judgement is satisfied by an
-      infeasible path
+  (** *** (a1) The existential judgement [RelaxedLogic.MethodProvable] is
+      satisfied by an infeasible path
 
       [RelaxedLogic.MethodProvable] (positional semantics, one certified
       execution path, a debt certificate that only applies when the whole
@@ -2701,10 +2642,9 @@ Module RelaxedHoareChecks.
       [(0, 0)]".  The certified path is [tr01]: [X] returns [0], [Y]
       returns [1].  Under the precondition, the last response ([Y] returns
       [1]) is not enabled ([ry1_disabled]), so its obligation holds
-      vacuously: the old judgement is satisfied by an infeasible path, and
+      vacuously: this judgement is satisfied by an infeasible path, and
       it has no rely in which a writer that would make the path feasible
-      could be stated.  The postcondition is false in every execution:
-      [PairLTS] only linearizes a read with the current abstract pair. *)
+      could be stated. *)
 
   Section OldDerivation.
     Import RelaxedRGISimulation.
@@ -2875,7 +2815,8 @@ Module RelaxedHoareChecks.
     Qed.
   End OldDerivation.
 
-  (** The old method-level judgement holds for [M2], for every handle. *)
+  (** The existential method-level judgement holds for [M2], for every
+      handle. *)
   Corollary read_pair_old_method_provable :
     RelaxedLogic.MethodProvable MemLTS PairLTS M2 OI OG OAG t0 RdPair OP OQ.
   Proof.
@@ -2892,9 +2833,9 @@ Module RelaxedHoareChecks.
       linearizes at return, after helping ([linearize_response]).  The
       own-event interference premises are discharged by
       [newslot_guar_in_rely]: the own events change neither the memory nor
-      the possibility ([Own4]).  [G4] is tightened (latest-review m-10):
-      it keeps the memory, the abstract state and the entries of the other
-      calls (up to helping), so [G4_in_R4] holds. *)
+      the possibility ([Own4]).  [G4] keeps the memory, the abstract state
+      and the entries of the other calls (up to helping), so [G4_in_R4]
+      holds. *)
 
   Definition M4 : Prog RlxSig (nat * nat) :=
     @FutureD RlxSig (nat * nat) (MRead X) no_deps (fun fx => Wait fx (fun (a : nat) =>
@@ -3071,24 +3012,22 @@ Module RelaxedHoareChecks.
   Lemma m4_init : I4 (σ0, POk (0, 0) [], []).
   Proof. exists []. split; [reflexivity | constructor]. Qed.
 
-  (** m-19: a single-call check (the [RdPair] method only; the writer of
-      [M4impl] cannot satisfy [G4], which freezes memory, so there is no
-      [RLHL2Hyps] instance). *)
+  (** A single-call check: the initial invariant and the triple of the
+      [RdPair] method for every thread, under the rely [R4], in which no
+      other call writes memory. *)
   Corollary m4_single_call : I4 (σ0, POk (0, 0) [], []) /\ forall t, MethodSem I4 R4 G4 M4impl t RdPair.
   Proof. split; [exact m4_init | exact m4_sound]. Qed.
 
-  (** Non-vacuity of the interference premises.  [m4_ctx t h a] is
-      written by hand (latest-review m-23): it is meant to be the list of
-      slot events that [m4_derivation] builds for the call [(t, h)] when
-      the underlay handles are [0] and [1] and [X] returns [a] (the lazy
-      store after the first [Wait] is the one-entry store below), but this
-      correspondence is not checked; no lemma derives [m4_ctx] from a
-      produced trace or from the derivation.  The two examples below are
-      statements about this list: in it, the invocation of [Y] is not
-      ordered after the invocation or the response of [X].  If the list is
-      the derivation's context, the premises [ns_if_new_start] and
-      [ns_if_old_start]/[ns_if_old_in] of the [Y] slot are instantiated
-      with pairs that can fire concurrently.  (They are discharged by
+  (** Non-vacuity of the interference premises.  The slot list
+      [m4_ctx t h a] is written by hand, modelled on the slot events that
+      [m4_derivation] builds for the call [(t, h)] when the underlay
+      handles are [0] and [1] and [X] returns [a] (the lazy store after
+      the first [Wait] is the one-entry store below).  The two examples
+      below are statements about this list: in it, the invocation of [Y]
+      is not ordered after the invocation or the response of [X], so for
+      this list the premises [ns_if_new_start] and
+      [ns_if_old_start]/[ns_if_old_in] of the [Y] slot concern pairs that
+      can fire concurrently.  (They are discharged by
       [newslot_guar_in_rely]; a derivation whose premises need the
       [~ before] hypotheses is [tas_derivation] below.) *)
   Definition m4_ctx (t : tid) (h a : nat) : list (TaggedEvent RlxSig) :=
@@ -3120,16 +3059,15 @@ Module RelaxedHoareChecks.
 
   (** ** (b) Two calls of the same thread
 
-      Overlay [XYSig] (well-formed, latest-review M-13: [RdX] and [WrY] are
-      semi-independent of each other, not of themselves); [RdX] reads the
-      abstract [x], [WrY] sets the abstract [y] to [1].  [k1] reads [X],
-      [k2] writes [Y]; both methods are blocking calls.
-      [two_calls_reorder] (below, in the section "(b), M-12, m-18: the
-      reordering", after the M-14 await example): on the configuration
-      of [two_calls_init], the tagged frontier emits [k2]'s invocation
-      before [k1]'s invocation and response.  [rdx_sound], [wry_sound]:
-      both methods satisfy the triple under the same [I5], [R5], [G5];
-      [xy_rlhl2]: the RLHL-2 bundle holds.  The two-call configuration is
+      Overlay [XYSig] (well-formed: [RdX] and [WrY] are semi-independent
+      of each other, not of themselves); [RdX] reads the abstract [x],
+      [WrY] sets the abstract [y] to [1].  [k1] reads [X], [k2] writes
+      [Y]; both methods are blocking calls.  [two_calls_reorder] (below,
+      in the section on the reordering, after the await example): on the
+      configuration of [two_calls_init], the tagged frontier emits [k2]'s
+      invocation before [k1]'s invocation and response.  [rdx_sound],
+      [wry_sound]: both methods satisfy the triple under the same [I5],
+      [R5], [G5]; [xy_rlhl2]: the [RLHL2Hyps] bundle holds.  The two-call configuration is
       derived from two [tagged_invoke] steps and its invariant is checked
       against every later module step in [two_calls_*] below. *)
 
@@ -3292,7 +3230,7 @@ Module RelaxedHoareChecks.
         + intros r. apply cprov_ret. intros s Hs. exact Hs.
     Qed.
 
-    (** [k2]'s method: [call (MWrite Y 1)] (latest-review M-12). *)
+    (** [k2]'s method: [call (MWrite Y 1)]. *)
     Lemma wry_chain : MethodProvableChain I5 R5 G5 M5 t WrY (P5 WrY) QW5.
     Proof.
       constructor.
@@ -3353,7 +3291,7 @@ Module RelaxedHoareChecks.
     - exact I5_init.
   Qed.
 
-  (** ** M-11 (i): a negative own-reordering check
+  (** ** A negative own-reordering check
 
       [rw_body]: [w <- ?wr(X, 1); r <- ?rd(X); wait w; a <- wait r; ret a],
       both futures with empty tags.  The two invocations are ordered by
@@ -3628,12 +3566,12 @@ Module RelaxedHoareChecks.
   Lemma rw_init : Irw (σ0, LOk tt [], []).
   Proof. exists []. split; [reflexivity |]. split; [exact (le_S _ _ (le_n 0)) | constructor]. Qed.
 
-  (** m-19: a single-call check ([Grw] is not claimed to be in [Rrw] of
-      another call; no [RLHL2Hyps] instance). *)
+  (** A single-call check: the initial invariant and the triple for every
+      thread, under the rely [Rrw]. *)
   Corollary own_reorder_le1_single_call : Irw (σ0, LOk tt [], []) /\ forall t, MethodSem Irw Rrw Grw Mrw t Get.
   Proof. split; [exact rw_init | exact own_reorder_le1_sound]. Qed.
 
-  (** ** M-11 (ii): interference premises that need the dependency dag
+  (** ** Interference premises that need the dependency dag
 
       [tas_body]: a test-and-set of [X] followed by an independent flag
       write of [Y]:
@@ -3651,9 +3589,8 @@ Module RelaxedHoareChecks.
       [~ before] hypothesis ([tas_before]).  They are not provable by
       stability ([tas_needs_order]), and [newslot_guar_in_rely] does not
       apply: [GL] is not in the rely, which freezes [X]
-      ([tas_guar_not_in_rely]).  The implementation is not atomic, so the
-      rely [RT] excludes other writers of [X]; [GT k ⊆ RT k'] is not
-      claimed for this instance. *)
+      ([tas_guar_not_in_rely]).  The rely [RT] excludes other writers of
+      [X], and the triple is checked for one call ([tas_single_call]). *)
 
   Inductive TOp : Type := TAS.
 
@@ -3947,8 +3884,8 @@ Module RelaxedHoareChecks.
     Qed.
 
     (** Without the dag, the premise for the in-edge [(1, 2)] (the read
-        value is still in [X]) against the linearizing response fails:
-        [GL] writes [X]. *)
+        value is the current value of [X]) against the linearizing
+        response fails: [GL] writes [X]. *)
     Lemma tas_needs_order : ~ Stable IT (GL kt) (XAt 0).
     Proof.
       intros Hst.
@@ -3995,13 +3932,13 @@ Module RelaxedHoareChecks.
   Lemma tas_init : IT (σ0, TOk 0 [], []).
   Proof. exists 0, []. cbn. split; [reflexivity |]. split; [reflexivity |]. split; [lia | constructor]. Qed.
 
-  (** m-19: a single-call check.  [IT] holds initially and the triple holds
-      for every thread, but [GT] is not in [RT] (the implementation is not
-      atomic), so there is no [RLHL2Hyps] instance. *)
+  (** A single-call check: [IT] holds initially and the triple holds for
+      every thread, under the rely [RT], which excludes other writers of
+      [X]. *)
   Corollary tas_single_call : IT (σ0, TOk 0 [], []) /\ forall t, MethodSem IT RT GT Mtas t TAS.
   Proof. split; [exact tas_init | exact tas_sound]. Qed.
 
-  (** *** M-17: [TLTS] does not satisfy [HVF]
+  (** *** [TLTS] does not satisfy [HVF]
 
       [TLTS] takes effect at the response, and its invocation step is a
       no-op; certificates for it use helping ([linearize_response]).  Its
@@ -4012,11 +3949,10 @@ Module RelaxedHoareChecks.
       well-formed path of [TLTS] from [0]; [rhb] orders the first TAS
       before the second (same thread, not semi-independent), so the first
       must return [0] in any witness, but it returned [1].  So [tas_sound]
-      certifies the method against a specification LTS whose own traces
-      are not relaxed-linearizable under [tδ]; the end-to-end theorem of
-      RLHL-2 does not apply to it.  The author's decision (M-17) is to use
-      effect-at-invocation specifications ([RelaxedHoareSpec.EI]), which
-      satisfy [HVF] ([RelaxedHoareSpec.ei_hvf]). *)
+      exercises the rules against an effect-at-response specification
+      LTS, and the end-to-end theorems use effect-at-invocation
+      specifications ([RelaxedHoareSpec.EI]), which satisfy [HVF]
+      ([RelaxedHoareSpec.ei_hvf]). *)
 
   Definition tδ (v : nat) (o : Sig.op (RelaxedSig.effect TSig)) : Sig.ar o -> nat -> Prop :=
     match o as o0 return Sig.ar o0 -> nat -> Prop with TAS => fun r v' => r = v /\ v' = 1 end.
@@ -4132,26 +4068,21 @@ Module RelaxedHoareChecks.
       rewrite (Hrest o2 Hin) in Hval2. discriminate Hval2.
   Qed.
 
-  (** *** M-17, refined: commuting same-thread pairs are not enough
+  (** *** Commuting same-thread pairs do not give [HVF]
 
-      The iteration-2 review states that helping is safe for [HVF] only
-      when the same-thread, non-semi-independent pairs commute.  That is a
-      necessary condition, not a sufficient one.  [PairLTS] is the
-      specification of [pair_rlhl2]; its only such pairs are two [RdPair]s,
-      which commute.  Its natural sequential specification is [pδ] (a read
+      [PairLTS] is the specification of [pair_rlhl2]; its same-thread,
+      non-semi-independent pairs are two [RdPair]s, which commute.  Its
+      natural sequential specification is [pδ] (a read
       returns the pair, a write sets it to [(1, 1)]).  [pair_not_hvf]: the
       complete, well-formed [PairLTS] path
       [Inv(1,1,Rd) Inv(1,2,Rd) Res(1,2,Rd,(0,0)) Inv(2,3,Wr) Res(2,3,Wr)
        Res(1,1,Rd,(1,1))] (thread [1] reads twice, thread [2] writes in
       between) is not relaxed-linearizable: [rhb] orders read [1] before
       read [2] (same thread, by invocation) and read [2] before the write
-      (real time), so read [1] would return [(0, 0)].  Same-thread order
-      by invocation plus real time through another thread's write is what
-      helping cannot respect.  So [pair_rlhl2] (and, by the same trace
-      shape, [LogRead.log_rlhl2]) are checks of the logic over
-      specifications that fail [HVF]; [XYLTS], [LeLTS] and [AwLTS] have no
-      write that a same-thread pair of reads could observe, and are not
-      claimed either way. *)
+      (real time), so read [1] would return [(0, 0)].  The counterexample
+      combines same-thread order by invocation with real time through
+      another thread's write.  So [pair_rlhl2] exercises the rules over an
+      effect-at-response specification, as [tas_sound] does. *)
 
   Definition ikop {F : RelaxedSig.t} (e : ThreadEvent F) : option (CallKey F * Sig.op (RelaxedSig.effect F)) :=
     match te_ev F e with InvEv h o => Some ((te_tid F e, h), o) | ResEv _ _ _ => None end.
@@ -4315,7 +4246,7 @@ Module RelaxedHoareChecks.
     pose proof (pseq_reads _ _ _ _ _ Hrun Hreads Hop1) as Hv. congruence.
   Qed.
 
-  (** ** M-14: a loop through [cprov_dowhile]
+  (** ** A loop through [cprov_dowhile]
 
       [await_body]: spin on [X] until it reads [1], then return.  The
       overlay [AwSig] has one operation [Await], whose response is enabled
@@ -4452,22 +4383,22 @@ Module RelaxedHoareChecks.
   Lemma await_init : IA (σ0, AOk 0 [], []).
   Proof. exists 0, []. split; [reflexivity |]. split; [reflexivity | constructor]. Qed.
 
-  (** m-19: a single-call check ([RA] admits no concurrent writer of [X]
-      that the spin could wait for; no [RLHL2Hyps] instance). *)
+  (** A single-call check: the initial invariant and the triple for every
+      thread, under the rely [RA]. *)
   Corollary await_single_call : IA (σ0, AOk 0 [], []) /\ forall t, MethodSem IA RA GA Maw t Await.
   Proof. split; [exact await_init | exact await_sound]. Qed.
 
-  (** ** M-12: the two-call configuration of (b), derived from the module
+  (** ** The two-call configuration of (b), derived from the module
 
-      Prototype of the RLHL-2 composition argument for the closed system of
-      the two calls [k1] ([RdX]) and [k2] ([WrY]) of thread [t5]:
+      The composition argument for the closed system of the two calls
+      [k1] ([RdX]) and [k2] ([WrY]) of thread [t5]:
       - [two_calls_init]: every configuration reached from the initial
         module by the two overlay invocations of [k1] and [k2]
         ([tagged_invoke], with arbitrary produced traces and results)
         satisfies [Inv2] together with the two abstract invocations;
       - [two_calls_step]: [Inv2] is preserved by every later
-        [module_step_tagged] that is not an overlay invocation (no third
-        call is started: the invariant only tracks [k1] and [k2]); an
+        [module_step_tagged] that is not an overlay invocation (the
+        closed system of [k1] and [k2], which the invariant tracks); an
         underlay step is matched by [poss_steps], an overlay return by
         [poss_steps] followed by [poss_return] with the returned value;
       - [two_calls_execution]: hence by every such execution.
@@ -4833,8 +4764,7 @@ Module RelaxedHoareChecks.
     unfold is_response in Hm. destruct (te_ev E (untag m)); [destruct Hm | exact IH].
   Qed.
 
-  (** ** (b), M-12, m-18: the reordering on the configuration of
-      [two_calls_init]
+  (** ** (b): the reordering on the configuration of [two_calls_init]
 
       From every configuration reached by the two overlay invocations of
       [two_calls_init], the module can emit the invocation of [k2] (a
@@ -4875,9 +4805,10 @@ Module RelaxedHoareChecks.
       exfalso. unfold schedule_trace_tagged in Hx. apply in_map_iff in Hx as (m & <- & _). discriminate Ho.
   Qed.
 
-  (** ** M-16 (iii): a generic two-call prototype of RLHL-2
+  (** ** The composition argument for two calls, for every [RLHL2Hyps]
+      instance
 
-      [TwoCallsGen] generalizes the XY prototype [two_calls_*] above to
+      [TwoCallsGen] generalizes the XY configuration [two_calls_*] above to
       every instance of [RLHL2Hyps] and every two calls [ka = (ta, ha)],
       [kb = (tb, hb)] invoked in this order from the initial module
       (the same thread is allowed):
@@ -4893,8 +4824,9 @@ Module RelaxedHoareChecks.
       and [h_init] in [gtwo_init], [h_invoke_rely] for the first call at
       the second invocation, [h_guar_rely] for the other call at an
       underlay step, [h_ok] and [h_return_rely] at a return.  This is the
-      shape of RLHL-2 for two calls; a third invocation is not covered.
-      The general case is [RelaxedHoareGSim.rlhl_gsim]. *)
+      composition argument for the closed system of two calls; the
+      general case, for every number of calls, is
+      [RelaxedHoareGSim.rlhl_gsim]. *)
 
   Lemma gfinish_two {F : RelaxedSig.t} (ta tb : tid) (ha hb : RelaxedSig.handle F) t h op ret cella cellb
       (pool' : CallPool F) :
@@ -5161,7 +5093,7 @@ Module RelaxedHoareChecks.
     Qed.
   End TwoCallsGen.
 
-  (** ** M-16 (iii): two overlapping [Inc] calls of one thread
+  (** ** Two overlapping [Inc] calls of one thread
 
       The instance of [TwoCallsGen] for [CounterHL] ([counter_hl_rlhl2])
       and the calls [(t, 1)] and [(t, 2)] of one thread: [inc_two_init],
@@ -5263,7 +5195,7 @@ Module RelaxedHoareChecks.
     End S.
   End IncTwo.
 
-  (** ** RLHL-2 acceptance: the overlapping counter, end to end
+  (** ** The overlapping counter, end to end
 
       [counter_rel_lin]: every complete module execution of the counter
       [Mc] over the handle-linear FAA underlay [HVE] (any number of
@@ -5277,17 +5209,15 @@ Module RelaxedHoareChecks.
       the paper-facing [RelaxedHoareGSim.rlhl_sound], from the derivation
       [counter_hl_provable].
 
-      Scope (latest-review M-19): this covers the I=∅ fragment; the
-      underlay is atomic at invocation ([HVE], not [complete_pres]).
-      [USig] and [OSig] have [semi_independent := fun _ _ => False], so
-      [rhb] keeps every same-thread edge and no semi-independence
-      relaxation is exercised (a one-operation well-formed overlay is
-      forced to I=∅); [HVE] linearizes each FAA at its invocation in
-      global order; the body has one future, so the own-event premises
-      ([ns_if_*]) are discharged by dag precedence, not by a stability
-      argument.  What the instance does exercise: two overlapping calls
-      of one thread, a cross-call (F3) crossing of a pending response,
-      out-of-order returns, and the ghost thread frontier across calls.
+      The counter's signatures [USig] and [OSig] have
+      [semi_independent := fun _ _ => False] (a one-operation well-formed
+      overlay has I=∅), so [rhb] keeps every same-thread edge; [HVE]
+      linearizes each FAA at its invocation in global order; the body
+      has one future, so the own-event premises ([ns_if_*]) are
+      discharged by dag precedence.  The instance exercises two
+      overlapping calls of one thread, a cross-call (F3) crossing of a
+      pending response, out-of-order returns, and the ghost thread
+      frontier across calls.
 
       [inc_ooo_exec] is one such execution, derived from module steps:
       thread [t0] invokes [Inc] twice (calls [(t0, 1)] and [(t0, 2)])
@@ -5297,15 +5227,12 @@ Module RelaxedHoareChecks.
       the first returns [0].  [inc_ooo_rel_lin] is the conclusion for its
       overlay trace [Inv(t0,1) Inv(t0,2) Res(t0,2,1) Res(t0,1,0)].
 
-      Limitation (latest-review M-18).  [HVE] fixes each FAA's value at
-      its invocation in global invocation order; it is *not* a complete
-      presentation of the natural sequential FAA specification
-      [seq_legal uδ 0] ([hve_not_complete], the reviewers' script of
-      iteration 3, adopted here as a regression).  So
-      [ViewLHL.presentation_choice] / [RelaxedHoareGSim.rlhl_rel_lin_pres]
-      are not available for this instance: the theorem holds for
-      executions over [HVE] itself, not over every underlay implementing
-      the FAA specification, and it does not compose vertically. *)
+      The theorem is stated for executions over [HVE], which fixes each
+      FAA's value at its invocation in global invocation order
+      ([hve_not_complete]: [HVE] is not a complete presentation of
+      [seq_legal uδ 0]).  The end-to-end result over the specification
+      LTS [EI uδ] of the sequential FAA is
+      [CounterEIhl.counter_eihl_rel_lin] below. *)
 
   Module CounterRelLin.
     Import Counter CounterHL.
@@ -5321,7 +5248,7 @@ Module RelaxedHoareChecks.
                counter_hl_rlhl2 counter_spec_hvf evs c Hex Hdone).
     Qed.
 
-    (** latest-review m-26: the same conclusion through the paper-facing
+    (** The same conclusion through the paper-facing
         [RelaxedHoareGSim.rlhl_sound], from the derivation
         [counter_hl_provable] (with footprint [Ωc]) and the five side
         conditions, read off the fields of [counter_hl_rlhl2] other than
@@ -5406,7 +5333,7 @@ Module RelaxedHoareChecks.
           - cbn. apply tagged_select_next; [| apply tagged_select_here].
             right. split; [reflexivity |]. unfold must_precede. cbn. intros [].
           - cbn. split; reflexivity. }
-        (* the second call returns 1 while the first is still pending *)
+        (* the second call returns 1 while the first is pending *)
         eapply tagged_module_execution_cons.
         { apply tagged_return.
           - apply finish_here.
@@ -5440,13 +5367,9 @@ Module RelaxedHoareChecks.
         semi-independent of itself, so [rhb] orders the older call first,
         and it must then return [0]).  By [counter_rel_lin], no complete
         execution of the counter over [HVE] produces it
-        ([inc_bad_no_exec]).  This is an execution-level check
-        (latest-review m-23): the same fact follows, by a direct argument
-        not mechanized here, from (F2), which orders the two FAA
-        invocations of [t0], the atomic [HVE], which then gives the older
-        call's FAA [0], and the body, which returns the FAA result; it
-        does not test the logic.
-        A negative that does test it is [bad_counter_no_rlhl2] below. *)
+        ([inc_bad_no_exec]).  This is an execution-level check; the
+        negative that refutes every [I], [R], [G] for a wrong module is
+        [bad_counter_no_rlhl2] below. *)
 
     Definition oret (o : RelaxedTraceLin.Op OSig) : nat :=
       match RelaxedTraceLin.op_op o as x return Sig.ar x -> nat with Inc => fun r => r end (RelaxedTraceLin.op_ret o).

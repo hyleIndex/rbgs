@@ -154,7 +154,7 @@ Module Pending.
     Definition at_idx (i : nat) (b : block) : Prop := nth_error s i = Some b.
     Definition pfx (k : nat) : trace := firstn k s.
 
-    (** [w] is pending (issued and not yet published) after the first [k]
+    (** [w] is pending (issued and unpublished) after the first [k]
         blocks. *)
     Definition pending (k : nat) (w : block) : Prop :=
       In w (pend (b_tid w) (pfx k)).

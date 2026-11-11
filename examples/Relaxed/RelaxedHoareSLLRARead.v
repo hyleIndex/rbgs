@@ -154,8 +154,9 @@
     - Part 9: [sl2_main], [sl2_complin], [sl2_rel_lin] become [sllra_main],
       [sllra_complin], [sllra_rel_lin].  [lb2_not_trace_rd] is inverted:
       LB is a trace here ([sllra_lb_trace_rel_lin]).  [sl2_no_mp] and
-      [sbo_not_trace_rd] are not ported (see Limitations).  New: the
-      negatives of Part 11.
+      [sbo_not_trace_rd] have no counterpart: MP is allowed for
+      overlapping calls (see Design), and [sbo_not_trace_rd] is an
+      [slRA] fact.  New: the negatives of Part 11.
 
     ** K / S / P / R
     - K (Print Assumptions, Rocq 9.2.0, 2026-11-10): 64 of the 73
@@ -183,15 +184,14 @@
       ([RelaxedHoareSLLRAWrite.write_provable]).  No irreflexivity of
       [si] is assumed (the plan's class "[si ⊇ slx], irreflexive on each
       instance" is a subclass).  [sllra_complin] is [RCompLin] over the
-      plain [EI δS] (every trace, complete or not); [sllra_rel_lin] covers
-      complete traces only.  The negatives hold for every [si ⊆ slRA] and
+      plain [EI δS] (every trace, complete or not); [sllra_rel_lin] is
+      relaxed linearizability of every complete trace.  The negatives hold for every [si ⊆ slRA] and
       every [tw] with [tw 1 ≠ tw 2]; they negate the [RLHL2Hyps] over
       [EIhlv δS] from [((((regs0, []), []), []))], for all [I], [R], [G].
       Scope, as stated in [RelaxedHoareSLLRAProg]:
       - the underlay is the sequential, multi-copy-atomic register file
         with the relation [sindep] (the tensor ⊗_i LRA[L_i] with [Local]
-        modes, encoded as one signature), not RC11, ARMv8, oMCA or
-        [memory/Cell.v];
+        modes, encoded as one signature);
       - the overlay specification is effect-at-invocation [EI δF];
       - one writer per instance (P1: writes on other threads diverge; the
         precondition form for the unguarded [M2] is
@@ -200,13 +200,17 @@
         increment (cached [v]).
       The derivations are over the history presentation [EIhlv]; the
       conclusions are over [EI δS] ([RelaxedHoareLog.loglift_ei]).
-    - P: no paper statement.  The design is the proposal
+    - P: the technical report, App. app:rlhl-lra-proof
+      (Appendix/rlhl-lra-seqlock.tex), which states [sllra_main],
+      [sllra_complin] and [sllra_rel_lin] for every overlay relation
+      containing I_× ([slx]), and the negative
+      [RelaxedHoareSLLRAMP.sllra_no_rlhl2v_slRA_any]; App.
+      app:rlhl-lra-litmus for load buffering.  The design is the proposal
       [Claude outputs/lra-seqlock-proposal-2026-11-10.md] of the paper
       repository.  The rules are the mechanized RLHL of [RelaxedHoare] in
       the run-interpreter form of [RelaxedHoareRun]; the history
       presentation restores the underlay projection of the paper's proof
-      state, not its overlay invocations or the reachability clause of
-      rule EStep (as in SL2Read).
+      state (as in SL2Read).
     - R: reviewer W1 (the abstract claim that the RLHL SeqLock allows LB).
       [sllra_lb_trace_rel_lin] and [sllra_slx_vs_slRA] are the
       RLHL-verified form of that claim for this object, with the scope
@@ -214,25 +218,25 @@
       relaxed-linearizable at [slx], and no RLHL proof exists at any
       [si ⊆ slRA] when [tw 1 ≠ tw 2] ([sllra_no_rlhl2v_slRA]); for every
       [tw], see [RelaxedHoareSLLRAMP.sllra_no_rlhl2v_slRA_any].  The
-      object is verified directly as one module over one signature; the
-      composition theorem (paper Prop. 5.7) is not used.
+      object is verified directly, as one module over one signature,
+      independently of the composition theorem (paper Prop. 5.7).
 
-    ** Limitations
+    ** Design
     - The read's linearization point is chosen through the ghost (the
       final [rd Sq_i] after which the read owns no [rd Sq_i]): the
       single-possibility, ghost-prophetic linearization point of SL2Read
       (future-dependent; sound by run-to-completion).
     - The run-context order facts ([bef_inv], [bef_pos], [res_bef],
-      [hat_pair], [fe_kin_edge]) are proved for the reader's call pattern
-      only, not as generic [RelaxedHoareRun] lemmas.
-    - No message-passing exclusion (SL2's [sl2_no_mp]): MP is allowed.
-      [RelaxedHoareSLLRAMP] gives MP executions on the writer side and on
-      the reader side.  Both are complete module traces, both are
-      relaxed-linearizable at every [si ⊇ slx], and neither is
-      relaxed-linearizable under any relation inside [slsi].  This
-      follows from the all-[Local] modes, which give no cross-instance
-      order to overlapping calls of one thread.  SL2's [sbo_not_trace_rd]
-      (an [slRA] fact) is not ported. *)
+      [hat_pair], [fe_kin_edge]) are proved for the reader's call
+      pattern, for any number of iterations.
+    - MP is allowed for overlapping calls (SL2 excludes it,
+      [sl2_no_mp]).  [RelaxedHoareSLLRAMP] gives MP executions on the
+      writer side and on the reader side.  Both are complete module
+      traces, both are relaxed-linearizable at every [si ⊇ slx], and
+      neither is relaxed-linearizable under any relation inside [slsi].
+      This follows from the all-[Local] modes, which give no
+      cross-instance order to overlapping calls of one thread.  A client
+      that waits excludes MP ([RelaxedHoareSLLRAMP.sllra_no_waiting_mp]). *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia Relations.Relation_Operators.
 Require Import models.EffectSignatures.
@@ -1036,7 +1040,7 @@ Module RelaxedHoareSLLRARead.
 
       (** The final [rd Sq_i] ([rd_T_update]): the linearization point
           when the read owns no [rd Sq_i] afterwards ([PkgT]); otherwise
-          it still owns one. *)
+          it owns one afterwards. *)
       Lemma upd_T L n ev hu : n mod 8 = 6 -> untag ev = IE t hu (sRd (Sq i)) -> SUpd L n ev.
       Proof.
         intros Hq Hu. assert (Hh : evh ev = hu) by (unfold evh; rewrite Hu; reflexivity).
@@ -1186,7 +1190,7 @@ Module RelaxedHoareSLLRARead.
 
       (** The return: [Close] with the B-6 postcondition [QrdV]
           ([sl_read_close_rd]: the logged values of the four reads and the
-          package of the linearization point, or the read still owns an
+          package of the linearization point, or the read owns an
           [rd Sq_i]), and the footprint. *)
       Lemma rclose cs Γ H a c :
         RunCtx k Γ H cs -> rinv (RD a c) cs Γ H ->

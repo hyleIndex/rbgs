@@ -1,4 +1,6 @@
-(** * The SeqLock tower on COH
+(** * The SeqLock tower on COH: the SeqLock linearizes at its barrier
+      calls and composes with a client cell under read ↦ rmb,
+      write ↦ wmb
 
     Counter (over COH[own]) -> TicketLock (over Counter ⊗ COH[nxt]) ->
     SeqLock (over TicketLock ⊗ COH[x] ⊗ COH[y] ⊗ Barrier), with every
@@ -39,9 +41,10 @@
       ([torn_with_local_tl]); with the plain categories no witness
       produces it ([torn_impossible_with_plain_tl]).
 
-    Scope: everything is stated at the level of underlay witnesses of
-    complete executions (as [WindowTable]); the link from [dto] to the
-    module semantics is not done ([WindowLink] covers the four modes).
+    Scope: every result is stated at the level of underlay witnesses of
+    complete executions, for every witness that respects the order
+    induced by [dto] (as [WindowTable]); the link of the four fence modes
+    to the module semantics is [WindowLink].
 
     The layer below, TicketLock over Counter ⊗ COH[nxt] with no barrier,
     is [TicketLockCOH]; it exports exactly [plainTL]. *)

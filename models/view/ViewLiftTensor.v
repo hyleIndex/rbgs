@@ -11,11 +11,12 @@
 
     Consequently ([cal_tensor_to_shared]), an implementation verified
     against the tensor of per-object view specifications is also correct
-    against the shared-clock view of the tensor.  Only this direction is
-    needed for an underlay.  [EBStackTSOImpl.components_correct] in
+    against the shared-clock view of the tensor.  This is the direction an
+    underlay needs.  [EBStackTSOImpl.components_correct] in
     [examples/View/EBStackTSO.v] uses it to run the EB stack components on
-    one shared clock.  This replaced a hand-written bridge of about 980
-    lines to CSL-Lin's global view [VComboTSO]. *)
+    one shared clock, by a composition of generic simulations in place of
+    a hand-written bridge of about 980 lines to CSL-Lin's global view
+    [VComboTSO]. *)
 
 Require Import Stdlib.PArith.PArith.
 Require Import Stdlib.Lists.List.

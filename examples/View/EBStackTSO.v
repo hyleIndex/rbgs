@@ -1,10 +1,27 @@
-(** Ported from CSL-Lin [examples/EBStackTSO.v] (hyleIndex/CSL-Lin, master 3f7baaa).
+(** * The elimination-backoff stack over view-based TSO objects
+
+    Two certified layers:
+
+    - [Mcomponents : layer_implementation E Fmid]: the try-stack and the
+      exchanger, over the derived shared-clock underlay [E = EShared],
+      implement the tensor [Fmid] of [VTryStack] and [VExch]
+      ([components_correct]);
+    - [MebstackMid : layer_implementation Fmid F]: the elimination-backoff
+      stack over [Fmid] implements the stack [F = VStack]
+      ([ebstack_mid_correct]).
+
+    The bottom layer is derived: [EShared] puts the stack top, the owned
+    memory and the exchanger's offer register on one shared clock, lifted
+    with [ViewLift] from their sequential specifications.  Generic
+    simulations, about 50 lines, transfer the component proof to it
+    ([components_correct]); they take the place of CSL-Lin's hand-written
+    global view [VComboTSO] and its bridge of about 980 lines.
+
+    Ported from CSL-Lin [examples/EBStackTSO.v] (hyleIndex/CSL-Lin, master 3f7baaa).
     View-based (timestamped) specification / proof, kept as close to the
     original as possible; changes are limited to the Rocq 9.2 / rbgs
-    adaptation listed in [examples/View/README.md], and to the bottom layer:
-    CSL-Lin's hand-written global view [VComboTSO] and its bridge (about
-    980 lines) are replaced by a derived shared-clock underlay ([EShared])
-    and generic simulations ([components_correct]). *)
+    adaptation listed in [examples/View/README.md], and to the derived
+    bottom layer. *)
 
 Require Import Stdlib.FSets.FMapPositive.
 Require Import Stdlib.Relations.Relation_Operators Stdlib.Relations.Operators_Properties.
@@ -939,9 +956,10 @@ Module EBStackTSOImpl.
       + inversion H.
   Qed.
 
-  (* simlin currently provides [tens_lts], but not a packaged horizontal
-     composition theorem for [TPSimulation.cal].  This is the specialization
-     of that missing theorem to TryStackTSO tensor Exchanger. *)
+  (* Horizontal composition of thread-pool simulations over [tens_lts],
+     for TryStackTSO tensor Exchanger: simulations of the two components,
+     on thread pools and linearization maps that split the tensor's, give
+     a simulation of [components_impl] over [Etensor]. *)
   Lemma tensor_components_sim
     (σ1 : State (li_lts TS.E)) (σ2 : State (li_lts EX.E))
     c c1 c2

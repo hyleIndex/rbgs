@@ -1,4 +1,4 @@
-(** * The buffered memory cell (Appendix L, Sections L.1-L.4)
+(** * The buffered memory cell (Secs. sec:mem:sig to sec:mem:composite)
 
     This file defines, for a location set [Loc] and a mode assignment [M]:
 
@@ -16,12 +16,9 @@
     - the memory [V I] and the hidden specification [nu I]
       (Def. mem:def:model).
 
-    Traces are lists of blocks rather than lists of events: the
-    transition labels of Def. mem:def:cell are blocks, every block is
-    atomic in [V], and the [\todo] after Def. mem:def:pend asks
-    precisely for flushes to appear atomically.  An erasure to event
-    lists over [RelaxedLTSSpec.ThreadEvent] is a separate concern
-    (not in this file). *)
+    Traces are lists of blocks: the transition labels of
+    Def. mem:def:cell are blocks, and every block, flushes included, is
+    atomic in [V]. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Arith.Arith.

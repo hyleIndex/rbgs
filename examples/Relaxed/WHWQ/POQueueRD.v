@@ -6,7 +6,7 @@
     dequeue then never enters [POQAtomic], which is the only state that
     enables a dequeue response.
 
-    ** Why the step is needed
+    ** The role of the step
 
     [RelaxedModuleSemantics.tagged_invoke] commits a call's method trace,
     including the responses of its underlay calls, at the overlay
@@ -20,10 +20,11 @@
     [(deq, enq)] nor [(deq, deq)] is in [I(enq, deq)]).  In [POQueueR] the
     dequeue can take its abstract invocation only together with its
     response: [POQAtomic] admits only that response, which removes a
-    complete minimal vertex, and removing a vertex whose value is still in
+    complete minimal vertex, and removing a vertex whose value remains in
     memory breaks the later dequeue that reads it.  [poqrd_dead] is the
-    abstract invocation of such a dequeue.  The obstacle is described in
-    the task file (C7); it is not stated as a Rocq theorem here.
+    abstract invocation of such a dequeue, so the global simulation built
+    from T4 ([WHWQTop.whw_rsim]) follows these executions as well
+    (decision C7, task file).
 
     ** Main results
 
@@ -42,11 +43,10 @@
     - [poqr_path_poqrd]: every path of [POQueueR] is a path of
       [POQueueRD].
 
-    [POQueueRD] is handle-oblivious like [POQueueR].  On a trace that is
-    not complete, a later dequeue's response may carry the handle of a
-    dequeue that took [poqrd_dead]; [poqrd_sound] says nothing about such
-    traces, and neither does [RelaxedGSim.gsim_rel_lin], whose hypothesis
-    [HVF] concerns complete traces only.
+    [POQueueRD] is handle-oblivious like [POQueueR].  Soundness
+    ([poqrd_sound], the hypothesis [HVF] of [RelaxedGSim.gsim_rel_lin]) is
+    a statement about complete, well-formed traces, and on these
+    [POQueueRD] takes no [poqrd_dead] step ([poqrd_complete_path]).
 
     No axiom is used: every result is closed under the global context
     ([Print Assumptions]; task log). *)

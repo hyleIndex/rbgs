@@ -9,12 +9,12 @@
     lifting kit), [RelaxedHoareSLLRAInv] ([Isl]/[Rsl]/[Gsl]/[Osl]/[Qsl],
     [Qrd]/[Qop], the Part 6-7 kits) and [RelaxedHoareSLLRAProg] (program,
     [M2w], [slx]).  No definition of those files is changed; this file
-    only adds.  It proves no method derivation of the read or of the
-    write by [tw i] (only the [div] case,
-    [sllra_write_other_provable_v]); it states the premises (a), (b) of
-    the assembly and the targets.  The derivations are planned for
-    [RelaxedHoareSLLRAWrite] (premise (b)) and [RelaxedHoareSLLRARead]
-    (premise (a), the main theorem).
+    only adds.  It states the premises (a), (b) of the assembly and the
+    targets, proves the assembly, and discharges the [div] case of a
+    write ([sllra_write_other_provable_v]).  [RelaxedHoareSLLRAWrite]
+    discharges premise (b) ([write_provable]), and
+    [RelaxedHoareSLLRARead] premise (a) ([read_provable_v]) and the main
+    theorem [sllra_main].
 
     ** Part 1: the definitions over [EIhlv]
     Proof state [((((m, U), used), log), PossOk (A, Pf) P, γ)].
@@ -94,9 +94,9 @@
       [rd_X_update], [rd_Y_update] ([EdgeD]);
     - [rd_rdsq_update] (generic [rd Sq_i], guarantee [GslV k]): the LP by
       [isl_read_lp] if [k] owns no [rd Sq_i] afterwards, else no abstract
-      step and [k] still owns an [rd Sq_i];
+      step and [k] owns an [rd Sq_i] afterwards;
     - [rd_G_update] (its instance at the iteration's first [rd Sq_i]:
-      [EdgeG], and a record or "still owns an [rd Sq_i]"),
+      [EdgeG], and a record or "owns an [rd Sq_i]"),
       [rd_G_update_weak] (the same without the disjunction);
     - [rd_T_update] (its instance at the final [rd Sq_i]:
       [PkgT ∨ owns an rd Sq_i]);
@@ -141,11 +141,12 @@
       response at [2 c + 1].  Iteration [m] is calls [4 m .. 4 m + 3]
       (G, X, Y, T: [rd Sq_i], [rd Sx_i], [rd Sy_i], the final
       [rd Sq_i]), at positions [8 m .. 8 m + 7] (SL2: [12 m .. 12 m + 11]).
-    - The own dag (expected; not proved in this file).  Two reads of one
+    - The own dag (proved in [RelaxedHoareSLLRARead], Part 2: [dp_inv],
+      [bef_inv], [bef_pos], [res_no_out], [res_bef]).  Two reads of one
       instance never cross under [sindep]
       ([RelaxedHoareSLLRAProg.rd_rd_blocking]), so every invocation
-      should precede every later invocation; each response follows only
-      its own invocation, and responses precede nothing (no tag), as in
+      precedes every later invocation; each response follows only its
+      own invocation, and responses precede nothing (no tag), as in
       SL2Read.  So, unlike SL2, [rd Sx_i] precedes the [rd Sy_i] of its
       iteration.
     - Guarantees: [GslV k] at G and T (each may be the LP);
@@ -153,21 +154,22 @@
     - Edges that carry facts: [T_{m-1} → G_m]: [KHas]; [G → X],
       [G → Y]: [EdgeG ∧ KHas]; [X → T], [Y → T]: [EdgeD ∧ KHas]; [T →]
       its response: [PkgT ∨ KOwns k (isRdSq i)], only when the response
-      value validates (gap G3 of SL2InvLog).  [KHas] is stable under
-      [GslFix] and [GslRes] only, and none of these edges spans a G or a T
-      (gap G4); [PkgT ∨ KOwns] is stable under [GslRes] and [RslV k]
-      (gap G2).  Responses log their value ([rd_res_logged_update]).
+      value validates (G3 of the SL2InvLog header).  [KHas] is stable
+      under [GslFix] and [GslRes] only, and none of these edges spans a G
+      or a T (G4); [PkgT ∨ KOwns] is stable under [GslRes] and [RslV k]
+      (G2).  Responses log their value ([rd_res_logged_update]).
     - Updates: G [rd_G_update] (or [rd_G_update_weak]); X [rd_X_update];
       Y [rd_Y_update]; T [rd_T_update]; T's validating response
       [rd_resT_update]; other read responses [rd_res_logged_update].
-      [Close]: [sl_read_close_rd] (gaps G1, G6; the validating iteration
+      [Close]: [sl_read_close_rd] (G1, G6; the validating iteration
       occupies positions [2 |cs| - 8 .. 2 |cs| - 1]).
     - Interface differences from SL2's kit: [rd_G_update], [rd_T_update]
       take [Hsi] and have guarantee [GslV k]; [rd_T_update] takes the
       handles [hG], [hT] and the keys [κx], [κy] (as SL2's
       [rd_rmbB_update]); [rd_resT_update] and [sl_read_close_rd] are as
-      in SL2, with [KOwns k (isRdSq i)] for [KOwns k isRmb].  Gap G5
-      ([RecNB]) does not arise.
+      in SL2, with [KOwns k (isRdSq i)] for [KOwns k isRmb].  G5
+      ([RecNB]) does not arise: the program has no recorded readiness
+      case.
 
     ** K / S / P / R
     - K (Print Assumptions, Rocq 9.2.0, 2026-11-10): 104 of the 108
@@ -187,25 +189,27 @@
       for every [si ⊇ slx].  The assembly theorems have the method
       derivations as hypotheses: (a) the read over [EIhlv] and (b) the
       write by [tw i]; writes by other threads and every side field are
-      discharged here.  So nothing in this file is an unconditional
-      correctness result for the SeqLock: [sllra_complin_of_methods] and
-      [sllra_relin_of_methods] are conditional on (a) and (b), which are
-      not discharged here.  The conclusions are over the plain [EI δS]
-      (traces over [EI δS], [EIhl δS], [EIhlv δS] coincide,
-      [RelaxedHoareLog.loglift_ei]).
-    - P: no paper statement.  The design is the proposal
-      [Claude outputs/lra-seqlock-proposal-2026-11-10.md] of the paper
-      repository.  The history presentation restores the underlay
-      projection of the paper's proof state (as in SL2InvLog); the
-      overlay invocations of the proof state and the reachability clause
-      of rule EStep are not represented.
+      discharged here.  [RelaxedHoareSLLRARead.read_provable_v]
+      discharges (a) and [RelaxedHoareSLLRAWrite.write_provable] (b),
+      which gives the unconditional [RelaxedHoareSLLRARead.sllra_main],
+      [sllra_complin] and [sllra_rel_lin] for every [si ⊇ slx].  The
+      conclusions are over the plain [EI δS] (traces over [EI δS],
+      [EIhl δS], [EIhlv δS] coincide, [RelaxedHoareLog.loglift_ei]).
+    - P: the derivations over the logged form [EIhlv] of the technical
+      report, App. app:rlhl-lra-proof (Appendix/rlhl-lra-seqlock.tex;
+      the logged form is App. app:rlhl-execution-records).  The design is
+      the proposal [Claude outputs/lra-seqlock-proposal-2026-11-10.md] of
+      the paper repository.  The history presentation restores the
+      underlay projection of the paper's proof state (as in SL2InvLog).
     - R: groundwork for reviewer W1 (the abstract claim that the RLHL
-      SeqLock admits LB); answers nothing by itself.
+      SeqLock admits LB); the RLHL-verified form of that claim,
+      [RelaxedHoareSLLRARead.sllra_lb_trace_rel_lin] and
+      [RelaxedHoareSLLRARead.sllra_slx_vs_slRA], is built on this file.
 
-    ** Limitations
-    - The value kit and the Part 6 updates are checked lemma by lemma
-      here.  Their composition into a [MethodProvable] derivation of the
-      read is not in this file.
+    ** Scope
+    - The value kit and the Part 6 updates are proved lemma by lemma
+      here; [RelaxedHoareSLLRARead] composes them into the
+      [MethodProvable] derivation of the read ([read_provable_v]).
     - The underlay is the sequential register file of
       [RelaxedHoareSLLRAProg] with [sindep] (scope as stated there); the
       overlay specification is effect-at-invocation [EI δF]. *)
@@ -691,7 +695,7 @@ Module RelaxedHoareSLLRAInvLog.
     (** The package made at the read's linearization point: the logged
         values [r0], [ax], [cy] of [κG], [κx], [κy]; the overlay record of
         [k] with value [(vx, vy)] (the [A i] of the LP); the [Sq_i] value
-        [q] seen at the LP, still [≤ Sq_i]; and the [KRdVal] facts
+        [q] seen at the LP, with [q ≤ Sq_i]; and the [KRdVal] facts
         evaluated at the LP. *)
     Definition PkgAt (k : CallKey FS) (i : nat) (κG κx κy : CallKey ES) (r0 ax cy q vx vy : nat) : Assn V VF := fun s =>
       KRd κG (Sq i) r0 s /\ KRd κx (Sx i) ax s /\ KRd κy (Sy i) cy s /\
@@ -858,7 +862,7 @@ Module RelaxedHoareSLLRAInvLog.
     Lemma pkgT_stable_res k' k i κG κx κy κT : Stable IV (liftGL (GslRes k')) (PkgT k i κG κx κy κT).
     Proof. apply stable_res_of_fix. apply pkgT_stable_fix. Qed.
 
-    (** The B-6 escape on the final edge: [k] still owns an entry. *)
+    (** The B-6 escape on the final edge: [k] owns an entry. *)
     Lemma notnoownV_stable_r k : Stable IV (RslV si k) (fun s => ~ NoOwn k (ps_ghost s)).
     Proof. exact (stable_liftL (LogOK (E := ES) δS) IB (Rsl si k) _ (notnoown_stable_r k)). Qed.
 
@@ -1051,7 +1055,7 @@ Module RelaxedHoareSLLRAInvLog.
 
     (** With the B-6 escape: on a path that validates before the ghost's
         last iteration (no LP on this path), the [fin] of [κT]'s response
-        carries "[k] still owns an entry" instead of [PkgT]; either way
+        carries "[k] owns an entry" instead of [PkgT]; either way
         the read postcondition [Qrd] holds. *)
     Theorem sl_read_close_rd k i κG κx κy κT (s : PState V VF) (sv a c sv' : nat) :
       IV s -> (PkgT k i κG κx κy κT s \/ ~ NoOwn k (ps_ghost s)) ->
@@ -1093,8 +1097,8 @@ Module RelaxedHoareSLLRAInvLog.
 
     (** The coupling of a read of [i] whose emitted invocation is not an
         [rd Sq_i] is unchanged by the emission: if it owned an [rd Sq_i]
-        (it is at [ls_inv]), it still owns one (the final [rd Sq_i] is
-        still pending).  The counterpart of SL2InvLog's
+        (it is at [ls_inv]), it owns one afterwards (the final [rd Sq_i]
+        stays pending).  The counterpart of SL2InvLog's
         [coup_emit_nonrmb]. *)
     Lemma coup_emit_nonrdsq k i t hu o (σ : State VB) A Pf P (γ γ' : Ghost ES FS) :
       IB (σ, POk (A, Pf) P, γ) -> ghost_emit k (IE t hu o) γ γ' -> ~ isRdSq i o -> HasOp si k (fR i) P ->
@@ -1164,8 +1168,8 @@ Module RelaxedHoareSLLRAInvLog.
         iteration): the linearization point when the read owns no
         [rd Sq_i] afterwards ([isl_read_lp]; [Qlp] is what the derivation
         concludes from the LP transition, e.g. [PkgT] by [pkgT_lp_ex]),
-        otherwise no abstract step and the read still owns an [rd Sq_i]
-        (the B-6 escape).  [k] is at [ls_inv] here because it owns the
+        otherwise no abstract step and the read owns an [rd Sq_i]
+        afterwards (the B-6 escape).  [k] is at [ls_inv] here because it owns the
         emitted [rd Sq_i] ([Coup]).  [Pc]/[Qc] is a part of the
         assertion that does not depend on the abstract state (e.g.
         [EdgeG], established by the emission itself).  The counterpart of
@@ -1273,7 +1277,7 @@ Module RelaxedHoareSLLRAInvLog.
 
     (** The final [rd Sq_i] [κT = (t, hT)]: the linearization point when
         the read owns no [rd Sq_i] afterwards ([PkgT], by [pkgT_lp_ex]),
-        else the read still owns one (gap G1 of SL2InvLog). *)
+        else the read owns one afterwards (G1 of the SL2InvLog header). *)
     Corollary rd_T_update (Hsi : forall o o', slx o o' -> si o o') t (h : handle FS) i (hG hT : nat) κx κy :
       EvUpdate IV (GslV si (t, h)) (t, h) (IE t hT (sRd (Sq i)))
         (fun s => (EdgeD i (t, hG) κx (Sx i) fst s /\ EdgeD i (t, hG) κy (Sy i) snd s) /\ True /\ KHas (t, h) (fR i) s)

@@ -28,21 +28,20 @@
         and a dequeue's invocation and response are adjacent.  The only
         same-thread overlap a trace can have is an older pending enqueue
         and a younger dequeue, which [FQ] declares semi-independent.
-      - The per-thread condition is needed for soundness:
-        [POQueueRExample.Tk_not_rel_lin] is a complete, well-formed trace
-        with two overlapping enqueues of one thread that is not
+      - The per-thread condition excludes the traces in which one thread
+        overlaps two of its enqueues, among them non-relaxed-linearizable
+        ones: [POQueueRExample.Tk_not_rel_lin] is a complete, well-formed
+        trace with two overlapping enqueues of one thread that is not
         relaxed-linearizable under [I(enq, deq)], and
-        [POQueueRExample.Tk_no_path] shows that [POQueueR] rejects it.  A
-        call-keyed variant without the condition would accept it; that
-        variant is not defined in Rocq (the claim is by inspection, and
-        agrees with the bounded check of the background note).
-      - The condition also makes [POQueueR] incomplete: it rejects some
-        relaxed-linearizable traces, e.g. (1,0) inv enq a; (1,1) inv
-        enq b; (1,0) res; (1,1) res
-        ([POQueueRExample.POQueueR_incomplete]).  [POQueueR] is used only as a sound
-        presentation (the hypothesis HVF of [RelaxedGSim.gsim_rel_lin]),
-        so a statement over it cannot serve as the interface of a layer
-        above the queue (review WHWQ-m-1).
+        [POQueueRExample.Tk_no_path] shows that [POQueueR] rejects it.
+        It excludes relaxed-linearizable ones as well, e.g. (1,0) inv
+        enq a; (1,1) inv enq b; (1,0) res; (1,1) res
+        ([POQueueRExample.POQueueR_incomplete]).
+      - [POQueueR] serves as a sound presentation (the hypothesis HVF of
+        [RelaxedGSim.gsim_rel_lin]), so the theorems built on it conclude
+        relaxed linearizability to the FIFO queue itself, with no
+        presentation in their statement ([WHWQTop.whw_rel_lin]; review
+        WHWQ-m-1).
       - [POQueueR] is handle-oblivious ([poqr_step_inv_handle],
         [poqr_step_res_handle]): renaming the handle of an event does not
         change the step.  On a well-formed trace (keys invoked once,
@@ -55,8 +54,8 @@
       dequeue is atomic).
 
     The theorem that [POQueueR] is a sound presentation of the FIFO queue
-    under [I(enq, deq)] is [POQueueRSound.poqr_sound].  It fails under the
-    empty relation: [POQueueRExample.T0_needs_qsi] is a complete path of
+    under [I(enq, deq)] is [POQueueRSound.poqr_sound].  The relation is
+    sharp: [POQueueRExample.T0_needs_qsi] is a complete path of
     [POQueueR] (a thread dequeues while its own enqueue is pending) that
     is not relaxed-linearizable under the empty relation. *)
 

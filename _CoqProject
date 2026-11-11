@@ -212,6 +212,16 @@ examples/Relaxed/RelaxedHoareWSLRAInv.v
 examples/Relaxed/RelaxedHoareWSLRAProof.v
 examples/Relaxed/RelaxedHoareWSLRAComp.v
 examples/Relaxed/RelaxedHoareSLLRAOOTA.v
+# RLHL SeqLock of Fig. 4 over per-instance LRA memory with fetch-and-add, ticket lock inlined (task RLHL-seqlock-ticket-lra, .rocq-review/tasks/RLHL-seqlock-ticket-lra.md)
+examples/Relaxed/RelaxedHoareSLTKProg.v
+examples/Relaxed/RelaxedHoareSLTKExec.v
+examples/Relaxed/RelaxedHoareSLTKInv.v
+examples/Relaxed/RelaxedHoareSLTKWriteKit.v
+examples/Relaxed/RelaxedHoareSLTKWrite.v
+examples/Relaxed/RelaxedHoareSLTKInvLog.v
+examples/Relaxed/RelaxedHoareSLTKRead.v
+examples/Relaxed/RelaxedHoareSLTKMP.v
+examples/Relaxed/RelaxedHoareSLTKOOTA.v
 # Weak Herlihy-Wing queue over RCMem (task WHWQ, .rocq-review/tasks/WHWQ.md)
 examples/Relaxed/WHWQ/WHWQSpec.v
 examples/Relaxed/WHWQ/POQueueR.v
@@ -274,3 +284,6 @@ memory/ARM.v
 memory/TSO.v
 memory/ARMDecl.v
 memory/Litmus.v
+
+# Artifact checks: Print Assumptions for every mechanized result of the paper, in paper order (ARTIFACT.md)
+examples/ArtifactChecks.v

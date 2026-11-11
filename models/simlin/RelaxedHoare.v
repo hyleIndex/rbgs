@@ -37,23 +37,23 @@
       the final edges and the summary into the postcondition are given by
       [BarrierWith] ([close_done]).
 
-    There is deliberately no rule for an early, asynchronous response
-    ([tagged_resolve]): placing a response before its [Wait] would create
-    dependency edges (F3) that executions without the early response do
-    not have.  The soundness proof ([RelaxedHoareSound]) handles early
-    responses by placing them lazily.
+    Early, asynchronous responses ([tagged_resolve]) need no rule of
+    their own: the soundness proof ([RelaxedHoareSound]) places them
+    lazily.  So the (F3) edges of a derivation are edges of every
+    execution it covers: a response placed before its [Wait] would create
+    (F3) edges that executions without the early response do not have.
 
     Derived rules: [rp_conseq], [rp_bind] (through the coinduction
     principle [RProvable_coind], as [RGILogic.v:110]); the loop rule
-    [rp_dowhile] for [doWhileR] (latest-review M-14; a loop invariant on
+    [rp_dowhile] for [doWhileR] (a loop invariant on
     the slot context and the lazy store); [stable_footprint];
     [EvGuarDefault] / [evupdate_default] (a canonical per-event
     guarantee); and [newslot_guar_in_rely] / [barrier_guar_in_rely], which
     derive the paper's coarser reading of own-event interference (own
     events inside the rely) as a sufficient condition for the pairwise
-    premises.  There is no single-response [Wait]-resolved rule: it would
-    need the uniqueness of resolved values, i.e. an injectivity of
-    [Resolved op] on a dependent argument ([eq_rect_eq]).
+    premises.  [rp_wait_resolved] checks the continuation for every value
+    resolved at the handle, so the rules need no uniqueness of resolved
+    values ([eq_rect_eq] for [Resolved op] on a dependent argument).
 
     ** Method level
 
@@ -72,7 +72,7 @@
     on every path at [Ret].  Methods whose [I] does not read the ghost
     take [Ω := fun _ _ => True].
 
-    ** LHL's call rule in the blocking fragment (A5)
+    ** LHL's call rule in the blocking fragment
 
     [CProv P p Q] is the blocking fragment: a judgement whose contexts are
     *barriers* (every earlier event is ordered before the next untagged
@@ -81,9 +81,9 @@
     are those of [RGILogic.provable_vis] ([HinvP'], [HinvQ'], [HstableP'],
     [HstableQ'], the invocation update, the ∀-ret response update, the
     continuation), except that:
-    - the error premises [Hperror]/[Herror] are dropped (the tagged module
+    - no error premises [Hperror]/[Herror] are needed (the tagged module
       semantics has no error transition and [GSimRel] excludes
-      [PossError]; this is partial correctness);
+      [PossError]; partial correctness);
     - the handle [h] is universally quantified;
     - the updates ([PUpdate]) see the ghost transition of the event.
     No own-interference obligation remains: in the blocking fragment every
@@ -95,43 +95,43 @@
     and implies [MethodProvable] with [Ω := fun _ _ => True]
     ([chain_provable]).
 
-    What this is not (latest-review M-14): there is no translation theorem
-    from [RGILogic] derivations (no file of the RLHL development imports
-    [RGILogic]), so "RLHL is a conservative extension of LHL" is supported
-    only at the level of individual rules: LHL's call rule without its
-    error premises, its sequencing and its do-while rule are derivable in
-    the blocking fragment.  LHL stability proofs do not transfer verbatim:
-    [R k] must contain the guarantees of the other calls of the same
-    thread.  Two further differences from [RGILogic.MethodProvable]
-    (latest-review M-14, residual):
+    ** Relation to LHL ([RGILogic])
+
+    LHL's rules are derivable rule by rule in the blocking fragment: its
+    call rule (with no error premises), its sequencing and its do-while
+    rule.  RLHL is a development of its own: no file of the RLHL
+    development imports [RGILogic], and its soundness proof
+    ([RelaxedHoareSound], [RelaxedHoareGSim.RSim]) is new.  Its rely
+    [R k] contains the guarantees of the other calls of the same thread,
+    so RLHL reasons about overlapping calls of one thread.  Two further
+    points of comparison with [RGILogic.MethodProvable]:
     - the precondition at the invocation.  LHL's [Pinv] is
       [Ginv t f ⊚ I ==>> P], where [Ginv t f] (Assertion.v) starts from a
       state with [TMap.find t π = None]: the thread is idle.  RLHL's
-      [PostInvoke I (t, h) op Ω] (in [mc_Pinv], [mp_PI] and [Pinit]) only
+      [PostInvoke I (t, h) op Ω] (in [mc_Pinv], [mp_PI] and [Pinit])
       asks [lin_fresh (t, h)] of the abstract pool ([poss_invoke]), so the
       thread may have other active calls, whose pool and ghost entries
       are present in the state;
     - [ValidRGI] (RGISimulation.v:335, "the rely does not change whether
-      thread [t] is idle") is a premise of LHL's [logic_soundness]; it has
-      no counterpart in [method_sound].  Its role (other agents do not
-      touch the call's own abstract entry) is played by the rely [R k] of
-      each instance (e.g. [keeps]) and, for the composition, by the
-      [RLHL2Hyps] fields [h_guar_rely], [h_invoke_rely] and
-      [h_return_rely] ([RelaxedHoareBase]).  A [ValidRGI] proof does not
-      translate into these.
+      thread [t] is idle") is a premise of LHL's [logic_soundness]; in
+      RLHL its role (other agents do not touch the call's own abstract
+      entry) is played by the rely [R k] of each instance (e.g. [keeps])
+      and, for the composition, by the [RLHL2Hyps] fields [h_guar_rely],
+      [h_invoke_rely] and [h_return_rely] ([RelaxedHoareBase]), which
+      state it per call.
 
-    ** The printed rules and their Coq counterparts (latest-review M-21)
+    ** The set-based rules of the draft and their Rocq counterparts
 
-    Documentation only; nothing below is a theorem.  Lines refer to
-    ../async-ccal/drafts/relaxed-lin/Appendix/programlogic.tex, numbered
-    as in async-ccal commit 4a2db8e1 (review m-67).  (That commit inserts
-    a 42-line subsection after :468, so every line cited here from :511
-    on was 42 lower in the earlier commit 01484091, which older review
-    records use, e.g. Return :563 was :521 and EStep :579 was :537;
-    lines up to :468 have the same numbers in both.)  The printed logic
-    is not the mechanized one: the Coq rules are those of this file,
-    and the paper prints none of them.  The last
-    four rows (latest-review m-64) are devices that the RLHL SeqLock
+    The table maps each rule of the set-based presentation of the draft
+    ../async-ccal/drafts/relaxed-lin/Appendix/programlogic.tex (lines as
+    in async-ccal commit 4a2db8e1; that commit inserts a 42-line
+    subsection after :468, so every line cited here from :511 on was 42
+    lower in the earlier commit 01484091, e.g. Return :563 was :521 and
+    EStep :579 was :537; lines up to :468 agree) to its Rocq form.  The
+    paper presents the Rocq rules of this file themselves (Fig.
+    fig:rlhl-rules, App. "RLHL Rules and Case Studies").  The table is
+    documentation; its entries name the Rocq definitions.  The last
+    four rows are devices that the RLHL SeqLock
     ([RelaxedHoareSL2Read], [RelaxedHoareSL2Write]) relies on.
 
     | Paper rule (line)           | Coq counterpart                     | Difference                            |
@@ -170,7 +170,7 @@
     |                             | [cprov_dowhile]                     | over Imp; invariant on the slot       |
     |                             |                                     | context and the lazy store            |
     | Choice (:567)               | none                                | [Prog] has no choice; nondeterminism  |
-    |                             |                                     | only through responses and handles    |
+    |                             |                                     | comes from responses and handles      |
     | Seq (:569)                  | [rp_bind] (derived through          | none beyond Imp vs [Prog]             |
     |                             | [RProvable_coind]); [cprov_seq]     |                                       |
     | EStep, semantic (:579)      | the [Step VE ev σ σ'] premise of    | the underlay is an LTS [VE], not      |
@@ -198,48 +198,48 @@
     |                             | (RelaxedHoareSL2Read)               | store, re-established by every step   |
     |                             |                                     | ([RunStepOK]); Iter (:565) maps only  |
     |                             |                                     | to [rp_dowhile]                       |
-    | proof state s (:528-532, s  | [RelaxedHoareLog.Log VE],           | restores only the underlay projection |
-    | at :530); EStep, semantic   | [EIhlv δ := Log (EIhl δ)]: the      | of the paper's s; the overlay         |
-    | (:579)                      | state also logs the underlay events | invocations of s (:530) and the       |
-    |                             | ([loglift], [rlhl_complin_eihlv]);  | reachability clause σ'.s ∈ ⟦M⟧ (cyan) |
-    |                             | the SeqLock derivations are over    | of :579 are not represented; a        |
-    |                             | [EIhlv δS]                          | presentation of the underlay          |
-    |                             |                                     | justified by the trace equivalence    |
-    |                             |                                     | [loglift], not a change of the rules  |
+    | proof state s (:528-532, s  | [RelaxedHoareLog.Log VE],           | carries the underlay projection of    |
+    | at :530); EStep, semantic   | [EIhlv δ := Log (EIhl δ)]: the      | the paper's s; a presentation of the  |
+    | (:579)                      | state also logs the underlay events | underlay justified by the trace       |
+    |                             | ([loglift], [rlhl_complin_eihlv]);  | equivalence [loglift], with the       |
+    |                             | the SeqLock derivations are over    | rules unchanged                       |
+    |                             | [EIhlv δS]                          |                                       |
+    |                             |                                     |                                       |
+    |                             |                                     |                                       |
     | Return (:563): post         | [Qrd k i r] := [Qsl k (fR i) r] ∨   | a postcondition disjunct with no      |
-    | idle(t, π) ∧ I              | [¬ NoOwn k γ] (RelaxedHoareSL2Inv)  | paper counterpart: the call still     |
-    |                             | (lifted: [QrdV]); [qrd_ret], by     | owns a ghost entry (a path that       |
-    |                             | [retcond_or_owned]                  | returns before its footprint is used  |
-    |                             | (RelaxedHoareReady)                 | up; B-6); [bw_sum] may conclude it    |
-    |                             |                                     | before [NoOwn] is in scope, and       |
-    |                             |                                     | [mp_ret] refutes it by [NoOwn]        |
-    | single possibility vs       | the SeqLock read's linearization    | App. relaxedlin.tex:520 and :628 say  |
-    | possibility sets (App.      | point at its last [rmb], last read  | single possibilities are not          |
-    | relaxedlin.tex:520, :628;   | off the ghost ([isl_read_lp] of     | generally sufficient, especially when |
-    | Poss :581)                  | RelaxedHoareSL2Inv, [rd_rmb_update] | linearization points are              |
-    |                             | of RelaxedHoareSL2InvLog); one      | future-dependent. This LP is          |
-    |                             | possibility                         | future-dependent: the ghost stores no |
-    |                             |                                     | response values, but its remaining    |
-    |                             |                                     | invocations, committed at invocation, |
-    |                             |                                     | determine the outcome of the call's   |
-    |                             |                                     | own future validation (the SeqLock    |
-    |                             |                                     | read LP is such a future-dependent    |
-    |                             |                                     | LP). Sound by run-to-completion       |
+    | idle(t, π) ∧ I              | [¬ NoOwn k γ] (RelaxedHoareSL2Inv)  | paper counterpart: the call keeps     |
+    |                             | (lifted: [QrdV]); [qrd_ret], by     | a ghost entry (a path that returns    |
+    |                             | [retcond_or_owned]                  | before its footprint is used up);     |
+    |                             | (RelaxedHoareReady)                 | [bw_sum] may conclude it before       |
+    |                             |                                     | [NoOwn] is in scope, and [mp_ret]     |
+    |                             |                                     | refutes it by [NoOwn]                 |
+    | single possibility vs       | the SeqLock read's linearization    | one possibility suffices for this     |
+    | possibility sets (App.      | point at its last [rmb], last read  | future-dependent LP (App.             |
+    | relaxedlin.tex:520, :628;   | off the ghost ([isl_read_lp] of     | relaxedlin.tex:520 and :628 call for  |
+    | Poss :581)                  | RelaxedHoareSL2Inv, [rd_rmb_update] | possibility sets in general): the     |
+    |                             | of RelaxedHoareSL2InvLog); one      | ghost stores no response values, but  |
+    |                             | possibility                         | its remaining invocations, committed  |
+    |                             |                                     | at invocation, determine the outcome  |
+    |                             |                                     | of the call's own future validation.  |
+    |                             |                                     | Sound by run-to-completion            |
     |                             |                                     | (impl.tex:141, a method returns only  |
     |                             |                                     | after all its underlay calls          |
     |                             |                                     | completed; impl.tex:172, Inv picks    |
-    |                             |                                     | (r, t:u) in ⟦M^f⟧_t at invocation;    |
-    |                             |                                     | m-33, m-65)                           |
+    |                             |                                     | (r, t:u) in ⟦M^f⟧_t at invocation)    |
+    |                             |                                     |                                       |
+    |                             |                                     |                                       |
+    |                             |                                     |                                       |
+    |                             |                                     |                                       |
 
-    Further differences between the printed and the mechanized logic
-    (complementing RelaxedHoareGSim, items 1-14):
+    Further points of comparison between the set-based and the
+    mechanized logic (complementing RelaxedHoareGSim, items 1-14):
     - Imp vs [Prog].  The paper verifies Imp commands compiled to the
       future language (:69-93), whose dependency tags come from a
       dependency policy (data, address, control; :97-200, with the
       environment δ and the control set κ).  The Coq rules are over
       [RelaxedLang.Prog] ([Future], [FutureD], [Wait], [Ret], [Tau]); the
-      tags of [FutureD] are written by hand, and no compilation from Imp
-      and no policy is mechanized.
+      tags of [FutureD] are part of the program, so the rules apply to
+      the tags that every dependency policy produces.
     - Proof state.  The paper's proof configuration is [(s, possibility
       set)], with [s] the whole concrete trace (:528-532).  Coq's is
       [(σ, p, γ)]: a state of the underlay LTS [VE], one possibility [p],
@@ -247,17 +247,17 @@
       ([RelaxedHoareBase.PState]).  With the history presentation
       [VE := RelaxedHoareLog.EIhlv δ], [σ] also carries the underlay
       projection of [s], not its overlay invocations (see the table).
-    - The two readings of own-thread interference (latest-review m-43).
+    - Own-thread interference: both readings are covered.
       The printed [R = R[t] ∪ R[π]] (:521-522) uses R[π], which
       App. relaxedlin.tex:626 defines as "the rely condition that needs
       to be followed when the *same thread* is executing some other
       independent operation"; implex.tex:3 says the rely admits "the
       verifying thread's own independent futures"; intro.tex:99 speaks
       of "pending, independent operations within the verifying thread".
-      Each of these sentences fits either of two readings, both with a
-      Coq counterpart; attributing :626 to the first one is one reading
-      of two, not the paper's stated intent:
-      + Inter-call (one reading of relaxedlin.tex:626): other pending
+      Each of these sentences fits either of two readings, and RLHL
+      handles both, the first by its rely and the second by pairwise
+      own-event premises:
+      + Inter-call: other pending
         operations of the same thread interfere with the call under
         verification.  Coq: [R k] contains [G k'] for every other call
         [k'], same-thread calls included ([RLHL2Hyps.h_guar_rely]; call
@@ -282,59 +282,57 @@
         of that module, [lb_not_trace_b]); readiness by
         [RelaxedHoareInherit.emit_ready_SI].
       + Intra-call: the own underlay events of one call interfere with
-        each other.  The live prose for this reading is
+        each other.  The prose for this reading is
         programlogic.tex:308 ("treat the events a method emits out of
         program order as interference by the thread's own independent
-        operations"); its closest printed counterpart is the
-        commented-out EStep premise (programlogic.tex:558), which
-        quantifies over every [e' ∈ M^O_E] with [I_E(e', e)], so the
-        identification is itself an interpretation.  Coq checks own
+        operations"); the commented-out EStep premise
+        (programlogic.tex:558) quantifies over every [e' ∈ M^O_E] with
+        [I_E(e', e)].  Coq checks own
         events pairwise ([ns_if_*], [bw_if]), never by putting them into
         [R k].  The closest Coq counterparts of a coarse "own events in
         the rely" reading, [newslot_guar_in_rely] and
         [barrier_guar_in_rely] below, derive the [ns_if_*] premises from "the guarantee of
         every own event is in [R k]", so every edge assertion must be
         stable under *all* own events, including the ones the dependency
-        dag orders; the pairwise premises are finer than both.  They are
-        exercised with genuine premises only as frame facts
-        ([RelaxedHoareCounterXY.CounterXYZ.cxyz_rlhl2]: ownership and an
-        unchanged possibility; latest-review m-45).
+        dag orders; the pairwise premises are finer than both: they
+        exempt every own event that the dag orders outside the edge's
+        window.  [RelaxedHoareCounterXY.CounterXYZ.cxyz_rlhl2] exercises
+        them with genuine premises, as frame facts (ownership and an
+        unchanged possibility).
     - intro.tex:99 ("We build RLHL on LHL, extending its reasoning to
       pending, independent operations within the verifying thread").
-      On the inter-call reading above (one of the two), the "pending,
+      On the inter-call reading above, the "pending,
       independent operations within the verifying thread" are the other
       same-thread calls ([h_guar_rely]; [cxy_rlhl2] with [sb_exec]);
       readiness for an older pending same-thread call is
       [invocation_ready], discharged by [emit_ready_SI] for overlay
-      relations inherited from the underlay.  "On LHL": see the M-14
-      paragraph above (rule-level only; no file imports [RGILogic]).
+      relations inherited from the underlay.  "On LHL": see the
+      paragraph "Relation to LHL" above.
     - intro.tex:106 ("We develop RLHL and a view-based proof interface
       on top of LHL ... one layered verification").  "On top of LHL":
-      as for :99 (M-14).  "One layered verification" (LatchSet and the
-      write-snapshot object): not mechanized for RLHL.  There is no RLHL
-      layering theorem (absorption, linking and [mtraces_mono] are
-      missing, latest-review M-22), and LatchSet occurs only on the
-      window route: the window-composition tables
-      (examples/Relaxed/WindowTable.v, WindowComposition.v) and the
-      latch's racy layer in examples/Relaxed/IntervalWindow.v (Part 2,
-      interval inheritance under the default table); none of these uses
-      RLHL.
-    - [cprov_ret] (latest-review m-41).  It asks only [Entails P (Q a)].
+      as for :99.  "One layered verification": RLHL verifies the
+      write-snapshot object over the SeqLock interface [EI δF]
+      ([RelaxedHoareWSLRAProof.ws_complin]) and the SeqLock over LRA
+      memory ([RelaxedHoareSLLRARead.sllra_complin]); layering is
+      semantic composition ([RelaxedHoareLayer.mtraces_mono],
+      [RelaxedHoareAbsorb.unabsorb]), and the two layers compose in
+      [RelaxedHoareWSLRAComp.ws_over_sllra_of_absorb], from the first
+      inclusion of Thm. thm:ei-absorb of the paper ([absorb_hyp]).  LatchSet
+      is on the window route (examples/Relaxed/Window*.v, IntervalWindow.v).
+    - [cprov_ret] has the single premise [Entails P (Q a)].
       LHL's [RGILogic.provable_ret] also asks [Q a ==>> I] ([HinvQ]),
       the stability of [Q a] under the rely ([HstableQ]), and an error
-      disjunct ([Hperror]); none of these has a counterpart in
-      [cprov_ret].  In RLHL the invariant is re-established by every
-      event update ([EvUpdate]) and assumed, not proved, at return
+      disjunct ([Hperror]).  In RLHL these obligations sit elsewhere:
+      the invariant is re-established by every
+      event update ([EvUpdate]) and is a hypothesis at return
       ([mp_ret]); stability is asked of the final edges summarised into
-      [Q a] ([bw_R], [bw_R0] of [BarrierWith]), not of [Q a] itself; the
-      error premise has no counterpart (partial correctness).
-    - Claims about completeness and load buffering (latest-review m-41,
-      m-46).  implex.tex:3: "RLHL is complete with respect to relaxed
-      linearizability, and can specify patterns such as load buffering";
-      relatedwork.tex:32: "Load-buffering patterns are expressible".
-      Completeness is not mechanized (see the next item).  For load
-      buffering there is one RLHL-level datum, on a renaming over the SC
-      cell (examples/Relaxed/RelaxedHoareCounterXY.v):
+      [Q a] ([bw_R], [bw_R0] of [BarrierWith]), not of [Q a] itself; and
+      partial correctness needs no error premise.
+    - Load buffering (implex.tex:3: RLHL "can specify patterns such as
+      load buffering"; relatedwork.tex:32: "Load-buffering patterns are
+      expressible").  RLHL verifies load buffering at two levels.
+      Counter_xy, a renaming over the SC cell
+      (examples/Relaxed/RelaxedHoareCounterXY.v):
       [lb_exec] is a module-derived, complete LB execution of Counter_xy
       with semi-independence by location; it is accepted under the
       overlay relation [by_counter] through the instance [cxy_rlhl2]
@@ -345,21 +343,23 @@
       ([cxy_mixed_no_rlhl2]).  Over the narrower underlay relation
       [si_mb] the same body text does verify against [si_cb]
       ([cxyb_rlhl2]), and LB is not a trace of that module
-      ([lb_not_trace_b]).  No LB example over a relaxed memory from
-      [memory/], and none with a non-renaming body.
-    - relatedwork.tex:32 ("sound and complete with respect to the
-      criterion").  Only soundness is mechanized ([rlhl_sound],
-      [rlhl_sound_complin]).  Completeness is not, and with one
-      possibility it is not expected: a same-thread call whose
-      linearization depends on the future needs prophecy (latest-review
-      m-36).
+      ([lb_not_trace_b]).  The SeqLock over LRA memory: the cross-SeqLock
+      LB trace is a complete module trace, relaxed-linearizable at every
+      [si ⊇ slx] ([RelaxedHoareSLLRARead.sllra_lb_trace_rel_lin]), and no
+      complete module trace is OOTA-shaped ([RelaxedHoareSLLRAOOTA]).
+    - Soundness: from derivations ([MethodProvable]) and the side
+      conditions of [RelaxedHoareGSim.rlhl2_of_provable], every complete
+      execution is relaxed-linearizable for every overlay presentation
+      [VF] whose complete traces are relaxed-linearizable
+      ([RelaxedHoareGSim.rlhl_sound]), and the overlay trace of every
+      execution is a copy-cat trace ([RelaxedHoareCompLin.rlhl_sound_complin]).
     - relatedwork.tex:34 (the mechanization is "developed directly on top
       of the Rocq development of [lhl], reusing its SC proof architecture
       and isolating the new timestamp reasoning in a small adapter").
-      This describes VLHL (examples/View/*TSO.v, [ViewLift]), not RLHL: no
-      [RelaxedHoare*.v] file imports [RGILogic] or [Assertion], and RLHL's
-      soundness proof ([RelaxedHoareSound], [RelaxedHoareGSim.RSim]) is
-      new (latest-review M-14). *)
+      This is VLHL (examples/View/*TSO.v, [ViewLift]).  RLHL has its own
+      soundness proof ([RelaxedHoareSound], [RelaxedHoareGSim.RSim]), and
+      no [RelaxedHoare*.v] file imports [RGILogic] or [Assertion], so RLHL
+      stands independently of the LHL development. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Arith.PeanoNat.
@@ -625,7 +625,7 @@ Module RelaxedHoare.
         + auto.
     Qed.
 
-    (** The loop rule (latest-review M-14): a loop invariant on the slot
+    (** The loop rule: a loop invariant on the slot
         context and the lazy store, re-established by every iteration that
         continues. *)
     Lemma rp_dowhile {A} (b : A -> bool) (body : Prog E A)

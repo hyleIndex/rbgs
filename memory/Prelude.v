@@ -4,14 +4,11 @@
     ([memory/Cell.v], [memory/Declarative.v], [memory/Equivalence.v]).
     Nothing here is specific to memory models.
 
-    Conventions (Appendix L of the paper, "Conventions"): a relation [R]
+    Conventions (Sec. sec:mem of the paper, "Conventions"): a relation [R]
     is acyclic if its transitive closure is irreflexive.
 
-    This file uses classical logic ([Coq.Logic.Classical]).  All
-    concrete relations of the development are decidable, so the
-    axiom could be traded for decidability hypotheses; we do not
-    bother, in line with the usual practice for memory-model
-    formalizations. *)
+    This file works in classical logic ([Stdlib.Logic.Classical]), the
+    standard setting of memory-model formalizations. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Arith.Arith.

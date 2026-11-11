@@ -1,7 +1,7 @@
-(** * RLHL, part 11: copy-cat absorption (RLHL-3c.3, 3c.4; [absorb] pending)
+(** * RLHL, part 11: copy-cat absorption over every underlay ([unabsorb])
 
-    Purpose.  Latest-review M-22 item (2): the E-side copy-cat
-    absorption that layering needs.  The paper's saturation proposition
+    Purpose.  The E-side copy-cat absorption that layering uses.  The
+    paper's saturation proposition
     (Appendix/relaxedlin.tex:53-56) reads ⟦M⟧_E = cc_E;⟦M⟧_E;cc_F.  Its
     E-side half, after composing with an underlay presentation [VF] of
     the layer below, is
@@ -10,14 +10,14 @@
 
     (⟦M⟧ over [VF] versus ⟦M⟧ over the copy-cat run over [VF];
     [RelaxedHoareLayer.ModLTS]).  This file proves the inclusion [⊆]
-    ([unabsorb]) for every [VF], shows that the inclusion [⊇]
-    ([absorb]) is false for some [VF] ([absorb_needs_closure]), and
-    proves the closure hypothesis proposed for [absorb] ([CCClosed]) for
-    the specification LTSs [EI] and [EIhl] ([ei_ccclosed],
-    [eihl_ccclosed]).  The theorem [absorb] itself
-    ([CCClosed VF v0 -> MTraces (ModLTS VF idF) M (...) s -> MTraces VF
-    M v0 s]) is PENDING (plan .rocq-review/tasks/RLHL-3c.md, sub-task
-    3c.5); nothing here states or uses it.
+    ([unabsorb]) for every [VF], with no hypothesis on [VF]; it proves
+    the closure hypothesis [CCClosed] for the specification LTSs [EI]
+    and [EIhl] ([ei_ccclosed], [eihl_ccclosed]); and it shows that the
+    inclusion [⊇] needs such a hypothesis ([absorb_needs_closure]: a
+    handle-sensitive [VF] for which it fails).  Over the
+    effect-at-invocation presentation [EI(ν)] the equation is Thm.
+    thm:ei-absorb of the paper (up to admissible renaming);
+    [RelaxedHoareWSLRAComp] composes layers with its first inclusion.
 
     ** Results
 
@@ -51,12 +51,12 @@
       [ccimg Rk] for every [Rk] that is functional and injective within
       a thread.
     - [ei_ccclosed]: [CCClosed (RelaxedHoareSpec.EI δ) (s0, [])], for
-      every [δ] and [s0] (only functionality of [Rk] is used).
+      every [δ] and [s0] (functionality of [Rk] suffices).
       [eihl_ccclosed]: [CCClosed (RelaxedHoareCompLinSpec.EIhl δ) ((s0,
       []), [])] (injectivity is used for the handle-linearity check).
-      The pending list must start empty: a pre-existing record could be
-      answered under its old key only.
-    - [absorb_needs_closure] (the plan's counterexample (R)): there are
+      Both start from an empty pending list: every record is then
+      created along the path, and the renaming covers its key.
+    - [absorb_needs_closure]: there are
       [VF], [M] and [s] with [s] in [MTraces (ModLTS VF idF) M ...] but
       not in [MTraces VF M ...].  [NeedsClosure.VF0] accepts invocations
       on handle [0] only; [NeedsClosure.M0] returns the raw handle of its
@@ -73,51 +73,51 @@
       [pending_entry_eq], [cell_resev], [cell_val], [res_val]), never
       by inverting a dependent [ResEv] / [ActiveCall] equality.
     - S: [unabsorb] is generic: every [VF], every module, every
-      execution (complete or not).  [ei_ccclosed] / [eihl_ccclosed] are
-      for an empty initial pending list.  [CCClosed] is a provisional
-      definition; that it is what [absorb] needs is argued in the plan
-      (Design A: the target execution's underlay trace is a [ccimg] of
-      the composite's inner path), not checked.
+      execution (complete or not).  [ei_ccclosed] / [eihl_ccclosed] hold
+      for every [δ] from an empty initial pending list.  [CCClosed VF v0]
+      closes the paths of [VF] under handle renaming along every key
+      relation that is functional and injective within a thread, and
+      under deleting responses; [absorb_needs_closure] exhibits a [VF]
+      outside it.
     - P: Appendix/relaxedlin.tex:53-56 (saturation) states the
       equation for strategies, without an underlay; here it is stated
       after composition with an underlay presentation [VF], one
       inclusion at a time.  [unabsorb] is ν;⟦M⟧ ⊆ ν;cc;⟦M⟧ for every
-      presentation ν = [VF].  The converse is false without a closure
-      hypothesis ([absorb_needs_closure]), so the proposition as printed
-      ("for any ... sequential implementation") does not hold for
-      handle-sensitive underlays in this model (D2).  The F-side
-      (⟦M⟧;cc_F ⊆ ⟦M⟧) is not addressed.  Appendix/relaxedlin.tex:58-72
-      (certified implementation, the equivalence it derives from
-      saturation) needs [absorb] and is not here.
-    - R: latest-review M-22, "Absorption, linking and mtraces_mono are
-      missing".  This file supplies one half of absorption and the
-      closure lemmas for the other; absorption ([absorb]) and linking
-      ([RelaxedHoareLink], 3c.6) remain open.
+      presentation ν = [VF].  [absorb_needs_closure] shows that the
+      converse depends on the presentation: it fails for a
+      handle-sensitive [VF].  The paper's Thm. thm:ei-absorb gives the
+      equation over [EI(ν)] for every module (up to admissible
+      renaming), and [ei_ccclosed] is the closure property of [EI].
+    - R: this file supplies the inclusion [unabsorb] for every
+      underlay, the copy-cat characterization of underlay traces
+      ([underlay_rtraces]) and the closure lemmas [ei_ccclosed],
+      [eihl_ccclosed]; [RelaxedHoareLayer] supplies the monotonicity
+      [mtraces_mono] of module traces in the underlay.
 
-    ** Provisional research-level choices (research-intent.md §7, not yet
-       decided by the author)
+    ** Design choices
 
     - D1 (semantic layering): the composite cc;⟦M⟧ is [M] run over the
       LTS [ModLTS VF idF], not a syntactic inlining.
-    - D2 (saturation only on the E-side, over specification
-      presentations): [absorb] is to be proved only under [CCClosed]
-      (instances: [EI], [EIhl] from an empty pending list), because it
-      is false in general ([absorb_needs_closure]).  [unabsorb] needs no
-      such restriction.  The F-side is not attempted (the plan expects
-      it to be false without SI inheritance, sub-task 3c.9).
-    - D3 (verimpl in copy-cat form) concerns [RelaxedHoareLink]; nothing
-      here depends on it.
+    - D2 (E-side saturation over specification presentations): the
+      converse inclusion has [CCClosed] as its hypothesis
+      ([RelaxedHoareWSLRAComp.absorb_stmt]; instances: [EI], [EIhl] from
+      an empty pending list), since it fails in general
+      ([absorb_needs_closure]); [unabsorb] holds with no hypothesis.
+    - The counterexample of [absorb_needs_closure] uses a program that
+      reads a raw handle ([RelaxedLang.future_handle]): [M0] returns the
+      handle of its one future, which is free over the copy-cat and [0]
+      directly over [VF0].
 
-    ** Known limitations
+    ** Scope
 
-    - [absorb] is pending; so are [absorb_ei], [saturate_ei],
-      [cc_idem_ei], [rcomplin_paper], [rlhl_sound_paper] (plan 3c.5).
-    - The counterexample relies on programs reading raw handles
-      ([future_handle]); a language without that would need the plan's
-      second counterexample (D), response blocking, which is not
-      mechanized.
-    - No error transitions (latest-review m-8): [ModLTS] and [EI] have
-      [Error := False]. *)
+    - Every [VF], every module [M], every execution, complete or not
+      ([unabsorb], [underlay_rtraces]); the closure lemmas for every [δ]
+      from an empty pending list ([ei_ccclosed], [eihl_ccclosed]).
+    - Partial correctness: [ModLTS] and [EI] have [Error := False]; the
+      error-aware copy-cat criterion is [RelaxedHoareErrSpec.RCompLinErr].
+    - Underlay traces are compared as lists of [ThreadEvent]s; the
+      copy-cat commits the result of a pending call from [M]'s own method
+      trace ([produced_inv_answered]), so no inhabited-arity hypothesis. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Arith.PeanoNat.
@@ -949,13 +949,13 @@ Module RelaxedHoareAbsorb.
     RCompLin M (ModLTS VE idF) (initial_tagged_module VE σ0) VF v0 -> RCompLin M VE σ0 VF v0.
   Proof. intros HC s Hs. apply HC. exact (unabsorb VE σ0 M s Hs). Qed.
 
-  (** ** Closure of an underlay under copy-cat images (RLHL-3c.4)
+  (** ** Closure of an underlay under copy-cat images
 
-      Absorption ([MTraces (ModLTS VF idF) M ⊆ MTraces VF M], pending)
-      cannot hold for every [VF] ([absorb_needs_closure] below): the
+      The converse inclusion [MTraces (ModLTS VF idF) M ⊆ MTraces VF M]
+      depends on [VF] ([absorb_needs_closure] below): the
       inner copy-cat picks its own underlay handles and commits results
-      that a response of [VF] may later contradict.  The hypothesis the
-      plan proposes for it is [CCClosed VF v0]: the paths of [VF] from
+      that a response of [VF] may later contradict.  Its hypothesis
+      is [CCClosed VF v0]: the paths of [VF] from
       [v0] are closed under [ccimg Rk], which renames the handle of every
       event along a key relation [Rk] (functional, and injective within
       a thread) and may delete responses.  [ei_ccclosed] and
@@ -1151,7 +1151,7 @@ Module RelaxedHoareAbsorb.
     exact (eihl_cc_path δ Rk Hfun Hinj u u' Hc _ _ ((s0, []), []) Hp (sr_init Rk s0) (Forall2_nil _)).
   Qed.
 
-  (** ** Absorption needs a closure hypothesis (the plan's counterexample (R))
+  (** ** Absorption needs a closure hypothesis
 
       [VF0] accepts invocations on handle [0] only.  [M0]'s single
       method issues one future and returns its raw handle (programs may
@@ -1329,7 +1329,7 @@ Module RelaxedHoareAbsorb.
       match te_ev G0 e with ResEv _ _ x => x | InvEv _ _ => 0 end.
 
     (** An active call returns [0], or its invocation of the handle it
-        will return is still queued. *)
+        will return is queued. *)
     Definition J (c : @TaggedModuleConfig F0 G0 VF0) : Prop :=
       forall en, In en (tm_calls c) -> (exists o x, ce_cell G0 en = @ActiveCall G0 o x) ->
         cell_val en = 0 \/

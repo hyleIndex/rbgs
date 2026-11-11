@@ -10,14 +10,16 @@
     - linearization call: the acquire, so the window is a single call;
     - positional correctness: from [BracketedLink.link_hyps] and
       [BracketedComposition.bracketed_composition];
-    - mode inheritance: an acquire has an acquire-like mode, so the
-      overlay may export any mode [≤ RFence]; a release-like overlay mode
-      (LFence, Fence) would have to be carried by the acquire and is not
-      allowed ([F_modes]).
+    - mode inheritance: an acquire has an acquire-like mode, and every
+      overlay mode is at most [RFence] ([F_modes]), i.e. not
+      release-like, so the acquire window inherits every overlay mode.
 
     [lock_window_link] then concludes relaxed linearizability of the
-    overlay w.r.t. the overlay signature's own semi-independence, not only
-    the empty one as [BracketedLink.bracketed_link] does.  The hypotheses
+    overlay w.r.t. the overlay signature's own semi-independence relation
+    [semi_independent F], so lock-bracketed components are an instance of
+    the general window theorem.  ([BracketedLink.bracketed_link] states
+    the conclusion for the empty overlay relation, which yields every
+    overlay relation by [RelaxedTraceLin.rel_lin_mono].)  The hypotheses
     on the lock operations are stated as modes ([acq_mode], [rel_mode]);
     the semi-independence facts [BracketedLink] assumes follow from them
     by well-formedness. *)

@@ -4,16 +4,15 @@
 
     - [rwrite a b]: [tacq; tdw dx a; tdw dy b; trel].
     - [rread]: read the version [s1]; if it is odd, retry; read the two
-      data cells; read the version again; if it is still [s1], return the
+      data cells; read the version again; if it equals [s1], return the
       data, otherwise retry.
 
     The proof works over [VL TLCm]: the lock presented with the data
     published by its last release (the ghost [gh]).  The abstraction is
     then a plain equation between timelines, [si_rec]: at every
-    timestamp the record holds the last released data.  The ghost is
-    redundant here: by [si_rec] it equals the record's timeline, so the
-    same proof works over [VL TLC] with [vs_tl RecP r h] in place of
-    [gh v h].  It is kept to exhibit the two presentations of the lock.
+    timestamp the record holds the last released data, so the ghost
+    equals the record's timeline.  The ghost exhibits the second
+    presentation of the lock, and [M_SL_plain] removes it.
     The reader's argument is an epoch argument on the version:
 
     - [si_mono]: the version never decreases along the timeline;

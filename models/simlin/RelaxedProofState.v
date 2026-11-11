@@ -46,7 +46,7 @@ Module RelaxedProofState.
 
     (** A method proof carries its local program control and future store,
         while the joint state and obligation queue describe the shared
-        simulation state and the underlay events still owed to it. *)
+        simulation state and the outstanding underlay events owed to it. *)
     Record LocalProofState (A : Type) : Type := {
       lps_joint : @JointState E F VE VF;
       lps_program : Prog E A;

@@ -26,12 +26,14 @@
 
     SUPERSEDED (2026-10-13, task RLHL-1) by [RelaxedHoareBase],
     [RelaxedHoareDag], [RelaxedHoare] and [RelaxedHoareSound], which work
-    over the same tagged scheduler.  No other file imports this one.  It
-    inherits the limitations of [RelaxedLogic]: [THTripleProvable] is
-    existential (one certified path, one response per [Wait]);
-    [TDebtCertificate] only applies under [tqueue_invariant] (the
-    method's debts are the whole module queue); [TStable] is never used;
-    and no theorem connects it to [RelaxedGSim.GSimRel]. *)
+    over the same tagged scheduler.  No other file imports this one.  The
+    header of [RelaxedLogic] lists what the RLHL judgement adds over both
+    encodings: every execution path and every underlay response (here
+    [THTripleProvable] certifies one path, one response per [Wait]);
+    concurrent calls, each owning its sub-queue (here [TDebtCertificate]
+    applies under [tqueue_invariant], the method's debts being the whole
+    module queue); a rely ([TStable] is unused here); and the connection
+    to [RelaxedGSim.GSimRel]. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.micromega.Lia.
@@ -193,7 +195,7 @@ Module RelaxedTaggedLogic.
         toverlay_step alpha c p c' p'.
 
     (** Def. C.3 over the dependency frontier.  Only the concrete module
-        transition changes; the system rely [R_sys alpha] is still a
+        transition changes; the system rely [R_sys alpha] is a
         parameter, and its canonical instance (any handle of [alpha])
         now covers every frontier selection of [alpha]'s own events. *)
     CoInductive TRGISimulation

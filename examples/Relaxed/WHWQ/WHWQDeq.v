@@ -27,8 +27,8 @@
       one.  [k]'s pending invocations are [l] ([KG]), a suffix of a
       dequeue footprint ([DeqTail]), and [k] is in one of three phases:
       [ls_inv] with [l <> []]; dead at [ls_lini] with [l = []]; or
-      [ls_linr], a dequeue that swapped out a value whose response it has
-      not yet returned.  Before the first [xchg] only the first case
+      [ls_linr], a dequeue that swapped out a value and whose response is
+      pending.  Before the first [xchg] only the first case
       holds ([ChainA0]).
     - The record of a call ([RecLd], [RecX]), on the edge from an
       invocation to its own response.  For an [xchg], the facts [XFacts]

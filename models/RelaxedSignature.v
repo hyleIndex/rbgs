@@ -1,4 +1,4 @@
-(* Relaxed effect signatures. *)
+(* Relaxed effect signatures; their tensor product preserves well-formedness ([Tens.omap_well_formed]). *)
 
 Require Import Stdlib.Relations.Relation_Definitions.
 Require Import Stdlib.Classes.RelationClasses.
@@ -122,9 +122,9 @@ Module RelaxedSig.
         | inr f => mode F f
         end.
 
-    (** Horizontal composition does not allocate a disjoint sum of handle
-        names.  Both components must use the same handle set, which remains
-        the handle set of the composite signature. *)
+    (** Horizontal composition shares one handle set: both components
+        use the same handle set, and it is the handle set of the composite
+        signature. *)
     Definition omap (E F : t)
         (Hhandle : handle E = handle F) : t :=
       {|

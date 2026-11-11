@@ -340,7 +340,7 @@ Module AssertionsSingle.
     (* this is the step taken by the encapsulated LTS *)
     (* do not clear it because information from the pre-condition
        could help reducing it to extract more conditions *)
-    (* TODO: handle cases where this hypothesis is not named Hstep *)
+    (* the encapsulated step is the hypothesis named [Hstep] *)
     try (inversion Hstep; subst);
     try inversion_thread_event_eq;
     repeat match goal with
@@ -490,7 +490,7 @@ Module AssertionsSet.
     (* this is the step taken by the encapsulated LTS *)
     (* do not clear it because information from the pre-condition
       could help reducing it to extract more conditions *)
-    (* TODO: handle cases where this hypothesis is not named Hstep *)
+    (* the encapsulated step is the hypothesis named [Hstep] *)
     try (inversion Hstep; subst);
     try inversion_thread_event_eq;
     repeat match goal with

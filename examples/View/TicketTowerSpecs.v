@@ -10,11 +10,7 @@
       nothing synchronizes.  A write followed by a read of another
       location is unordered (TSO's store buffer); every other pair of
       operations of a thread is ordered.  This is the TSO table of
-      [ViewLiftMultiWriter.tdep] plus fetch-and-add.  Like every
-      timeline presentation here it is not complete for x86-TSO: it has
-      no store forwarding ([ViewLiftOMCA.n6_mp_inseparable]), and writes
-      enter the timeline in the order of their responses
-      ([ViewLiftMultiWriter.no_issue_order_run]).
+      [ViewLiftMultiWriter.tdep] plus fetch-and-add.
     - [TLC]: a ticket lock with the two data cells it protects.  The
       state is the version [tv] ([l_own] in the implementation), the
       holder, and the data.  When [tv] is even the lock is free and [tv]
@@ -24,13 +20,17 @@
       retroactive; [tdw] (a data write) is appended.  [trel] and [tdw] are
       errors unless the caller holds the lock.  The dependency table is
       the one the memory induces when every operation is timestamped at
-      its access to [l_own] or to the data ([tl_dep]).
-      Limitation: a data read is not ordered after the reader's own
-      [tacq] ([tl_dep tacq (tdr _) = false]), although the implementation
-      orders it after the read that saw the turn.  So over [TLC] a holder
-      may read data older than the last release, and a client that reads
-      data under the lock cannot be verified.  The SeqLock's writer does
-      not read.
+      its access to [l_own] or to the data ([tl_dep]).  It leaves a data
+      read unordered with the reader's own [tacq]
+      ([tl_dep tacq (tdr _) = false]), so over [TLC] a holder may read
+      data older than the last release; the SeqLock's writer does not
+      read, and [TicketTowerSeqLock] proves the SeqLock over [TLC].  The
+      implementation also orders a data read after the spin read that
+      saw the turn, which presentation A of [TicketTowerProbeSpecs]
+      records as the probe of the acquire; presentation B orders the data
+      read after the [tacq], and A and B simulate each other.  Over B,
+      [TicketTowerSeqLockRMW] proves a SeqLock whose writer reads the
+      data under the lock.
     - [RecP]: a record of two numbers.  [rwrite] is appended, [rread] is
       retroactive, nothing synchronizes, all pairs are ordered.  A read
       may return an overwritten record (a stale snapshot).
@@ -43,8 +43,9 @@
       ([rel_up]).  Used only by the proof of [M_SL].
 
     So the ticket lock has two presentations: [TLC] in its implementation
-    proof and [TLCm] in its client's proof.  The client's proof does not
-    need the ghost ([TicketTowerSeqLock]). *)
+    proof and [TLCm] in its client's proof.  In the client's proof the
+    ghost equals the record's timeline, and
+    [ViewLiftGhost.cal_ghost_to_plain] removes it ([TicketTowerSeqLock]). *)
 
 Require Import Stdlib.PArith.PArith.
 Require Import Stdlib.Arith.PeanoNat.

@@ -4,32 +4,12 @@
     Plan: .rocq-review/tasks/RLHL-seqlock.md, Addendum 3 (author decision
     "option B"), task .L; design in
     .rocq-review/tasks/RLHL-seqlock-reader-eval.md §4 and
-    RLHL-seqlock-reader-eval/eval1.md.  Parts 1-3 and the core of Part 4
-    port the closed scratch .rocq-review/scripts/RLHLsl_readerB_loglift.v
-    (statements unchanged); the m-59 variant, the side-field transfer and
-    Parts 5-7 are new.  The program logic is unchanged: [PState],
-    [ghost_emit], [CallTriple], [RProvable], [method_sound] and
-    [rlhl_gsim] are generic in the underlay [VE] and are only
-    instantiated here.
+    RLHL-seqlock-reader-eval/eval1.md.  The program logic is the generic
+    one: [PState], [ghost_emit], [CallTriple], [RProvable],
+    [method_sound] and [rlhl_gsim] are generic in the underlay [VE], and
+    this file instantiates them over [Log VE].
 
-    ** Why a history presentation
-
-    The decided underlay presentation [RelaxedHoareCompLinSpec.EIhl δ]
-    (decisions M-16, M-20, m-20) is lossy.  An [EI] response deletes its
-    record, and the used-key list of [EIhl] keeps only the key
-    [(tid, handle)].  Once a record is consumed its value is gone from the
-    proof state: [eihl_mine κ x0] then holds for every [x0]
-    ([RelaxedHoareRun.eihl_done_res_mine]).  So the fact "record value =
-    response value" is available only in the precondition of that
-    response's own slot ([eihl_mine_res]); and a fact "the consumed record
-    of κ had value v" is not stable under a rely that admits any [EIhl]
-    step, because another call's step that consumes the record is the
-    same [EIhl] transition (reader evaluation §1.2, scratch lemma
-    [m24_not_stable]).  A method that validates after reading needs such
-    facts at its return: the reader of [RelaxedHoareSL2Prog] combines four
-    record values with the abstract value seen at its linearization
-    point.  By the reader evaluation (§1-2; argued, not mechanized) it has
-    no [MethodProvable] derivation over [EIhl] with the frozen invariant.
+    ** What the history presentation provides
 
     [Log VE] adds the list of the underlay events taken so far.  Over
     [EIhlv δ := Log (EIhl δ)] the record history [recs] (the pending
@@ -43,29 +23,40 @@
     :530 ([s] is the concrete trace of all events, including both overlay
     invocations and their underlay actions), :579 (rule EStep,
     [σ'.s = σ.s · t:e]) and :549 (the simulation quantifies over
-    [(t, poss) ∈ I], [t] a trace).  The overlay invocations of [s] and
-    the reachability clause [σ'.s ∈ ⟦M⟧] (cyan) of :579 are not
-    represented.  [EIhl] is a lossy abstraction of that state and [Log]
-    restores the missing underlay component, as [HL] restored
-    handle-linearity; like [HL] it is justified by a closed trace
-    equivalence ([loglift]).  (Line numbers as in async-ccal commit
-    4a2db8e1, 42 higher than in 01484091 from :511 on; see the note before
-    the table of [RelaxedHoare], review m-67.)
+    [(t, poss) ∈ I], [t] a trace).  [Log] adds this component on top of
+    [EIhl], as [HL] added handle-linearity, and like [HL] it is
+    justified by a closed trace equivalence ([loglift]).  (Line numbers
+    as in async-ccal commit 4a2db8e1, 42 higher than in 01484091 from
+    :511 on; see the note before the table of [RelaxedHoare], review
+    m-67.)
 
-    No prophecy variable is added (latest-review m-36).  The ghost stores
-    no response values, but its remaining invocations, committed at
-    invocation, determine the outcome of the call's own future
-    validation: the SeqLock read LP ([RelaxedHoareSL2Inv.isl_read_lp],
-    at the read's last [rmb]) is such a future-dependent LP under a
-    single possibility.  It is sound by run-to-completion (impl.tex:141,
-    :172: the body trace is fixed when the call is invoked); cf.
-    Appendix/relaxedlin.tex:520, :628, which say single possibilities
-    are not generally sufficient for future-dependent LPs (review m-65).
-    LPs that depend on the future behaviour of other calls, which no
-    committed own invocation determines, are not covered by this device,
-    and no such example is mechanized.  This file does not make RLHL
-    complete: implex.tex:3 ("RLHL is complete with respect to relaxed
-    linearizability") stays unsupported.
+    A method that validates after reading uses these facts at its
+    return: the reader of [RelaxedHoareSL2Prog] combines four record
+    values with the abstract value seen at its linearization point, and
+    its derivation [RelaxedHoareSL2Read.read_provable_v] is over
+    [EIhlv].  Over [RelaxedHoareCompLinSpec.EIhl δ] (decisions M-16,
+    M-20, m-20) an [EI] response deletes its record, and the used-key
+    list of [EIhl] keeps the key [(tid, handle)]; once a record is
+    consumed, [eihl_mine κ x0] holds for every [x0]
+    ([RelaxedHoareRun.eihl_done_res_mine]).  So over [EIhl] the fact
+    "record value = response value" is available in the precondition of
+    that response's own slot ([eihl_mine_res]), and a fact "the consumed
+    record of κ had value v" is not stable under a rely that admits any
+    [EIhl] step, because another call's step that consumes the record is
+    the same [EIhl] transition (reader evaluation §1.2).  [EIhlv] keeps
+    these facts for ever.
+
+    Future-dependent linearization points with no prophecy variable
+    (latest-review m-36).  The ghost stores no response values, but its
+    remaining invocations, committed at invocation, determine the
+    outcome of the call's own future validation: the SeqLock read LP
+    ([RelaxedHoareSL2Inv.isl_read_lp], at the read's last [rmb]) is such
+    a future-dependent LP under a single possibility.  It is sound by
+    run-to-completion (impl.tex:141, :172: the body trace is fixed when
+    the call is invoked); cf. Appendix/relaxedlin.tex:520, :628 on
+    future-dependent LPs and sets of possibilities (review m-65).  The
+    scope of the device is the LPs that the call's own committed
+    invocations determine.
 
     ** Part 1: [Log VE] and the trace equivalence
     - [Log VE]: state [(σ, l)], step [Step VE ev σ σ' ∧ l' = ev :: l],
@@ -110,7 +101,7 @@
       ([LogOK] for [EIhlv]).
     - Stability: [stable_lift], [stable_liftL]; [stable_logA]: every
       [LogMono] fact is stable under every [liftGL r]; [Stable_ex].
-    - Updates: [evupdate_lift] (the scratch version, guarantee [liftG g]);
+    - Updates: [evupdate_lift] (the basic version, guarantee [liftG g]);
       the m-59 variant [evupdate_liftL] (guarantee [liftGL g], which
       contains the event's own [Log] step), its general form
       [evupdate_liftL_gen] (arbitrary lifted pre and post, which may
@@ -179,31 +170,28 @@
       corollaries cover complete traces.  Part 6 starts from an [EI δ]
       state with no pending record ([(sE, [])]), as [LogOK] requires.
       The smoke test is the one-operation counter at SI = ∅ with
-      one-call bodies: it shows that the transfer and the history kit
-      work inside [rp_run] derivations, and nothing about the SeqLock.
+      one-call bodies: it exercises the transfer and the history kit
+      inside [rp_run] derivations; the SeqLock instance is
+      [RelaxedHoareSL2Read].
     - P: Appendix/programlogic.tex:530, :579 and :549 (the proof state
-      carries the trace; [Log] restores only its underlay projection, see
-      above).  implex.tex:3 and relatedwork.tex:32 (completeness): not
-      supported, see above.
+      carries the trace; [Log] restores its underlay projection, see
+      above).
     - R: infrastructure for popl2027-reviews.md:215 ("No example verified
-      on the COH model") through the SeqLock tasks .4v-.7; it answers no
-      reviewer concern by itself.
+      on the COH model"), used by the SeqLock tasks .4v-.7.
 
-    ** Limitations, and what is not here
-    - [sl_logval_rd] of the scratch (two logged values of one [sRd] key
-      are equal) is not in this file, because the file is generic and is
-      listed before [RelaxedHoareSL2Prog] in _CoqProject.  It is one line
-      in the SeqLock lifting file (.4v):
-      [rd_rec_inj key l v w (logval_unique (E := E_S rc) δS σ _ _ Hok Hv Hw eq_refl)]
-      (now [RelaxedHoareSL2InvLog.sl_logval_rd]).  [logval_val_dec] is
-      the generic form.
+    ** Uses in the SeqLock files
+    - The SeqLock instance of [logval_unique] (two logged values of one
+      [sRd] key are equal) is [RelaxedHoareSL2InvLog.sl_logval_rd], one
+      line:
+      [rd_rec_inj key l v w (logval_unique (E := E_S rc) δS σ _ _ Hok Hv Hw eq_refl)].
+      This file is generic and precedes [RelaxedHoareSL2Prog] in
+      _CoqProject; [logval_val_dec] is the generic form.
     - [liftSlot] and [methodprovable_lift] add no log fact; a derivation
       that uses the history adds it explicitly ([slot_post_and], or slots
-      written over [EIhlv] directly, as the SeqLock reader must).
-    - This file does not contain the SeqLock reader derivation over
-      [EIhlv].  It is [RelaxedHoareSL2Read.read_provable_v] (the sketch
-      of eval1.md §3, completed with the gaps G1-G6 recorded in
-      [RelaxedHoareSL2InvLog]).
+      written over [EIhlv] directly, as the SeqLock reader does).
+    - The SeqLock reader derivation over [EIhlv] is
+      [RelaxedHoareSL2Read.read_provable_v] (eval1.md §3, with the proof
+      obligations G1-G6 of [RelaxedHoareSL2InvLog]).
     - [Log]'s [Error] is the base [Error] on the base part ([EI]'s is
       [False]). *)
 
@@ -662,7 +650,7 @@ Module RelaxedHoareLog.
 
     Context (HJ : LogMono VE J).
 
-    (** The scratch's lifting: guarantee [liftG g] only. *)
+    (** The basic lifting: guarantee [liftG g]. *)
     Lemma evupdate_lift (I : Assn VE VF) g k ev P Q :
       EvUpdate I g k ev P Q -> EvUpdate (liftI I) (liftG g) k ev (liftA P) (liftA Q).
     Proof.

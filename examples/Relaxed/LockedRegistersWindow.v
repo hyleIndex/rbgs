@@ -8,10 +8,10 @@
     - the premises on the lock operations are their modes (acquire
       [RFence], release [LFence]) and are checked here;
     - the overlay signature [F0] exports mode [RFence] for every
-      operation (its linearization call is the acquire).  The previous
-      declaration [Fence] does not satisfy mode inheritance
+      operation (its linearization call is the acquire), the mode that
+      the acquire window inherits; [Fence] is not inherited
       ([fence_not_inheritable]);
-    - [sb_forbidden_window] re-proves store buffering impossible from the
+    - [sb_forbidden_window] proves store buffering impossible from the
       window theorem, with the same proof as [LockedRegisters.sb_forbidden]
       after the call to the composition theorem;
     - [window_hypotheses_satisfiable]: an actual complete run meets the
@@ -69,9 +69,9 @@ Module LockedRegistersWindow.
   Lemma nuF_nil c : nuFc c [].
   Proof. exact I. Qed.
 
-  (** Exporting [Fence] instead is not justified: a release-like overlay
-      mode must be carried by the first call of the window, here the
-      acquire, whose mode is [RFence]. *)
+  (** [Fence] is not inherited by the acquire window: a release-like
+      overlay mode must be carried by the first call of the window, here
+      the acquire, whose mode is [RFence]. *)
   Lemma fence_not_inheritable : ~ (WC.rel_like Fence -> WC.rel_like RFence).
   Proof. intros H. apply (H (fun f => f)). exact I. Qed.
 

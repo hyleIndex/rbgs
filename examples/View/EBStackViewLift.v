@@ -1,23 +1,23 @@
 (** * The EB stack components over the atomic SC product (collapse)
 
-    [EBStackTSO.v] runs the component layer of the elimination-backoff
-    stack on a derived shared-clock underlay: [Pall = (Ptop ⊗ Pmem) ⊗ Pex],
-    lifted with [ViewLift] and one clock for the three objects
-    ([EShared], [components_correct]).  The transfer from the tensor of the
-    per-object view specifications is a composition of generic simulations
-    (T1 twice, the per-object simulations, [us_tens], [us_trans],
-    [cal_refine]), about 50 lines.
+    [components_correct_sc]: the component layer of the
+    elimination-backoff stack is correct ([cal]) from the atomic SC
+    product [SC Pall] of the stack top, the owned memory and the
+    exchanger's offer register to [Fmid].  Every appended operation of
+    [Pall] synchronizes ([Pall_sync]) and every retroactive one preserves
+    the state ([Pall_pres]), so the collapse theorem
+    ([ViewLift.cal_view_to_sc]) gives this result from the view-based
+    proof.
 
-    Before that, the bottom was CSL-Lin's hand-written global view
-    [VComboTSO], and the transfer was a hand-written bridge of about 980
-    lines.  The derived bottom differs from [VComboTSO] in two ways:
-    [VL Pall] has one atomic phase for all three objects, while
-    [VComboTSO] let calls on different objects overlap; and [VMemTSO]'s
-    error in a pending state has no counterpart in [VL].
-
-    Here: every appended operation of [Pall] synchronizes, so the collapse
-    theorem gives the same proof against the atomic SC product
-    ([components_correct_sc]). *)
+    The view-based proof is [EBStackTSO.components_correct]: the
+    components run on the derived shared-clock underlay
+    [Pall = (Ptop ⊗ Pmem) ⊗ Pex], lifted with [ViewLift] ([EShared]): one
+    clock and one atomic phase for the three objects.  The transfer from
+    the tensor of the per-object view specifications is a composition of
+    generic simulations (T1 twice, the per-object simulations, [us_tens],
+    [us_trans], [cal_refine]), about 50 lines, in place of the
+    hand-written bridge of about 980 lines from CSL-Lin's global view
+    [VComboTSO]. *)
 
 Require Import Stdlib.PArith.PArith.
 Require Import models.EffectSignatures.

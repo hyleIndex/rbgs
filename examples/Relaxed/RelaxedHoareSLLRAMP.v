@@ -1,10 +1,9 @@
 (** * RelaxedHoareSLLRAMP: message passing (MP) between SeqLocks over
-      per-instance LRA memory
+      per-instance LRA memory, allowed for overlapping calls and excluded
+      for clients that wait
 
     Task [.rocq-review/tasks/RLHL-seqlock-lra.md], review finding 1
-    (2026-11-10). The executions come from the read-only reviewer's
-    check script, integrated here unchanged except for names and this
-    header.
+    (2026-11-10).
 
     ** Main results
     - [mpx_exec] (writer side): one writer thread [t1] ([tw 1 = tw 2 = t1])
@@ -47,8 +46,8 @@
     (trace.tex:285-288) gives no cross-object order at all. The SL2
     SeqLock over one shared memory with barriers excludes MP
     ([RelaxedHoareSL2Read.sl2_no_mp]). Both LB and MP here need
-    overlapping calls within one thread. Real-time order still orders a
-    call after the response of an earlier call.
+    overlapping calls within one thread: real-time order orders a call
+    after every call that returned before its invocation.
 
     ** K / S / P / R
     - K: [mpx_exec], [mpr_exec], [mpx_complete], [mpr_complete],
@@ -59,8 +58,10 @@
       [RelaxedHoareLog.rlhl_eihlv_rel_lin]). [Print Assumptions],
       Rocq 9.2.0.
     - S: as above; instances 1 and 2, values (1,1), threads [t1 ≠ t2].
-    - P: the composed SeqLocks over separate LRA memories admit LB and
-      also MP. The paper must state both.
+    - P: the technical report, App. app:rlhl-lra-litmus
+      (Appendix/rlhl-lra-seqlock.tex, the paragraph on message passing):
+      the composed SeqLocks over separate LRA memories admit LB and MP
+      for overlapping calls, and exclude MP for a client that waits.
     - R: reviewer W1. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia.

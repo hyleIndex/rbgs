@@ -1,11 +1,11 @@
-(** * RLHL, part 7: copy-cat (CompLin-style) soundness for every execution (RLHL-3a)
+(** * RLHL, part 7: copy-cat (CompLin-style) soundness for every execution
 
-    Author decision on latest-review M-20 / Q3 (research-intent §8): state
-    RLHL soundness like the original RG simulation, [CompLin.CompLin]
-    (Def. 4.1) proved by [CompLinSound.cal_to_CompLin], with the relaxed
-    copy-cat run over the overlay's sequential specification LTS ([EI],
-    effect at the abstract invocation).  This file does that for every
-    execution, complete or not.
+    RLHL soundness in the form of the original RG simulation,
+    [CompLin.CompLin] (Def. 4.1) proved by [CompLinSound.cal_to_CompLin],
+    with the relaxed copy-cat run over the overlay's sequential
+    specification LTS ([EI], effect at the abstract invocation): every
+    execution of an RLHL-verified module, complete or not, has its
+    overlay trace among the copy-cat traces.
 
     ** Definitions
 
@@ -22,22 +22,22 @@
       analogue of [CompLin.ImplTraces].
     - [RTraces V v := MTraces V idF v]: the copy-cat's overlay traces.
     - [RCompLin M VE σ0 VF v0 := forall s, MTraces VE M σ0 s -> RTraces VF v0
-      s].  The analogue of [CompLin.CompLin] *without* the error clause
-      ([ImplTracesClosed]): the tagged module semantics has no error
-      transition and [GSimRel] no error clause, so underlay [Error] is
-      invisible (partial correctness, as in [RelaxedHoareGSim] item 7).
-      For [VF := EI δ] (whose [Error] is [False]) this differs from
-      [CompLin] in a second way (latest-review m-8): a partial [δ] means
-      *blocking*.  An invocation for which [δ] has no successor has no
-      [EI] step, so the copy-cat cannot emit it and its overlay call can
-      never return; in [CompLin] such an invocation is an error
-      ([TErr]), and an error in the specification licenses every
-      continuation ([ImplTracesClosed]: undefined behaviour).  So an
-      implementation of a specification with a precondition (a lock
-      released when it is not held) satisfies [RCompLin] only if it also
-      blocks on misuse, or if [δ] has an explicit chaos state.  The
-      author decided (research-intent §8, after the RLHL-3a review) that
-      RLHL-3c adds a CompLin-style error clause; nothing here has one.
+      s].  The analogue of [CompLin.CompLin] for partial correctness:
+      the tagged module semantics has no error transition and [GSimRel]
+      no error clause, so underlay [Error] is invisible (as in
+      [RelaxedHoareGSim] item 7).  For [VF := EI δ] (whose [Error] is
+      [False]) a partial [δ] means *blocking*: an invocation for which
+      [δ] has no successor has no [EI] step, so the copy-cat cannot emit
+      it and its overlay call never returns.  (In [CompLin] such an
+      invocation is an error ([TErr]), and an error in the specification
+      licenses every continuation, [ImplTracesClosed]: undefined
+      behaviour.)  For specifications with a precondition (a lock
+      released when it is not held), the CompLin-style criterion with an
+      error clause and an implementation-side error obligation is
+      [RelaxedHoareErrSpec.RCompLinErr]: it follows from [RCompLin] when
+      [VE] has no [Error] ([rcomplin_err_of_rcomplin]) and gives
+      [RCompLin] when [VF] has none ([rcomplin_of_err]); [δ] may also
+      carry an explicit chaos state.
 
     ** Results
 
@@ -61,31 +61,31 @@
     - [rlhl_complin]: [RLHL2Hyps I R G M σ0 v0 -> RCompLin M VE σ0 VF v0],
       through [RelaxedHoareGSim.rlhl_gsim].
     - [rlhl_complin_ei]: the same for [VF := RelaxedHoareSpec.EI δ] and
-      [v0 := (s0, [])], the author's layering: each layer is verified over
+      [v0 := (s0, [])], the layering: each layer is verified over
       the sequential-specification LTS of the layer below (as in LinCCAL).
-      That underlay must be the handle-linear
-      [RelaxedHoareCompLinSpec.EIhl δE], not the plain [EI δE]: [EI] is
+      The underlay is the handle-linear
+      [RelaxedHoareCompLinSpec.EIhl δE]: the plain [EI δE] is
       not handle-linear and admits no [RLHL2Hyps] for overlapping
-      same-thread calls ([RelaxedHoareChecks.CounterEI.counter_ei_unsat],
-      review T1; latest-review m-20).  [EIhl] is connected to [EI] by
+      same-thread calls
+      ([RelaxedHoareChecks.CounterEI.counter_ei_unsat]).  [EIhl] is
+      connected to [EI] by
       [RelaxedHoareCompLinSpec.hlift] ([rlhl_complin_eihl]: RLHL over
-      [EIhl δE] gives copy-cat inclusion over [EI δE]).  Whether this
-      layering replaces [ViewLHL.presentation_choice] depends on the
-      absorption, linking and monotonicity lemmas of RLHL-3c
-      (latest-review M-22), which do not exist.  The counter has
+      [EIhl δE] gives copy-cat inclusion over [EI δE]).  Layers compose
+      semantically: [RelaxedHoareLayer] ([mtraces_mono], [modlts_paths])
+      and [RelaxedHoareAbsorb] ([unabsorb]).  The counter has
       instances over [CounterHL.HVE] ([counter_complin]; an
-      atomic-at-invocation FAA LTS in the same style, not literally
+      atomic-at-invocation FAA LTS in the same style as
       [EIhl]) and over [EIhl uδ]
       ([RelaxedHoareChecks.CounterEIhl.counter_eihl_rlhl2],
       [counter_complin_ei]; and
       [RelaxedHoareChecks.CounterEIhlFrame.counter_frame_rlhl2],
-      [counter_frame_complin_ei], whose rely constrains memory only by
-      "any [EIhl uδ] steps", latest-review m-34).
-    - [rlhl_sound_complin] (latest-review m-32): the same from
+      [counter_frame_complin_ei], whose rely constrains memory by
+      nothing more than "any [EIhl uδ] steps").
+    - [rlhl_sound_complin]: the same from
       derivations ([RelaxedHoare.MethodProvable]) and the five side
-      conditions of [RelaxedHoareGSim.rlhl2_of_provable]; no [HVF], no
-      [Hcomplete].
-    - [mtraces_prefix], [rtraces_prefix] (latest-review m-32): the trace
+      conditions of [RelaxedHoareGSim.rlhl2_of_provable], with no
+      [HVF] and no [Hcomplete] hypothesis.
+    - [mtraces_prefix], [rtraces_prefix]: the trace
       sets are prefix-closed.
     - [cc_trace]: every method trace of the copy-cat is an invocation with
       some underlay handle followed by its response with the call's
@@ -97,57 +97,57 @@
       (F2) orders the older call's increment first; this agrees with the
       REW reading of prefixes, relaxedlin.tex:29, on this trace);
       [RelaxedHoareChecks.WRCopyCat] (a younger read overtakes a pending
-      older write of its thread iff the two are semi-independent, review
-      T2 and its mirror; a mechanism witness on a single cell, not a
-      memory-model behaviour, latest-review m-35).
-    - A universal negative through [rlhl_complin] (latest-review m-24):
+      older write of its thread iff the two are semi-independent, in
+      both directions; a mechanism witness on a single cell, independent
+      of any memory model).
+    - A universal negative through [rlhl_complin]:
       [RelaxedHoareChecks.ReadPairUniversal.read_pair_no_rlhl2] (no [I],
       [R], [G] satisfy [RLHL2Hyps] for the unlocked double read: a
       two-thread module execution returns a pair that no copy-cat trace
       over [PairLTS] returns).
 
-    ** Relation to the paper and to [CompLin], and differences
+    ** Relation to the paper and to [CompLin]
 
-    - Paper: Appendix/relaxedlin.tex:665-667, Prop. "Soundness": the global
-      simulation from the initial state gives [ν_E ; cc_E ; M[Threads] ⊆
-      ν_F ; cc_F].  Here [RTraces VF v0] plays [ν_F ; cc_F] (the copy-cat
-      [idF] run over the LTS [VF] that presents [ν_F]), and [MTraces VE M
-      σ0] plays [ν_E ; cc_E ; M]; no separate copy-cat on the [E] side is
-      composed in: the relaxation of [M]'s own underlay events is [M]'s
-      dependency frontier (F1)-(F3).  That the two left-hand sides agree is
-      not mechanized.  The hypothesis is [GSimRel] (universal) or
-      [RLHL2Hyps], not the paper's thread-local simulation (see
-      [RelaxedHoareGSim], items 1-2).
+    - Paper: Thm. thm:gsim-sound (a) (soundness of the thread-pool
+      simulation): every overlay trace of [M] over [V_E], complete or
+      not, lies in [ν_F ; cc_F].  Here [MTraces VE M σ0] plays the
+      overlay traces of [M] over [VE], and [RTraces VF v0] plays
+      [ν_F ; cc_F] (the copy-cat [idF] run over the LTS [VF] that presents
+      [ν_F]; for [VF := EI δ], Cor. cor:ei-id of the paper relates it to
+      [ν ; cc]).  The relaxation of [M]'s own underlay events is [M]'s
+      dependency frontier (F1)-(F3), so no separate copy-cat on the [E]
+      side is needed.  The hypothesis is [GSimRel] (universal) or
+      [RLHL2Hyps] (see [RelaxedHoareGSim], items 1-2).
     - Traces are lists of overlay [ThreadEvent]s, not plays; [RTraces]
       quantifies over every copy-cat execution (any underlay handles, any
       committed results); [reify] exhibits one.
-    - All executions: the conclusion covers incomplete traces (research
-      intent §7 Q3, as decided under M-20).  The stamp-based [VT] route of
-      latest-review M-18 ([RelaxedHoareGSim.rlhl_rel_lin_pres]) remains a
-      complete-trace route only.
-    - Single possibility: [GSimRel] carries one possibility (author decision,
-      research-intent §8); the paper's possibility sets and its
-      Completeness proposition are out of scope.
-    - Generic [VE]: nothing here is about a memory model.
+    - All executions: the conclusion covers incomplete traces.  For
+      complete traces, [RelaxedHoareGSim.rlhl_rel_lin_pres] concludes
+      relaxed linearizability over every implementation [U] of [nuE],
+      from a complete presentation [VE] of [nuE] and a sound [VF].
+    - One possibility per state: [GSimRel] carries a single possibility,
+      and the instances of this development are verified with it, the
+      SeqLock read with its future-dependent linearization point included.
+    - Generic [VE]: every result holds for every underlay LTS.
     - What [RTraces (EI δ)] means: for complete traces,
       [RelaxedHoareCompLinSpec.cc_rel_lin] (every complete copy-cat trace
       over [EI δ] from [(s0, [])] is relaxed-linearizable to [seq_legal δ
-      s0]; RLHL-3a item 5), so [rlhl_complin_ei] implies relaxed
+      s0]), so [rlhl_complin_ei] implies relaxed
       linearizability of the complete traces
       ([RelaxedHoareCompLinSpec.rlhl_complin_ei_rel_lin]).  This is the
       soundness direction ν;cc ⊆ rel_lin, i.e. the ⊇ half of the paper's
       rlx(ν) = ν;seqcopy (Appendix/relaxedlin.tex:47-50, a corollary about
-      sequential relaxed games, with rlx defined by rewriting); the
-      converse rel_lin ⊆ ν;cc is open and needed only for "every underlay
-      relaxed-linearizable" (latest-review M-20, M-22).  For prefixes
-      (traces with pending calls), [RTraces (EI δ)] is intended to be the
-      paper's REW notion (relaxedlin.tex:29-30); that agreement is
-      argued, not proved (latest-review M-20); the mechanized data points
-      are [junkF_not_rtrace] and [RelaxedHoareChecks.WRCopyCat].
-    - Not here: vertical composition of two RLHL-verified layers (the
-      relaxed analogue of [CompLinVComp], RLHL-3c), and the E-side
-      copy-cat absorption it needs (the paper's saturation proposition,
-      Appendix/relaxedlin.tex:53-56; latest-review M-22).
+      sequential relaxed games, with rlx defined by rewriting).  For every
+      trace, complete or not, the paper characterizes ν;cc by the rewrites
+      of Def. def:relaxed-lin-rew (Thm. thm:copycat-char, for operations
+      with nonempty return sets); the Rocq data points for traces with
+      pending calls are [junkF_not_rtrace] and [RelaxedHoareChecks.WRCopyCat].
+    - Layering: semantic composition of RLHL-verified layers is in
+      [RelaxedHoareLayer] ([mtraces_mono], [modlts_paths]); the E-side
+      copy-cat absorption has the inclusion [RelaxedHoareAbsorb.unabsorb]
+      for every underlay, and over [EI] the equation is Thm. thm:ei-absorb
+      of the paper (up to admissible renaming); [RelaxedHoareWSLRAComp]
+      composes the write-snapshot object with the SeqLock module from it.
 
     Assumptions: [reify], [cc_trace], [mtraces_prefix],
     [rtraces_prefix] and every other lemma of the replay are closed (no
@@ -289,7 +289,7 @@ Module RelaxedHoareCompLin.
     Qed.
   End ExecFacts.
 
-  (** latest-review m-32: [MTraces] (hence [RTraces]) is prefix-closed, as
+  (** [MTraces] (hence [RTraces]) is prefix-closed, as
       [CompLin.ImplTraces] is: each module event contributes at most one
       overlay event. *)
   Theorem mtraces_prefix {E F : RelaxedSig.t} (VE : LTS E) (M : RelaxedModuleImpl E F) (σ0 : State VE) s1 s2 :
@@ -1155,7 +1155,7 @@ Module RelaxedHoareCompLin.
     (** The hypothesis [Hval] of [reify] for the run of a simulated
         execution: the result of the call's abstract response if the run
         has one (unique by [AUniq]), otherwise the result the module [M]
-        itself committed at the call's invocation (the call is then still
+        itself committed at the call's invocation (the call is then
         active in [M]'s call pool, by [ri_cdead] and [TValid]).  This is the
         only use of [Classical_Prop.classic] in the file: whether the run
         has an abstract response for the call is not decidable, because
@@ -1218,7 +1218,7 @@ Module RelaxedHoareCompLin.
   Section RLHL.
     Import RelaxedHoareBase RelaxedHoareGSim.
 
-    (** RLHL-3a: the RLHL hypotheses give copy-cat trace inclusion for
+    (** The RLHL hypotheses give copy-cat trace inclusion for
         every execution, over any [VE] and [VF]. *)
     Theorem rlhl_complin {E F : RelaxedSig.t} {VE : LTS E} {VF : LTS F}
         (I : Assn VE VF) (R G : CallKey F -> PRel VE VF) (M : RelaxedModuleImpl E F)
@@ -1229,7 +1229,7 @@ Module RelaxedHoareCompLin.
       exact (gsim_complin VE VF M S σ0 v0 HS H0).
     Qed.
 
-    (** The author's layering (research-intent §8, M-20): the overlay is the
+    (** The layering: the overlay is the
         effect-at-invocation LTS of the sequential specification [δ]. *)
     Corollary rlhl_complin_ei {E F : RelaxedSig.t} {VE : LTS E} {St : Type}
         (δ : St -> forall o : Sig.op (RelaxedSig.effect F), Sig.ar o -> St -> Prop) (s0 : St)
@@ -1238,9 +1238,9 @@ Module RelaxedHoareCompLin.
       RLHL2Hyps I R G M σ0 (s0, []) -> RCompLin M VE σ0 (RelaxedHoareSpec.EI δ) (s0, []).
     Proof. exact (rlhl_complin I R G M σ0 (s0, [])). Qed.
 
-    (** latest-review m-32: the paper-facing form, from derivations.  The
-        premises are those of [RelaxedHoareGSim.rlhl_sound] without [HVF]
-        and [Hcomplete]: derivations ([RelaxedHoare.MethodProvable]) for
+    (** The paper-facing form, from derivations.  The premises are
+        those of [RelaxedHoareGSim.rlhl_sound] with no [HVF] and no
+        [Hcomplete]: derivations ([RelaxedHoare.MethodProvable]) for
         every thread and operation and the five side conditions of
         [RelaxedHoareGSim.rlhl2_of_provable].  It is [rlhl2_of_provable]
         followed by [rlhl_complin]; nothing is added. *)

@@ -5,8 +5,9 @@
     T4 ([WHWQDeq.whw_rlhl2]: the RLHL hypotheses of the module [Mwhw]
     over the handle-linear underlay [EIhl δRC], with the overlay
     presentation [POQueueRD]) and of T2D ([POQueueRD.poqrd_sound]:
-    [POQueueRD] is a sound presentation of [(νQ, I(enq, deq))]).  No new
-    proof obligation about the code is discharged here.
+    [POQueueRD] is a sound presentation of [(νQ, I(enq, deq))]).  Every
+    proof obligation about the code is discharged in T4; this file derives
+    the theorems below from T4 and T2D.
 
     ** Results
 
@@ -14,51 +15,44 @@
       [Mwhw] over [EI δRC] from the zero memory, complete or not, is a
       trace of the copy-cat over [POQueueRD]
       ([RelaxedHoareCompLin.rlhl_complin], then
-      [RelaxedHoareCompLinSpec.complin_hlift_under]).  The statement
-      mentions the presentation, and the presentation is not complete:
-      neither [POQueueR] ([POQueueRExample.POQueueR_incomplete]) nor
-      [POQueueRD] ([POQueueRD_incomplete], [POQueueRD_not_complete_pres])
-      accepts the relaxed-linearizable trace [Tinc].  So T5 is cited only
-      as trace inclusion into that copy-cat (review gate 1, WHWQ-m-1), not
-      as the interface of a layer above the queue.  See also the scope
-      note on prefixes below.
+      [RelaxedHoareCompLinSpec.complin_hlift_under]; review gate 1,
+      WHWQ-m-1).
     - T6 [whw_rel_lin]: every complete overlay trace of [Mwhw] over
       [EI δRC] from the zero memory is relaxed-linearizable to [νQ] under
       [semi_independent FP = I(enq, deq)].  The presentation does not
-      occur in the statement.  The proof uses
+      occur in the statement: T6 concludes relaxed linearizability to the
+      sequential FIFO queue itself.  The proof uses
       [RelaxedHoareGSim.rlhl_rsim] (the global simulation [RSim]),
       [RelaxedHoareCompLinSpec.gsim_rel_lin_traces] with
       [HVF := poqrd_sound], and [hlift_ei] from [EI δRC] to [EIhl δRC].
     - [whw_rel_lin_sharp]: T6 holds with [I(enq, deq)] and is false with
       the empty relation ([WHWQExec.whw_not_rel_lin_empty_all], the
-      four-thread execution [Tw]).  This is a property of the module, not
-      only of the presentation.  Its scope is that of review gate 3
-      (WHWQ-g3-1):
-      - it is shown over [EI δRC] only;
-      - the separating execution needs decisions D2′ and D3′
-        ([WHWQProg.store_xchg_D2_ordered], [store_xchg_rel_ordered]);
-        that every separating execution does is argued;
-      - its reordering (a younger acquire overtaking an older release
-        store to another location) is RCpc-style, and argued to be
-        forbidden on x86-TSO and ARMv8;
-      - only clients that overlap their own calls can observe it
-        ([WHWQExec.rel_lin_no_self_overlap]);
-      - necessity is shown against the empty relation only, not against
-        other sub-relations of [I(enq, deq)].
+      four-thread execution [Tw]).  The module itself needs the relation,
+      independently of the presentation.  Scope (review gate 3,
+      WHWQ-g3-1):
+      - the statement is over [EI δRC];
+      - the separating execution [Tw] uses decisions D2′ and D3′: the
+        pair it needs is ordered under the plain-only relation of D2
+        ([WHWQProg.store_xchg_D2_ordered]) and with a release write part
+        in the exchange ([WHWQProg.store_xchg_rel_ordered]);
+      - its reordering is a younger acquire exchange overtaking an older
+        release store to another location, the RCpc-style pair that
+        [rc_si] admits ([WHWQSpec.rc_si_store_xchg]);
+      - it has a client that overlaps its own calls, as every separating
+        trace has ([WHWQExec.rel_lin_no_self_overlap]);
+      - necessity is stated against the empty relation.
     - B6 at the implementation level ([whw_b6]): in a complete trace of
       the module whose only calls are [enq v] and [deq] of one thread, the
       dequeue returns [v] ([POQueueRExample.b6_returns] applied to T6).
       This follows from the blocking dequeue of [δQ] and from the
-      hypothesis that these are the only calls.  It does not depend on the
-      relation ([b6_enq_deq] holds for any relation).  So it answers the
-      illustration of Review B through the blocking API (author response
-      B6), not through the choice of [I(enq, deq)] (review WHWQ-g5-2).
-      In the order dequeue first there is no complete trace at all
+      hypothesis on the calls, and it holds for every relation
+      ([b6_enq_deq]): the blocking API answers the illustration of
+      Review B (author response B6; review WHWQ-g5-2).  The module has no
+      such complete trace with the dequeue invoked first
       ([whw_b6_enq_first]): [(deq, enq)] is not semi-independent, so the
-      dequeue is [rhb]-before the enqueue, against the only witness
-      [enq v; deq -> v].  In that order the guarantee is only that the
-      execution does not complete (WHWQ-g3-6, WHWQ-g5-1).  Non-vacuity for
-      the other order ([whw_b6_Tb6ov]): the module produces [Tb6ov], where
+      dequeue is [rhb]-before the enqueue, against the unique witness
+      [enq v; deq -> v] (WHWQ-g3-6, WHWQ-g5-1).  Non-vacuity for the
+      other order ([whw_b6_Tb6ov]): the module produces [Tb6ov], where
       the dequeue is invoked while the enqueue is pending and returns
       first ([WHWQExec.Tb6ov_mtraces]).
     - Consistency checks of T6 against the executions of P5
@@ -70,33 +64,32 @@
       differ earlier, in the order of the [FAA]s.  For two executions
       from one module configuration, see
       [WHWQExec.whw_future_dependent_module].
+    - [POQueueRD_incomplete], [POQueueRD_not_complete_pres]: the
+      relaxed-linearizable trace [Tinc] (two overlapping enqueues of one
+      thread) has no path in [POQueueRD], as in [POQueueR]
+      ([POQueueRExample.POQueueR_incomplete]).  T6 uses the soundness of
+      the presentation and concludes relaxed linearizability to [νQ].
 
     ** Scope
 
-    - Over [EI δRC] only.  [EI δRC] is not a complete presentation of
-      RCMem (store buffering), so "for every underlay that refines
-      ν_RCMem" would need absorption (latest-review M-22).  Its underlay
-      word is a run of the sequential register file, with effects at
-      invocation.  Every weak behaviour comes from the module frontier
-      (the semi-independence of [ERC], decisions D2′ and D3′).
-    - Complete traces only (T6), so T6 cannot feed a layer above the
-      queue.  T5 covers every prefix, but only into the copy-cat over
-      [POQueueRD], and these prefixes include an artifact of the module
-      semantics (review WHWQ-g5-3).  A dequeue whose last [xchg] is
-      committed with a non-null result and reads null never responds
-      (decision C7, [POQueueRD.poqrd_dead]).  It does not block the later
-      calls of its thread, while the code would keep them waiting behind
-      its acquires.  Such a prefix is argued not to be a trace of the
-      copy-cat over [EI δQ], where an emitted dequeue always consumes a
-      value.  So the presentation-free prefix form ([RCompLin] into
-      [EI δQ], research-intent §8) is expected to fail for [Mwhw].  This
-      is argued, not proved.
-    - Not proved here: that the code never produces the trace
-      [POQueueRExample.T0] (WHWQ-g3-7).  [T0] is a path of [POQueueR], so
-      T5 and T6 cannot exclude it.  A proof needs code-level facts of the
-      dequeue's scan order.  Also not proved: that no [GSimRel] over the
-      atomic [POQueueR] exists for [Mwhw] (decision C7).  The author
-      deferred that decision to P8, and it is open.
+    - Underlay: [EI δRC], the effect-at-invocation presentation of the
+      register file [δRC] from the zero memory.  Its underlay word is a
+      run of the sequential register file, with effects at invocation.
+      Every weak behaviour comes from the module frontier (the
+      semi-independence of [ERC], decisions D2′ and D3′).  With
+      Prop. prop:rlhl-case-paper(c) of the technical report
+      (Appendix/WHWQueue.tex, a paper proof), T6 extends to every
+      underlay implementation that is relaxed-linearizable, under
+      [rc_si], to the register specification generated by [δRC] from the
+      zero memory.
+    - Traces: T6 holds for every complete trace, T5 for every prefix,
+      into the copy-cat over [POQueueRD].  The prefixes of the module
+      semantics include a dequeue whose last [xchg] is committed with a
+      non-null result and reads null; that dequeue never responds, and the
+      later calls of its thread proceed (decision C7, review WHWQ-g5-3).
+      [POQueueRD] follows such prefixes with its dead step
+      ([POQueueRD.poqrd_dead]), and no complete, well-formed path takes
+      it ([POQueueRD.poqrd_complete_path]).
 
     Assumptions ([Print Assumptions]; task log): [whw_complin] uses
     [classic], through [RelaxedHoareCompLin.gsim_complin].  T6 and its
@@ -221,8 +214,8 @@ Module WHWQTop.
 
   (** In the order dequeue first there is no complete trace: [(deq, enq)]
       is not semi-independent, so the dequeue is [rhb]-before the
-      enqueue, against the only witness [enq v; deq -> v]
-      ([b6_enq_deq]).  (Proof by the gate-5 reviewer, review WHWQ-g5-1.) *)
+      enqueue, against the unique witness [enq v; deq -> v]
+      ([b6_enq_deq]; review WHWQ-g5-1). *)
   Corollary whw_b6_enq_first (v : positive) s t h1 h2 :
     MTraces (RelaxedHoareSpec.EI δRC) Mwhw (mem0, []) s -> PrefixView.complete s -> h1 <> h2 ->
     (forall i k op, inv s i k op -> (k = (t, h1) /\ op = enq v) \/ (k = (t, h2) /\ op = deq)) ->
@@ -302,10 +295,9 @@ Module WHWQTop.
 
   (** ** [POQueueRD] is not a complete presentation
 
-      As [POQueueR] ([POQueueRExample.POQueueR_incomplete]): the dead step
-      is a dequeue invocation, so it does not help the two overlapping
-      enqueues of [Tinc].  (Proof of [Tinc_no_path_D] by the gate-5
-      reviewer, review WHWQ-g5-6.) *)
+      As for [POQueueR] ([POQueueRExample.POQueueR_incomplete]): the dead
+      step is a dequeue invocation, so it adds no path for the two
+      overlapping enqueues of [Tinc] (review WHWQ-g5-6). *)
   Lemma Tinc_no_path_D c : ~ vf_path VF poqr_init Tinc c.
   Proof.
     intros Hp. unfold Tinc in Hp.

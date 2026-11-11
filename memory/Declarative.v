@@ -1,4 +1,4 @@
-(** * Declarative form under OMCA (Appendix L, Section L.6)
+(** * Declarative form under OMCA (Sec. sec:mem:decl)
 
     Execution candidates, witnesses, preserved program order and the two
     consistency axioms (D1), (D2) of Def. mem:def:cand -- Def. mem:def:cons,

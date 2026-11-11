@@ -13,7 +13,7 @@ Require Import TPSimulationSet.
 
     This file mechanizes the trace-based correctness criterion of the paper
     directly on top of the thread-pool operational semantics already defined
-    in [Semantics]: it introduces no new notion of step, it only assembles
+    in [Semantics]: it introduces no new notion of step; it assembles
     the existing [invstep]/[retstep]/[ustep]/[taustep]/[ts_error] relations
     into the trace semantics [[M]]_VE of §4.3, and compares it against the
     trace semantics of the identity implementation id_F, which plays the
@@ -21,23 +21,23 @@ Require Import TPSimulationSet.
 
     Undefined behavior (§4.3: "once a thread pool can error, any
     continuation is accepted") is modeled by an explicit, terminal trace
-    marker [TErr] rather than by literally appending an arbitrary
-    concrete tail. Appending an arbitrary tail directly into the generated
-    trace set works for a single, non-composed object, but does not survive
-    horizontal composition: the composed system could then "produce" a
-    trace whose other-component-tagged tail is pure fabrication, unrelated
-    to anything that component's own state ever did, breaking the trace
-    containment used to relate the two components' [CompLin] hypotheses to
-    the composed one. Recording instead that a run of [M] merely *reaches*
-    a error at some point (with [TErr] a designator, not a wildcard) lets
-    the generation relation ([trace_step]/[ImplTraces]) stay a precise,
-    compositional description of what each component actually does; the
-    "anything can happen afterwards" reading of undefined behavior is then
-    pushed into the *comparison* against the specification only
-    ([ImplTracesClosed]/[CompLin]), where it belongs: the specification
-    side is compared up to "if it also errors at some prefix, that prefix
-    licenses any continuation", while the implementation side is compared
-    on the nose.
+    marker [TErr], a designator rather than a wildcard.  A run of [M]
+    records that it *reaches* an error at some point, so the generation
+    relation ([trace_step]/[ImplTraces]) is a precise, compositional
+    description of what each component actually does: every item of a
+    generated trace comes from the component's own run.  Horizontal
+    composition relates the two components' [CompLin] hypotheses to the
+    composed one through exactly this property.  (With an arbitrary
+    concrete tail appended after an error, a composed system could
+    produce an other-component-tagged tail unrelated to anything that
+    component's own state ever did.)  The "anything can happen
+    afterwards" reading of undefined behavior is placed in the
+    *comparison* against the specification ([ImplTracesClosed]/[CompLin]),
+    where it belongs: the specification side is compared up to "if it
+    also errors at some prefix, that prefix licenses any continuation",
+    while the implementation side is compared on the nose.  With this
+    criterion, [CompLin] composes horizontally ([CompLinHComp.v], Lemma
+    4.2) and vertically ([CompLinVComp.v], Lemma 4.3).
 
     [TErr] is tagged with the overlay operation [f : Sig.op F] whose thread
     was in flight at the moment of the error (mirroring [InvEv]/[ResEv],

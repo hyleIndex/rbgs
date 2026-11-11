@@ -54,16 +54,15 @@ Require Import examples.View.TicketTowerSpecs.
     long as no thread invokes twice (a second invocation is an error of
     the specification), a cell holds at most one value besides ⊥.
 
-    Specification.  Over these cells the module is not linearizable
-    ([CompLin]) against the strong specification [F_strong], even on a
-    sequential history ([WSSeqLockNotStrong.ws_seqlock_not_strong],
-    [ws_seqlock_not_strong_seq]).  It is against the weak one, [F]
-    ([WSSeqLockProof]).  The weak specification only guarantees the
-    caller's own value and no unwritten value; a module that returns [[v]]
-    without reading meets it too.  The proof does not use the test
-    [new = old], and needs nothing from the scan beyond the caller's own
-    value: the response is linearized at the loop exit, whatever was
-    collected. *)
+    Specification.  Over these cells the module is linearizable
+    ([CompLin]) against the weak specification [F] ([WSSeqLockProof]):
+    the response contains the caller's own value and no unwritten value.
+    The proof linearizes the response at the loop exit with the
+    collected set, independently of the test [new = old].  The cells
+    separate the two specifications: the module is not linearizable
+    against the strong specification [F_strong], already on a sequential
+    history ([WSSeqLockNotStrong.ws_seqlock_not_strong],
+    [ws_seqlock_not_strong_seq]). *)
 Module WSSeqLockImpl.
   Import LinCCALBase.
   Import LTSSpec.

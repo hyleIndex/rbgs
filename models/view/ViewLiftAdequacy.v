@@ -1,12 +1,14 @@
 (** * T2: runs of a ViewLift specification are relaxed linearizable
+      (Thm. thm:viewlift-adequacy)
 
     A run of [ViewLift.VL P] is a sequence of atomic operations, each
-    with the timestamp chosen at its response ([Run], [RStep]).  View
-    traces are not relaxed linearizable as they stand: a retroactive
-    operation may be invoked after another operation has responded and
-    still be placed before it.  Relaxed linearizability instead records
-    such reorderings as overlap: the response of the overtaken operation
-    arrives later.
+    with the timestamp chosen at its response ([Run], [RStep]).  A
+    retroactive operation may be invoked after another operation has
+    responded and be placed before it.  Relaxed linearizability records
+    such a reordering as overlap: in the canonical trace of a run
+    ([canon]) the response of the overtaken operation arrives later, and
+    that trace is relaxed linearizable, for every parameter set [P] and
+    initial state [s0] ([canon_rel_lin], [vl_exec_rel_lin]).
 
     - [run_rel_lin]: let [L] be any complete relaxed trace of the run's
       operations ([Del]) in which same-thread invocations keep the run

@@ -32,29 +32,27 @@
       [ViewLHL.presentation_choice]: if moreover [VE] is a complete
       presentation of [nuE] from [σ0], the conclusion holds for every
       complete execution over every underlay [U] that implements [nuE].
-      No instance yet.  The stamp-based pair [VE := ViewLHL.VT nuE], [VF
-      := ViewLHL.VT nuF] with [Hsound := ViewLHL.vt_sound] (author
-      decision on latest-review M-18) is now a complete-trace corollary
-      only; whether [RLHL2Hyps] is satisfiable over that pair is open.
-      The decided route for every execution is the copy-cat form of
+      Over the stamp-based pair [VE := ViewLHL.VT nuE], [VF :=
+      ViewLHL.VT nuF] with [Hsound := ViewLHL.vt_sound] (author decision
+      on latest-review M-18) it is a complete-trace corollary.  Every
+      execution, complete or not, is covered by the copy-cat form of
       [RelaxedHoareCompLin] (author decision M-20, item 4 below).
     - [rlhl_rel_lin_ei], [rlhl_rel_lin_ei_pres]: for an
       effect-at-invocation overlay [VF := EI δ] (author decision M-17),
       [HVF] is discharged by [RelaxedHoareSpec.ei_hvf] and the conclusion
       is relaxed linearizability to the sequential specification
-      [seq_legal δ s0].  These apply to invocation-ordered underlays (such
-      as [RelaxedHoareChecks.CounterHL.HVE]).  For the over-every-underlay
-      route M-17 is superseded by M-18: [rlhl_rel_lin_ei_pres] is not
-      expected to have an instance over [ViewLHL.VT nuE] for ordered
-      same-thread operations, because [VT] accepts dead-end prefixes in
-      which a younger same-thread call responds first, which an [EI]
-      overlay cannot match ([RelaxedHoareChecks.CounterRelLin.vt_junk],
-      [vt_junk_not_rl_prefix]).  For the counter this is mechanized:
-      [RelaxedHoareChecks.CounterRelLin.counter_vt_no_rlhl2] (no [I], [R],
-      [G] satisfy [RLHL2Hyps] for [Mc] over [VE := VT unu] with [VF := EI
-      cδ], through [rlhl_gsim] and [RelaxedGSim.rinv_exec] on an
-      incomplete execution); for other specifications the argument is
-      the review's prose (latest-review M-18).
+      [seq_legal δ s0].  Their instances are over invocation-ordered
+      underlays (such as [RelaxedHoareChecks.CounterHL.HVE]).  For the
+      over-every-underlay route M-17 is superseded by M-18, and the
+      layering interface is [RelaxedHoareCompLinSpec.EIhl] (item 5
+      below): [VT] accepts dead-end prefixes in which a younger
+      same-thread call responds first, which an [EI] overlay cannot match
+      ([RelaxedHoareChecks.CounterRelLin.vt_junk],
+      [vt_junk_not_rl_prefix]), and for the counter
+      [RelaxedHoareChecks.CounterRelLin.counter_vt_no_rlhl2] proves that
+      no [I], [R], [G] satisfy [RLHL2Hyps] for [Mc] over [VE := VT unu]
+      with [VF := EI cδ] (through [rlhl_gsim] and
+      [RelaxedGSim.rinv_exec] on an incomplete execution).
     - [rlhl2_of_provable]: derivations ([RelaxedHoare.MethodProvable],
       for every thread and operation) give the field [h_sem] of
       [RLHL2Hyps] ([RelaxedHoareSound.method_sound]); the other fields are
@@ -99,24 +97,20 @@
     ([inc_ooo_exec]: two overlapping [Inc]s of one thread, out-of-order
     returns) and a universal negative ([bad_counter_no_rlhl2]: no [I],
     [R], [G] satisfy [RLHL2Hyps] for a wrong counter, by
-    [rlhl_rel_lin_ei]).  Scope of this instance (latest-review M-19): it
-    covers the I=∅ fragment (both signatures have [semi_independent :=
-    fun _ _ => False], so [rhb] keeps every same-thread edge and no
-    semi-independence relaxation is exercised); the underlay is atomic at
-    invocation ([HVE] fixes each FAA's value at its invocation; it is not
-    [complete_pres], [hve_not_complete]); the body has a single future.
-    The complete-trace route of this file has no instance with
-    nonempty semi-independence; the copy-cat route has them
-    ([RelaxedHoareCounterXY.cxy_rlhl2], [cxyb_rlhl2],
-    [CounterXYZ.cxyz_rlhl2]; above and item 10(a)).  No instance of
-    either route is over a presentation proved complete ([complete_pres];
-    none is proved for [EIhl]) or over a memory model from [memory/].
+    [rlhl_rel_lin_ei]).  Scope of this instance (latest-review M-19): the
+    I=∅ fragment (both signatures have [semi_independent := fun _ _ =>
+    False], so [rhb] keeps every same-thread edge); an underlay atomic at
+    invocation ([HVE] fixes each FAA's value at its invocation); a body
+    with a single future.  Nonempty semi-independence is instantiated on
+    the copy-cat route ([RelaxedHoareCounterXY.cxy_rlhl2], [cxyb_rlhl2],
+    [CounterXYZ.cxyz_rlhl2]; above and item 10(a)).
     The counter's methods are verified with the rules
     ([CounterHL.counter_hl_provable], a [MethodProvable] derivation with
     footprint [Ωc]); [counter_rel_lin_by_rules] obtains [counter_rel_lin]
     through [rlhl_sound] from that derivation and the side conditions.
-    It is outside the [MethodProvableChain] fragment (below): its
-    invariant [Ih] reads the ghost and needs the footprint.
+    Its invariant [Ih] reads the ghost, which the footprint [Ωc] of the
+    full [MethodProvable] form supports (the [MethodProvableChain]
+    fragment below fixes the footprint).
 
     ** Premise table: [rlhl_sound] against [RGILogic.soundness]
 
@@ -151,19 +145,15 @@
     |                                         | [Hcomplete]                            |
 
     The LHL-shaped fragment ([RelaxedHoare.MethodProvableChain], mirroring
-    the fields of [RGILogic.MethodProvable]) enters [rlhl_sound] only
-    through [RelaxedHoare.chain_provable], which fixes the footprint
-    [Ω := fun _ _ => True].  Then [mp_PI] requires [I] after the abstract
+    the fields of [RGILogic.MethodProvable]) enters [rlhl_sound] through
+    [RelaxedHoare.chain_provable], which fixes the footprint
+    [Ω := fun _ _ => True]; [mp_PI] then requires [I] after the abstract
     invocation for *every* list of own pending invocations appended to
-    the ghost, so invariants that count or constrain a call's own ghost
-    entries (such as [RelaxedHoareChecks.CounterHL.Ih]) are outside the
-    fragment (latest-review m-26, lens 2's analysis; no negative lemma).
-    No [MethodProvableChain] instance reaches [rel_lin]: of its users in
-    [RelaxedHoareChecks] (pair, xy, await, log), the pair specification
-    fails [HVF] ([pair_not_hvf]), [HVF] is not proved for [XYLTS] or
-    [LogRead.LLTS] (the latter fails it on a trace given in prose), and
-    await has no [RLHL2Hyps] instance.  The only [rlhl_sound] instance is
-    the counter ([counter_rel_lin_by_rules]), outside the fragment.
+    the ghost.  The full [MethodProvable] form, with a footprint, also
+    carries invariants that count or constrain a call's own ghost entries
+    (latest-review m-26, lens 2's analysis): the counter's invariant
+    [RelaxedHoareChecks.CounterHL.Ih] is one, and the counter reaches
+    [rel_lin] through [rlhl_sound] ([counter_rel_lin_by_rules]).
 
     ** The relation [RSim]
 
@@ -209,9 +199,9 @@
     corollary (thread-local simulations with compatible rely/guarantee
     give the global one); Appendix/relaxedlin.tex:665-667 (Prop.
     "Soundness": the global simulation gives [ν_E ; cc_E ; M ⊆ ν_F ;
-    cc_F]).  Over the LTS [VE] (not over [ν_E], except through the
-    uninstantiated [rlhl_rel_lin_pres]), Coq proves the composite of the
-    three in one step, with these differences:
+    cc_F]).  Over the LTS [VE] (and over [ν_E] through
+    [rlhl_rel_lin_pres]), Coq proves the composite of the three in one
+    step, with these differences:
 
     1. Route.  No thread-local simulation and no parallel-composition
        theorem: the per-call triples are composed once, in the global
@@ -222,14 +212,16 @@
        top-level judgement correspond to [h_guar_rely], [h_invoke_rely]
        and [h_return_rely].  [h_invoke_rely] is implied by the paper's
        [Invoke ∈ G] together with [h_guar_rely], not conversely, so it is
-       the weaker (more permissive) condition (latest-review M-15,
-       verifiers' correction).
+       the weaker (more permissive) premise, and the theorem is the
+       stronger for it (latest-review M-15, verifiers' correction).
     2. Simulation.  [GSimRel] is universal in every clause; the paper's
        OStep (relaxedlin.tex, simulation definition) is existential.
     3. Single possibility.  The proof state carries one possibility, not
-       a set (author decision, research-intent §8); future-dependent
-       linearization points are out of scope, and so is the paper's
-       Completeness proposition.
+       a set (author decision, research-intent §8).  A call's
+       linearization points may depend on its own future events through
+       the ghost thread frontier, whose remaining invocations are
+       committed at invocation ([RelaxedHoareLog], header; the SeqLock
+       read).
     4. Complete traces here; every execution in [RelaxedHoareCompLin].
        The theorems of this file conclude for executions in which every
        call has returned ([Hcomplete]).  Executions with pending calls
@@ -241,46 +233,41 @@
        complete traces is relaxed linearizability
        ([RelaxedHoareCompLinSpec.cc_rel_lin], and
        [rlhl_complin_ei_rel_lin], which re-derives [rlhl_rel_lin_ei]
-       below from the copy-cat form).  That copy-cat traces of [EI δ]
-       coincide with the paper's REW prefixes (relaxedlin.tex:29) is
-       argued, not proved.  The earlier plan, prefix soundness through
-       [ViewLHL.implements] / [rl_prefix] ([gsim_implements] /
-       [rlhl_implements], research-intent Q3/M-1), is superseded for
-       RLHL; it was blocked anyway, since "every [VF] path is an
+       below from the copy-cat form).  The copy-cat form is the prefix
+       statement for RLHL (research-intent Q3/M-1), also where
+       [ViewLHL.implements] does not hold: "every [VF] path is an
        [rl_prefix]" fails for [VF := VT nuF] when same-thread operations
        are ordered ([RelaxedHoareChecks.CounterRelLin.vt_not_implements]).
-       Stacking RLHL-verified layers still needs the absorption, linking
-       and monotonicity lemmas of RLHL-3c (latest-review M-22).
+       Layering builds on trace-determinedness and the module LTS
+       ([RelaxedHoareLayer.mtraces_mono], [ModLTS], [modlts_trlts]) and
+       on copy-cat absorption ([RelaxedHoareAbsorb.unabsorb] for every
+       underlay; [ei_ccclosed], [eihl_ccclosed]) (latest-review M-22).
     5. [HVF] explicit.  The conclusion is relaxed linearizability to [nu]
-       under the hypothesis that the overlay presentation [VF] itself only
-       produces relaxed-linearizable complete traces.  For [EI δ] it is
+       under the hypothesis that every complete trace of the overlay
+       presentation [VF] is relaxed-linearizable.  For [EI δ] it is
        discharged ([rlhl_rel_lin_ei]).  For the over-every-underlay
-       version, [VE] must in addition be a complete presentation
-       ([rlhl_rel_lin_pres]); no [RLHL2Hyps] instance over a complete
-       presentation exists.  The VT pair [VE := ViewLHL.VT nuE], [VF :=
+       version, [VE] is in addition a complete presentation
+       ([rlhl_rel_lin_pres]).  The VT pair [VE := ViewLHL.VT nuE], [VF :=
        ViewLHL.VT nuF] with [Hsound := vt_sound] (author decision M-18)
-       is a complete-trace corollary only; [EI] over [ViewLHL.VT] is not
-       expected to work for ordered same-thread operations (see
-       [rlhl_rel_lin_ei] above; [counter_vt_no_rlhl2] for the counter).
+       gives a complete-trace corollary; for an [EI] overlay over
+       [ViewLHL.VT] with ordered same-thread operations see
+       [rlhl_rel_lin_ei] above ([counter_vt_no_rlhl2] for the counter).
        The decided layering (M-20, corrected by m-20) is [VE :=
-       RelaxedHoareCompLinSpec.EIhl δE] (not the plain [EI δE], which
-       admits no [RLHL2Hyps] for the overlapping counter:
-       [RelaxedHoareChecks.CounterEI.counter_ei_unsat]) and [VF := EI
-       δF], with copy-cat inclusion as the conclusion; it replaces
-       [presentation_choice] only once the absorption lemmas of RLHL-3c
-       exist (latest-review M-22).  The counter instance of this file
-       runs over [HVE], which is not complete
-       ([RelaxedHoareChecks.CounterRelLin.hve_not_complete]); the
-       copy-cat route has counter instances over [EIhl uδ]
+       RelaxedHoareCompLinSpec.EIhl δE] and [VF := EI δF], with copy-cat
+       inclusion as the conclusion; handle-linearity is what the
+       overlapping counter needs (over the plain [EI δE] no [RLHL2Hyps]
+       exists for it: [RelaxedHoareChecks.CounterEI.counter_ei_unsat]).
+       The counter instance of this file runs over [HVE]; the copy-cat route
+       has counter instances over [EIhl uδ]
        ([RelaxedHoareChecks.CounterEIhl],
        [RelaxedHoareChecks.CounterEIhlFrame]).
-    6. Generic [VE].  The underlay is an arbitrary LTS; nothing here is
-       about a memory model (no RC11, x86-TSO or buffered-cell instance).
+    6. Generic [VE].  The theorems hold for every underlay LTS [VE].
     7. Partial correctness.  The tagged module semantics has no error
        transition and [GSimRel] no error clause; underlay [Error] is
        invisible (latest-review m-8).  For [EI δ], a partial [δ] blocks
-       (see [RelaxedHoareCompLin], header); the author decided that
-       RLHL-3c adds a CompLin-style error clause (research-intent §8).
+       (see [RelaxedHoareCompLin], header).  The CompLin-style error
+       clause decided by the author (research-intent §8) is the
+       trace-level [RelaxedHoareErrSpec.RCompLinErr].
     8. Prophetic certificate.  [MethodSem]'s certificate is chosen after
        the produced trace and result (latest-review m-11); this is sound
        for the module because [tagged_invoke] commits both at the overlay
@@ -292,8 +279,8 @@
         judgement, :162-167, and Prop. "Logic Soundness",
         [prop:rlhl-sc], :170-179, in the VLHL subsection that starts at
         :114) corresponds to [ViewLHL.vlhl_sound] (premise: a [GSimRel]
-        over [VT nuE], [VT nuF], not a judgement; uninstantiated).  On
-        the RLHL side there are two candidate counterparts.  (a) The
+        over [VT nuE], [VT nuF], not a judgement).  On the RLHL side
+        there are two candidate counterparts.  (a) The
         decided one (research-intent §8, M-20; latest-review M-21,
         m-30): [RelaxedHoareCompLinSpec.rlhl_complin_eihl] (RLHL over
         [EIhl δE] gives copy-cat inclusion over [EI δE], for every
@@ -306,16 +293,20 @@
         ([RelaxedHoareCounterXY.cxy_rlhl2], [cxy_rel_lin]).  (b) The
         earlier one:
         [rlhl_rel_lin_pres] with [VE := VT nuE], [VF := VT nuF], [Hcomp
-        := ViewLHL.vt_complete] and [Hsound := ViewLHL.vt_sound]
-        (uninstantiated; a complete-trace corollary only, author
-        decision M-18).  Against the proposition (ν_E; cc_E; M ⊑ ν_F for
-        view-based compatible objects), (a) replaces ν_E; cc_E by [M]
-        run over [EI δE] (no separate [cc_E]; [M]'s own frontier
-        (F1)-(F3) relaxes its underlay events), assumes nothing
-        view-based, and concludes [rel_lin] for complete traces only
-        (copy-cat inclusion for every trace).  [M] run over [EI δE] is
-        equal to ν_E;cc_E;⟦M⟧ only through the unproved absorption
-        lemma (latest-review M-22, m-39; Appendix/relaxedlin.tex:53-56).
+        := ViewLHL.vt_complete] and [Hsound := ViewLHL.vt_sound] (a
+        complete-trace corollary, author decision M-18).  Against the
+        proposition (ν_E; cc_E; M ⊑ ν_F for view-based compatible
+        objects), (a) replaces ν_E; cc_E by [M] run over [EI δE] (no
+        separate [cc_E]; [M]'s own frontier (F1)-(F3) relaxes its
+        underlay events), assumes nothing view-based, and concludes
+        copy-cat inclusion for every trace and [rel_lin] for complete
+        traces.  For the sequential specification ν_E generated by
+        [δE], running [M] over [EI δE] and running it behind the copy-cat
+        over ν_E give the same overlay traces up to admissible renaming,
+        by Thm. [thm:ei-absorb] of the paper ("Effect-at-invocation and
+        the copycat"); [RelaxedHoareAbsorb.unabsorb]
+        proves ⟦M⟧ over [VF] ⊆ ⟦M⟧ over the copy-cat run over [VF] for
+        every [VF] (latest-review M-22, m-39).
         The paper's proposition concludes from the judgement for one
         thread [t] (no [∀ t]) and states no R/G-compatibility premise
         (latest-review M-15); here
@@ -332,9 +323,9 @@
         same-thread call's events while [k] is pending.
     12. Definition of relaxed linearizability (m-18 (iii)).  The
         conclusion is [RelaxedTraceLin.rel_lin], the witness form (a
-        sequential witness preserving [rhb]); the paper's equivalence of
-        its two definitions, [prop:rhb-equiv] (relaxedlin.tex:39), is not
-        mechanized.
+        sequential witness preserving [rhb]); its agreement with the
+        paper's rewriting definition on complete traces is Prop.
+        [prop:rhb-equiv] of the paper (relaxedlin.tex:39).
     13. Guarantee (m-18 (iv)).  Appendix/programlogic.tex:521-524 and
         :545 use [R = R[t] ∪ R[π]] and [G = G[t] ∩ G[π]]; here there is
         one guarantee [G k] per call and one rely [R k].

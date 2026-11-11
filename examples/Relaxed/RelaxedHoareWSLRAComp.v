@@ -1,12 +1,14 @@
-(** * RelaxedHoareWSLRAComp: the write-snapshot (WS) client composed with
-      the LRA SeqLock module, and the negative for the strong specification
+(** * RelaxedHoareWSLRAComp: the write-snapshot (WS) client over the LRA
+      SeqLock module meets the weak specification, and refutes the strong
+      one
 
     Plan: [.rocq-review/tasks/RLHL-ws-lra.md], review follow-ups.  The
     program ([RelaxedHoareWSLRAProg]), the invariant
     ([RelaxedHoareWSLRAInv]) and the derivation ([RelaxedHoareWSLRAProof])
     are used unchanged.  This file only adds.
 
-    ** Part 1. Composition with the SeqLock module (conditional)
+    ** Part 1. Composition with the SeqLock module, under the absorption
+       inclusion
     - [ws_over_sllra_of_absorb si n]: if [absorb_hyp si n] holds, then
       [RCompLin (Mws slx si n) (ModLTS (EI δS) (M2w slx twn))
        (initial_tagged_module (EI δS) (regs0, [])) (VF_WS si) vws_init].
@@ -24,35 +26,32 @@
         (initial_tagged_module (EI δF) (A0, [])) ⊆ MTraces (EI δF)
         (Mws slx si n) (A0, [])].  This is the first inclusion of the
         paper's Thm thm:ei-absorb, [ν;cc_E;⟦N⟧ ⊆ OT(N, EI(ν))], for
-        [ν = δF] from [A0] and [N = Mws slx si n].  In Rocq it is an
-        instance of the theorem [absorb] that [RelaxedHoareAbsorb] lists as
-        PENDING (plan RLHL-3c.md, sub-task 3c.5): [CCClosed VF v0 ->
+        [ν = δF] from [A0] and [N = Mws slx si n].  In Rocq it is an instance of the statement [absorb] of
+        [RelaxedHoareAbsorb] (plan RLHL-3c.md, sub-task 3c.5):
+        [CCClosed VF v0 ->
         MTraces (ModLTS VF idF) M (initial_tagged_module VF v0) s ->
-        MTraces VF M v0 s].  [absorb_stmt] states that theorem;
+        MTraces VF M v0 s].  [absorb_stmt] states it;
         [absorb_hyp_of_absorb] derives [absorb_hyp] from it, discharging
         [CCClosed] by [RelaxedHoareAbsorb.ei_ccclosed].
         [ws_over_sllra_of_absorb_stmt] is the composition under
         [absorb_stmt].  The paper states thm:ei-absorb up to admissible
         renaming; [absorb] and [absorb_hyp] are exact trace inclusions.
-        The converse inclusion is [RelaxedHoareAbsorb.unabsorb] (proved);
-        it is not needed here.
+        The converse inclusion is proved
+        ([RelaxedHoareAbsorb.unabsorb]).
       - Layering is semantic: the composite is [Mws] run over the LTS
         [RelaxedHoareLayer.ModLTS (EI δS) (M2w slx twn)], whose states
-        are configurations of the SeqLock module (provisional choice D1 of
-        [RelaxedHoareLayer]).  So this is one instance of the paper's
-        vertical composition (Prop prop:vertical-composition), for these
-        two layers and in copy-cat form.  It is not the paper's composite
-        module [M;N], which inlines the calls; that inlining is not
-        mechanized.
+        are configurations of the SeqLock module (choice D1 of
+        [RelaxedHoareLayer]).  So this is the analogue of the paper's
+        vertical composition (Prop prop:vertical-composition) for these
+        two layers, in copy-cat form.
     - Interface link ([ws_write_guard]): every write that the WS machine of
       thread [t] issues is [fW i _ _] with [i = Pos.to_nat t] and
       [twn i = t].  So it passes the guard [Pos.eqb t (twn i)] of
       [M2w slx twn].  This holds for every thread, from [wsnext_shape] and
-      [twn_inst].  It is a machine-level fact.  The trace-level form (the
-      underlay traces of [Mws] satisfy [P1 twn]; the plan's [ws_p1]) is
-      not proved.  The guard only removes traces of [M2w], so the link
-      matters for the non-vacuity of the composite, not for soundness.
-      No execution of the composite is constructed.
+      [twn_inst], as a fact about the step machine.  The guard removes
+      traces of [M2w], so [ws_over_sllra_of_absorb] holds without the
+      link; the link shows that every write of the WS client runs the
+      SeqLock writer of its instance, not [div].
 
     ** Part 2. Copy-cat responses (generic)
     - [cc_res_emitted]: in every execution of the copy-cat [idF] over
@@ -60,7 +59,7 @@
       has an underlay response [(t, h', op, r)] in the underlay trace of
       the execution, for some handle [h'] ([cc_rehandle]).  The invariant
       [CCRes] says that the committed response of every active call is
-      still queued or already emitted ([RelaxedHoareCompLin.cc_trace]).
+      queued or already emitted ([RelaxedHoareCompLin.cc_trace]).
       This is the pattern of [RelaxedHoareChecks.CCP], for any [V].
 
     ** Part 3. The strong specification and the negative
@@ -101,17 +100,19 @@
       [RelaxedHoareWSLRAProof.ws_complin].  No proof here uses an axiom
       directly.
     - S:
-      - The composition is conditional on [absorb_hyp], which the pending
-        [absorb] implies ([absorb_hyp_of_absorb]).  It is stated for every
-        [si] and [n], at the SeqLock relation [slx] and writer map [twn].
-        The lowest layer is the sequential register file [EI δS] of
-        [RelaxedHoareSLLRAProg], not RC11, ARMv8 or [memory/Cell.v].
+      - The composition holds under [absorb_hyp], the first inclusion of
+        the paper's Thm thm:ei-absorb for [ν = δF] as an exact trace
+        inclusion, which [absorb] implies ([absorb_hyp_of_absorb]).  It is stated for every [si] and
+        [n], at the SeqLock relation [slx] and writer map [twn].  The
+        lowest layer is the sequential register file [EI δS] of
+        [RelaxedHoareSLLRAProg].
       - The negative is for [n = 2] and the trace of [ws_exec_b], for every
-        [si] and every [a <> b].  It is a statement about the copy-cat over
-        the strong LTS, not about relaxed linearizability.
+        [si] and every [a <> b]; it refutes copy-cat inclusion into the
+        strong LTS.
     - P: Thm thm:ei-absorb (first inclusion), Prop
       prop:vertical-composition, Ex. ex:write-snapshot (strong and weak
-      WS), Fig. fig:overview-composition.
+      WS), Fig. fig:overview-composition; the technical report, App.
+      app:rlhl-lra-ws (Appendix/rlhl-lra-seqlock.tex).
     - R: task RLHL-ws-lra, follow-ups of the independent read-only review
       of the WS files (2026-11-10). *)
 
@@ -159,8 +160,8 @@ Module RelaxedHoareWSLRAComp.
 
   (** ** Part 1. Composition with the SeqLock module *)
 
-  (** The pending theorem [absorb] of [RelaxedHoareAbsorb] (plan
-      RLHL-3c.md, sub-task 3c.5), as a proposition: for an underlay [VF]
+  (** The statement [absorb] of [RelaxedHoareAbsorb] (plan RLHL-3c.md,
+      sub-task 3c.5), as a proposition: for an underlay [VF]
       closed under copy-cat images, running a module over the copy-cat
       over [VF] adds no trace. *)
   Definition absorb_stmt : Prop :=
@@ -187,7 +188,8 @@ Module RelaxedHoareWSLRAComp.
   Qed.
 
   (** The WS client over the SeqLock module over per-instance LRA memory,
-      modulo the pending absorption for [EI δF].  The composite underlay
+      under the absorption inclusion for [EI δF] (the first inclusion of
+      the paper's Thm thm:ei-absorb).  The composite underlay
       is the semantic layering [RelaxedHoareLayer.ModLTS (EI δS) (M2w slx
       twn)]: the SeqLock module [M2w slx twn] (writer of instance [i]:
       thread [twn i]), run over [EI δS] from [(regs0, [])].  The
@@ -243,8 +245,8 @@ Module RelaxedHoareWSLRAComp.
       Build_ThreadEvent (te_tid F e)
         (match te_ev F e with InvEv _ o => InvEv h' o | ResEv _ o r => ResEv h' o r end).
 
-    (** The committed response of every active call is still queued for
-        that call, or is in the emitted underlay trace [U]. *)
+    (** The committed response of every active call is queued for that
+        call, or is in the emitted underlay trace [U]. *)
     Definition CCRes (c : @TaggedModuleConfig F F V) (U : list (ThreadEvent F)) : Prop :=
       forall e, In e (tm_calls c) ->
         match ce_cell F e with

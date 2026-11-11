@@ -9,9 +9,16 @@ Require Import RGILogicSet.
 Require Import CompLin.
 Require Import CompLinSound.
 
-(** Paper-facing exports for the set-of-possibilities logic.  The general
-    context-transforming frame rule is [RGILogicSet.RGILogic.provable_frame];
-    [provable_frame_same_context] is its context-preserving companion. *)
+(** Paper-facing exports for the set-of-possibilities logic.
+    [framed_logic_soundness_CompLin]: a module whose methods are provable
+    in the set-of-possibilities logic, for per-thread valid rely,
+    guarantee and invariant such that, under the invariant, each thread's
+    guarantee and its invocation and return steps lie in the relies of
+    the other threads, satisfies Compositional Linearizability
+    ([CompLin.CompLin]) from every initial state satisfying the invariant.
+    The general context-transforming frame rule is
+    [RGILogicSet.RGILogic.provable_frame]; [provable_frame_same_context] is
+    its context-preserving companion. *)
 Module PaperTheorems.
   Import Reg LinCCALBase LTSSpec Lang Semantics.
   Import AssertionsSet.

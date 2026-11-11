@@ -22,8 +22,8 @@
 
     The categories of the Counter and of [nxt] are parameters ([CCats]):
     the proof uses only that each of [own] and [nxt] has [I = ∅] (it never
-    uses a cross-object edge), so it holds for a COH, RC or TSO counter
-    alike.  No barrier and no dependency is needed.
+    uses a cross-object edge), so it holds for every [C : CCats], a COH,
+    RC or TSO counter alike.  No barrier and no dependency is needed.
 
     [ticketlock_S1], [ticketlock_S1_ord]: on every complete execution by
     clients that alternate [acq]/[rel], the call-ful TicketLock
@@ -884,10 +884,10 @@ Module TicketLockCOH.
 
     (** The call-ful operations linearize at their own calls; the silent
         ones may be placed anywhere (also several times). *)
-    (** This only says the specification accepts every placement of the
-        silent ops; it does not by itself relate the placement to program
-        order or real time.  A client layer chooses a placement consistent
-        with those (see [ex2_silent_after_gt] and [SeqLockTower]). *)
+    (** The specification accepts every placement of the silent ops, so a
+        client layer is free to choose the placement that fits its
+        program order and real time (see [ex2_silent_after_gt] and
+        [SeqLockTower]). *)
     Theorem ticketlock_S1_any_placement L :
       (forall q, In q L -> In q (all_ops X)) ->
       filter (callful X) L = WC.isort (lpq X) (callful_ops X) ->
@@ -925,7 +925,7 @@ Module TicketLockCOH.
   (** Each window is one call on [own], so the TicketLock exports the
       Counter's categories: with a plain counter these are exactly the
       categories [SeqLockCOH] assumed ([plainTL]); with an RC counter they
-      still satisfy [K_ok], the only assumption of the SeqLock proof. *)
+      satisfy [K_ok] as well, the only assumption of the SeqLock proof. *)
   Definition tl_cats (C : CCats) : SL.TLCats :=
     {| SL.k_acq := k_inc C; SL.k_rel := k_inc C; SL.k_gt := k_get C; SL.k_tt := k_get C |}.
 

@@ -1,9 +1,9 @@
 (** Assertions and delayed-event obligations for the relaxed future logic.
 
-    Used only by the superseded [RelaxedLogic] (and its examples in
+    Clients: [RelaxedProofState] and [RelaxedLogic], with its examples in
     [examples/Relaxed/SemanticsExamples.v] and the comparison in
-    [examples/Relaxed/RelaxedHoareChecks.v]).  The current RLHL
-    ([RelaxedHoare*]) does not import this file. *)
+    [examples/Relaxed/RelaxedHoareChecks.v].  RLHL
+    ([models/simlin/RelaxedHoare*.v]) is independent of this file. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Relations.Relation_Definitions.
@@ -157,7 +157,7 @@ Module RelaxedAssertions.
 
     (** A program may move past a command once it has installed one of
         these obligations.  The obligation, rather than the continuation's
-        assertion, remembers the update that still has to be performed when
+        assertion, remembers the update that remains to be performed when
         the scheduler consumes the event. *)
     Record EventObligation : Type := {
       obligation_event : ScheduledEvent E F;

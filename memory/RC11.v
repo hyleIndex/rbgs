@@ -23,10 +23,12 @@
     through them.
 
     Prop. mem:prop:rc11: (D1) and (D2) imply COHERENCE
-    ([rc11_coherence], [rc11_containment]).  They do not imply
-    NO-THIN-AIR (load buffering, [Litmus.v]), and RC11 does not imply
-    (D2) (ISA2 with release/acquire, [Litmus.v]); the two models are
-    incomparable, and Δ4/Δ5 of the paper are exactly these two witnesses. *)
+    ([rc11_coherence], [rc11_containment]), for every well-formed
+    candidate and witness and every admissible [pre].  [Litmus.v]
+    separates the two models in both directions: (D1) and (D2) allow load
+    buffering, which NO-THIN-AIR forbids ([Litmus.LB], Δ4 of the paper),
+    and forbid ISA2 with release/acquire, which RC11 allows ([Litmus.ISA2],
+    Δ3), so the two models are incomparable. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Relations.Relation_Definitions.

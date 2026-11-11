@@ -1,5 +1,7 @@
 # Refinement-based game semantics
 
+**Relaxed Linearizability artifact.** [`ARTIFACT.md`](ARTIFACT.md) maps every mechanized result of the paper and its technical report to its file, theorem names and axioms; `make examples/ArtifactChecks.vo` checks them all at once.
+
 ## Setup
 
 1. Clone this project and its submodules,

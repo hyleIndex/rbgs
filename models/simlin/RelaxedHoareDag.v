@@ -596,7 +596,7 @@ Module RelaxedHoareDag.
 
     (** ** The certificate family *)
 
-    (** Slot [y] is still to be emitted when the remaining events are [l]. *)
+    (** Slot [y] remains to be emitted when the remaining events are [l]. *)
     Definition rem (Γ : list (Slot VE VF)) (l : list (TaggedEvent E)) (y : nat) : Prop :=
       exists sy m, nth_error Γ y = Some sy /\ In m l /\ untag m = untag (sl_ev sy).
 

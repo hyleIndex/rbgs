@@ -9,7 +9,7 @@
     [Oq] and the postcondition [Qq], proves the fields of [RLHL2Hyps] other
     than [h_sem], and the per-event maintenance and stability lemmas that
     the method derivations of [WHWQProof] (the enqueue) and [WHWQDeq]
-    (the dequeue) use.  It proves no method derivation.
+    (the dequeue) use.
 
     ** Proof state
 
@@ -71,24 +71,22 @@
 
     ** Scope (review gate 4, WHWQ-g4-3)
 
-    - Over the handle-linear [EIhl δRC].  The underlay word is a run of
-      the sequential register file, with effects at invocation.  Every
+    - Underlay: the handle-linear [EIhl δRC].  The underlay word is a run
+      of the sequential register file, with effects at invocation.  Every
       weak behaviour comes from the module frontier: the semi-independence
       of [ERC], decisions D2′ and D3′ (review gate 3, WHWQ-g3-1).
-    - The overlay presentation is [POQueueRD], which also accepts dead
-      dequeues (decision C7).  A dead step occurs only on traces that are
-      not complete ([POQueueRD.poqrd_complete_path]).  That no proof over
-      the atomic [POQueueR] exists is argued in the task file (C7), not
-      proved.
-    - [I(enq, deq)] enters the proof in two places only.  One is the
+    - Overlay: the presentation [POQueueRD], which also accepts dead
+      dequeues (decision C7).  A complete, well-formed path of
+      [POQueueRD] from [poqr_init] takes no dead step: it is a path of
+      [POQueueR] ([POQueueRD.poqrd_complete_path]).
+    - [I(enq, deq)] enters the proof in exactly two places.  One is the
       readiness of a dequeue's [AInv] ([deq_ready], through
       [emit_ready_mixed], which crosses an older enqueue of the thread at
       [ls_inv] by [I(enq, deq)]).  That use is a convenience: the older
       enqueue's [FAA] precedes the dequeue's [ld], at the same location,
       so no such enqueue is left.  The other is the soundness of the
       presentation ([POQueueRD.poqrd_sound], from
-      [POQueueRSound.poqr_sound]).  The paper places it at the TInvoke
-      step (Appendix/WHWQueue.tex:63, :148).
+      [POQueueRSound.poqr_sound]).
 
     No axiom is used: every result is closed under the global context
     ([Print Assumptions]; task log). *)

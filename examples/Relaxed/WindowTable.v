@@ -14,8 +14,9 @@
     - the first call orders at least what the overlay operation orders
       before itself ([in_le]).
 
-    The only place the old proof used the fence modes was order
-    reflection ([WindowComposition.cross_reflect]); here it is [transfer].
+    The fence modes enter the proof of [WindowComposition] in one place,
+    order reflection ([WindowComposition.cross_reflect]); here that step
+    is [transfer].
 
     Part 1: the theorem, and [window_composition_sequential]: a client
     that never overlaps its own operations needs no inheritance.  Part 2: the four fence modes are the rectangular
@@ -24,7 +25,8 @@
     is an instance ([wc_is_special_case]).  Part 3: identity windows
     always inherit.  Part 4: tables and rectangularity: TSO's preserved
     program order is rectangular; selective barriers and RCsc
-    release/acquire are not. *)
+    release/acquire are not, and the theorem of Part 1, stated for every
+    table, covers them. *)
 
 From Stdlib Require Import List Sorting.Sorted Sorting.Permutation.
 From Stdlib Require Import Arith.PeanoNat micromega.Lia.

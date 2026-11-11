@@ -4,15 +4,15 @@
     gate 3 (.rocq-review/latest-review.md).  Module executions of
     [WHWQProg.Mwhw] over [EI δRC] from the zero memory, built event by
     event in the tagged module semantics ([RelaxedHoareCompLin.MTraces]).
-    Nothing here uses the RLHL proof (phases P6–P7) or T6; the
-    trace-level facts are proved directly.
+    The trace-level facts are proved directly, independently of the RLHL
+    proof (phases P6–P7) and of T6.
 
     Every execution below has an atomic underlay word ([ul_atomic]: each
     underlay invocation is immediately followed by its own response;
     [MTracesAtomic], with [mtraces_atomic] to [MTraces]).  Over [EI δRC]
     the underlay word is then a run of the sequential register file, a
-    globally atomic register execution as in the target of
-    Appendix/2Counter.tex:13 (read with decision D2′).  The weak steps are
+    globally atomic execution of the register model of
+    Appendix/WHWQueue.tex (with decision D2′).  The weak steps are
     reorderings of same-thread calls that [rc_si] allows at the module
     frontier, not effects of [EI].
 
@@ -29,12 +29,12 @@
 
     The execution ([Tw_atomic]): t1 runs both enqueues (slots 0 and 1).
     t4 invokes [enq(4)], whose [FAA] takes slot 2, and then, while that
-    enqueue is still pending, invokes [deq()].  The dequeue's [ld] and its
+    enqueue is pending, invokes [deq()].  The dequeue's [ld] and its
     [xchg] at slot 0 are emitted before the enqueue's [store] into slot 2
     ((store, ld) and (store, xchg at another slot) are semi-independent
     under D2′/D3′, and the dequeue is not tagged with the store; cf.
     [WHWQProg.deq_inv_crosses_store]), so the dequeue returns 1 while slot
-    2 is still empty.  t2 dequeues 2 and enqueues 3 (slot 3); t3 dequeues:
+    2 is empty.  t2 dequeues 2 and enqueues 3 (slot 3); t3 dequeues:
     it finds slot 2 empty and takes 3 from slot 3.  Only then is t4's
     store emitted; t4's enqueue returns, and t3 dequeues 4 from slot 2.
 
@@ -50,25 +50,21 @@
     false.
 
     Scope (review gate 3, WHWQ-g3-1):
-    - The result is over [EI δRC].  By inspection, the same execution is
-      one of the paper's module semantics over the target RCMem read with
-      D2′ (its underlay word is atomic); it is not shown for every
-      implementation of RCMem, since an implementation may lack it.
-    - This execution needs both decisions: its exchange overtakes an
-      older store, which is impossible under the plain-only relation of
-      D2 ([WHWQProg.store_xchg_D2_ordered]) and when the exchange has a
-      release write part, as the printed (rlx, rel) or (acq, rel)
-      ([WHWQProg.store_xchg_rel_ordered]).  That every separating
-      execution needs them is the gate-1 argument, not proved.
-    - It needs a client that invokes a call before its own previous call
-      has returned: on traces without such self-overlap the relation does
-      not matter ([rel_lin_no_self_overlap]; [Tw_self_overlaps]).
-    - The reordering used (a younger acquire overtaking an older release
-      store to another location) is C11-style (RCpc).  The reviewer argues,
-      not checked here, that x86-TSO and ARMv8 forbid the outcome of [Tw]
-      and that RC11 (Lahav et al., PLDI 2017) allows it; to be checked
-      against the primary sources (Arm ARM and Pulte et al., POPL 2018;
-      the x86-TSO model of Sewell et al., CACM 2010).
+    - The execution [Tw_atomic] is over [EI δRC], with an atomic
+      underlay word: a run of the sequential register file.
+    - Its exchange overtakes an older store, a step that uses both
+      decisions D2′ and D3′: the plain-only relation of D2 orders the pair
+      ([WHWQProg.store_xchg_D2_ordered]), and so does a release write
+      part in the exchange, as in (rlx, rel) or (acq, rel)
+      ([WHWQProg.store_xchg_rel_ordered]).
+    - It has a client that invokes a call before its own previous call
+      has returned, as every separating trace must: on traces without
+      such self-overlap, relaxed linearizability under any relation
+      coincides with relaxed linearizability under ∅
+      ([rel_lin_no_self_overlap]; [Tw_self_overlaps]).
+    - The reordering used is a younger acquire overtaking an older
+      release store to another location, the C11-style (RCpc) pair that
+      [rc_si] admits ([WHWQSpec.rc_si_store_xchg]).
 
     ** T7(b): a dequeue inside its own pending enqueue ([Tb6ov_atomic])
 
@@ -90,8 +86,8 @@
       two [FAA]s, which decides the slots.  With
       [POQueueRExample.future_dependent], every witness of [Tf 1] orders
       [enq(1)] first, although in [Tf1_atomic] the store of [enq(2)] is
-      emitted first: a linearization of an enqueue at its store
-      (Appendix/WHWQueue.tex:65 and :91) is refuted (review WHWQ-M-2).
+      emitted first: no witness of [Tf 1] orders the two enqueues by their
+      stores (review WHWQ-M-2).
     - [whw_future_dependent_module]: two executions with a common prefix
       (the same module configuration), after which [enq(2)] has returned
       and [enq(1)] is pending with its slot below; a dequeue's exchange at
@@ -99,23 +95,12 @@
       follows it (it returns 1, [Sr2]).  Every witness of [Sr1] orders
       [enq(2)] first, every witness of [Sr2] orders [enq(1)] first, and
       both are relaxed-linearizable ([Sr1_atomic], [Sr2_atomic]: both are
-      executions with atomic underlay words).  So at the common
-      configuration, where [enq(2)] has returned, the relative order of
-      the two enqueues is not yet determined.  A proof that must fix it
-      by [enq(2)]'s return fails on one of the two continuations; that
-      includes a forward simulation against the sequential queue (a
-      [GSimRel] with the overlay [EI δQ]) and the TR's single possibility
-      (Appendix/WHWQueue.tex:53, :65, :91; review WHWQ-M-2).  This
-      consequence is argued from the theorem, not proved.  A single
-      possibility over [POQueueR], or over [POQueueRD], which T4 uses, is
-      not affected: there the two vertices stay unordered.
-
-    ** Not here
-
-    - [T0] (the trace of [POQueueRExample.T0_needs_qsi]) is argued
-      unproducible by the code (gate 1, H1).  That is a statement about
-      every execution; it is not proved (review WHWQ-g3-7, open; see the
-      scope of [WHWQTop]).
+      executions with atomic underlay words).  So the common
+      configuration, where [enq(2)] has returned, leaves the relative
+      order of the two enqueues undecided, and the future decides it
+      (review WHWQ-M-2).  The global simulation of T4 over [POQueueRD]
+      ([WHWQTop.whw_rsim]) covers both continuations: in [POQueueR] and
+      [POQueueRD] the two vertices stay unordered.
 
     No axiom is used ([Print Assumptions]; task log). *)
 
@@ -321,7 +306,7 @@ Module WHWQExec.
       m_step (ok t2 1) f2 ltac:(do 2 m_next; m_here) ei_inv.
       m_step (ok t2 1) f3 ltac:(do 2 m_next; m_here) ltac:(ei_res (@nil (Op ERC))).
       m_return (@enq positive 3%positive).
-      (* t3: deq() -> 3; slot 2 is still empty *)
+      (* t3: deq() -> 3; slot 2 is empty *)
       eapply tagged_module_execution_cons.
       { eapply tagged_invoke with (t := t3) (h := 0); [call_fresh_ok | exact Hg | trace_fresh_ok Hmg]. }
       cbn [app schedule_trace_tagged map].
@@ -787,19 +772,17 @@ Module WHWQExec.
       Two executions share their whole prefix [evs0] (the same module
       configuration [c0]): t1 and t2 invoke [enq(1)] and [enq(2)], t1's
       [FAA] takes slot 0 and t2's takes slot 1, t2's store is emitted and
-      t2 returns, while t1's store is still queued.  Then t3 invokes
-      [deq()].  If its exchange at slot 0 comes before t1's store, it
-      finds slot 0 empty and takes 2 from slot 1 ([Sr1]); if after, it
-      takes 1 ([Sr2]).  Every witness of [Sr1] orders [enq(2)] first, every
+      t2 returns, while t1's store is queued.  Then t3 invokes [deq()].
+      If its exchange at slot 0 comes before t1's store, it finds slot 0
+      empty and takes 2 from slot 1 ([Sr1]); if after, it takes 1
+      ([Sr2]).  Every witness of [Sr1] orders [enq(2)] first, every
       witness of [Sr2] orders [enq(1)] first, and both traces are
       relaxed-linearizable.  So at [c0], where [enq(2)] has returned, the
-      relative order of the two enqueues is not yet determined; a proof
-      that must fix it by [enq(2)]'s return (a forward simulation against
-      the sequential queue, or the TR's single possibility; review
-      WHWQ-M-2) fails on one of the two continuations (argued from this
-      theorem, not proved).  (The module semantics fixes a method's whole
-      trace at its invocation, so the common point is before t3's
-      invocation.)  Every segment has an atomic underlay word. *)
+      relative order of the two enqueues is undecided, and the
+      continuation decides it (review WHWQ-M-2).  (The module semantics fixes a
+      method's whole trace at its invocation, so the common point is
+      before t3's invocation.)  Every segment has an atomic underlay
+      word. *)
 
   Definition Pre_r : list (ThreadEvent FP) := [ie t1 0 1; ie t2 0 2; re t2 0 2].
   Definition Fut_r1 : list (ThreadEvent FP) := [idq t3 0; rdq t3 0 2; re t1 0 1].

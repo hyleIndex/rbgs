@@ -1,4 +1,9 @@
-(** * Two writers under TSO: what a blocking timeline presentation loses
+(** * Two writers under TSO: the store-buffer reordering as an overlapping relaxed trace
+
+    Relaxed linearizability expresses the reordering of two writers'
+    stores by overlap: the canonical trace of the reordered run is relaxed
+    linearizable ([reorder_rel_lin]), and a futures-style possibility run
+    verifies it ([poss_run_rel_lin]).
 
     Memory with two locations [x] ([true]) and [y] ([false]), lifted with
     [ViewLift] and the TSO dependency table: a read need not follow an
@@ -18,8 +23,7 @@
       and a blocking presentation responds when the store is issued.
     - [reorder_run]: the run in which thread 2's write responds first
       exists.  The two runs differ only in the order of steps of different
-      threads.  (That a blocking client cannot tell the two orders apart is
-      not formalized here.)
+      threads.
     - [reorder_canon], [reorder_rel_lin]: the canonical relaxed trace of
       that run delays thread 1's response past thread 3's read of [x]:
       thread 1's write overlaps the read.  This trace is relaxed
@@ -27,7 +31,7 @@
     - [issue_trace_not_rel_lin]: the trace in which thread 1's write
       responds before thread 2's write is invoked is not relaxed
       linearizable.  So relaxed linearizability expresses the behaviour by
-      overlap, not by the issue order either.
+      overlap, not by the issue order.
     - [poss_run_rel_lin]: the same overlapping trace, verified with a
       futures-style possibility run in [ViewPossibility] whose abstract
       responses form the run of [reorder_run].  This shows that the

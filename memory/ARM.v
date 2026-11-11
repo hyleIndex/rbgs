@@ -13,13 +13,15 @@
 
     The dependency relations [addr], [data], [ctrl] are data of the
     candidate; each relates a read to a [po]-later operation, and [ctrl] is
-    already closed under [po] to the right.  The only assumption about the
-    relaxed happens-before [pre] is the wait placement (W),
+    already closed under [po] to the right.  The one hypothesis on the
+    relaxed happens-before [pre], beyond admissibility, is the wait
+    placement (W) in the form
 
-      dep ; po? ⊆ pre,
+      dep ; po? ⊆ pre      ([HW_dep], [HW_dep_po]),
 
     i.e. the source read of a dependency precedes the dependent operation
-    and everything [po]-after it.  With [S = [rel];po;[acq]] and
+    and everything [po]-after it; this form implies (W) of the paper
+    (eq. mem:eq:wait).  With [S = [rel];po;[acq]] and
     [bob_0 = bob \ S] we show
 
       obs ∪ dob ∪ bob_0 ⊆ Dc⁺   and hence   ob ⊆ (Dc ∪ S)⁺,
@@ -63,9 +65,9 @@ Module ARM.
 
     Definition dep : relation block := addr ∪ data ∪ ctrl.
 
-    (** Each dependency relates a read to a [po]-later operation.  Only the
-        first half is used below: the theorems do not depend on [Hdep_po]
-        and are stated without it. *)
+    (** Each dependency relates a read to a [po]-later operation.  The
+        theorems below use the first half ([Hdep_read]) and hold without
+        [Hdep_po]. *)
     Hypothesis Hdep_read : forall a b, dep a b -> is_read a.
     Hypothesis Hdep_po : forall a b, dep a b -> po X a b.
 

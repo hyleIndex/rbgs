@@ -1,14 +1,8 @@
 (** * The ARMv8 declarative model in the shape of (D1)/(D2)
 
-    Prop. mem:prop:arm shows [ob ⊆ (Dc_pre ∪ S)⁺]: our global axiom, with
-    [S = [rel];po;[acq]] adjoined, is at least as strong as ARM's EXTERNAL.
-    The converse fails (Ex. mem:ex:rsw, Ex. mem:ex:mpctrl): [ppo_pre] is
-    [[rd];pre⁺], a transitive closure that chains through same-location
-    program order and through every wait-induced edge, whereas [ob]'s
-    intra-thread generators are single [po] pairs.
-
-    This file gives the version of (D2) that is *exactly* ARM.  Replace
-    [ppo_pre] by ARM's own intra-thread generators,
+    On the common fragment of [ARM.v], the shape (D1)/(D2) of OMCA
+    consistency captures ARMv8 exactly.  Replace [ppo_pre] in (D2) by
+    ARM's own intra-thread generators,
 
       ppo_ARM = dob ∪ bob
               = addr ∪ data ∪ ctrl;[W] ∪ addr;po;[W] ∪ (ctrl ∪ data);moi
@@ -19,16 +13,28 @@
 
       Dc_ARM = ppo_ARM ∪ rfe ∪ mo ∪ rb.
 
-    Then (D1) ∧ acyclic(Dc_ARM) ⟺ INTERNAL ∧ EXTERNAL.  The only
-    difference between [Dc_ARM] and [ob]'s generators is that [Dc_ARM]
-    contains the internal communication edges [moi] and [rbi] while [obs]
-    has only [moe] and [rbe]; the content of the theorem is that, under
+    Then (D1) ∧ acyclic(Dc_ARM) ⟺ INTERNAL ∧ EXTERNAL
+    ([arm_declarative]), for every well-formed candidate and witness.
+    [Dc_ARM] and [ob]'s generators differ in one respect: [Dc_ARM]
+    contains the internal communication edges [moi] and [rbi], and [obs]
+    has [moe] and [rbe].  The content of the theorem is that, under
     INTERNAL, every [ob] edge into the source of an internal edge can be
     redirected to its target ([gen_rbi], [gen_moi]), so adjoining [moi] and
     [rbi] creates no new cycles.
 
-    The dependency relations are parameters, as in [ARM.v]; the proof uses
-    only that [data] targets writes, true of ARM's syntactic dependencies. *)
+    Relation to the global axiom: Prop. mem:prop:arm shows
+    [ob ⊆ (Dc_pre ∪ S)⁺] with [S = [rel];po;[acq]], and [Dc_ARM_Dc_S]
+    shows [Dc_ARM ⊆ (Dc_pre ∪ S)⁺] under the wait placement of [ARM.v], so
+    (D1) and acyclic(Dc_pre ∪ S) give [consistent_ARM]
+    ([Dc_S_consistent_ARM]).  The two axioms differ in their
+    intra-thread part: [ppo_pre] is [[rd];pre⁺], a transitive closure that
+    chains through same-location program order and through every
+    wait-induced edge, whereas [ob]'s intra-thread generators are single
+    [po] pairs ([Litmus.RSW], Ex. mem:ex:rsw).
+
+    The dependency relations are parameters, as in [ARM.v]; the one
+    hypothesis on them is that [data] targets writes, true of ARM's
+    syntactic dependencies. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Relations.Relation_Definitions.

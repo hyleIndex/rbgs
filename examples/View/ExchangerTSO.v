@@ -1,4 +1,10 @@
-(** Ported from CSL-Lin [examples/Exchanger.v] (hyleIndex/CSL-Lin, master 3f7baaa).
+(** * The exchanger over the TSO CAS register
+
+    [Mexchanger : layer_implementation E F]: the exchanger over the
+    view-based TSO CAS register [VCASRegTSO] implements the exchanger
+    specification [VExch].
+
+    Ported from CSL-Lin [examples/Exchanger.v] (hyleIndex/CSL-Lin, master 3f7baaa).
     View-based (timestamped) specification / proof, kept as close to the
     original as possible; changes are limited to the Rocq 9.2 / rbgs
     adaptation listed in [examples/View/README.md]. *)

@@ -42,8 +42,8 @@
         level the SeqLock trace used ([lb_under_lra]) is sequential: the
         overlap comes from the interface's semi-independence relation
         [slx], not from relaxed behavior inside the LRA memory.
-      - Non-vacuity of the negatives (added after the independent review,
-        2026-11-10): [oota_client_nonvac_ei], [oota_client_nonvac_lra]
+      - Non-vacuity of the negatives: [oota_client_nonvac_ei],
+        [oota_client_nonvac_lra]
         (complete executions of [oota_client] over [EI δF] and over the LRA
         module, every [tw], in which both calls return (0,0) and nothing is
         written), and [oota_prod11] (the (1,1) branch, with its write, has
@@ -66,13 +66,13 @@
     The invariant [CInv] of a module execution states three facts.  No
     write has been emitted.  Every queued write invocation has, queued
     before it on its thread, a read response (1,1) whose handle is in its
-    tag.  Every active call that committed to (1,1) still has such a
-    response queued.  The scheduler cannot emit such a write: the
+    tag.  Every active call that committed to (1,1) has such a response
+    queued.  The scheduler cannot emit such a write: the
     frontier constraint (F3) of [select_frontier_tagged] (a response
     precedes every invocation tagged with it) blocks it.  This is the
     constraint behind [RelaxedModuleSemantics.module_dependency_soundness]
-    (paper Lemma lem:wsc-dep); the proof applies it directly and does not
-    invoke that lemma.  The scheduler cannot emit the response (1,1)
+    (paper Lemma lem:wsc-dep); the proof applies the constraint
+    directly.  The scheduler cannot emit the response (1,1)
     either, by [NoThinAir].  So no write is ever emitted, and no call
     returns (1,1).  This argument is about the first write, not the
     four-operation cycle of [oota_not_rel_lin], and it covers any number
@@ -81,15 +81,14 @@
     through [RelaxedHoareSLLRARead.sllra_complin] and an invariant of the
     copy-cat over [EI δF] ([cc_no_thin_air]).
 
-    ** Scope and limitations
+    ** Scope
     - Tags are written by hand (the [dix] lists of the [run] machines),
-      as in [RelaxedHoareSLLRAProg].  They follow the paper's dependency
-      policy (writes are control-ordered, reads are not), but they are
-      not computed from the program text.
-    - The client interface [FC] has the empty relation; client-level
-      linearizability is not considered.
-    - It is not shown that client executions produce [oota_shaped]
-      underlay traces; the client-level exclusion is proved directly.
+      as in [RelaxedHoareSLLRAProg], following the paper's dependency
+      policy (writes are control-ordered, reads are not).
+    - The client interface [FC] has the empty relation.
+    - The client-level exclusion is proved directly on client
+      executions, independently of the trace-level [oota_shaped]
+      results.
     - The trace-level results fix instances 1 and 2 and the value (1,1);
       the client-level exclusion holds for all [i] and [j].
 
@@ -109,9 +108,11 @@
     - P: paper Fig. fig:decompose-po-variants and intro.tex (in the
       guarded variant each write's invocation follows its read's
       response, which rules out OOTA); Appendix Lemma lem:wsc-dep; the
-      memory policy [K_Mem = {wrt}] (implementation-details.tex).
+      memory policy [K_Mem = {wrt}] (implementation-details.tex); the
+      technical report, App. app:rlhl-lra-litmus
+      (Appendix/rlhl-lra-seqlock.tex, the paragraph on out-of-thin-air).
     - R: reviewer W1 (the composed SeqLocks admit LB; this file shows
-      that a client with the dependency still excludes OOTA). *)
+      that a client with the dependency excludes OOTA). *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia.
 Require Import models.EffectSignatures.
@@ -960,7 +961,7 @@ Module RelaxedHoareSLLRAOOTA.
     (** The invariant, with [u] the underlay events emitted so far:
         no write was emitted; every queued write invocation has, queued
         before it on its thread, a response (1,1) whose handle is in its
-        tag; every active call committed to return (1,1) still has such a
+        tag; every active call committed to return (1,1) has such a
         response queued. *)
     Record CInv (u : list (ThreadEvent (F2 slx))) (c : Cfg) : Prop := {
       ci_path : RelaxedGSim.vf_path V v0 u (MS.tm_lts_state c);
@@ -1177,7 +1178,7 @@ Module RelaxedHoareSLLRAOOTA.
 
     (** While no write is invoked: the pair state is [A0], every pending
         record holds (0,0), no write is queued, and every active call
-        committed to (1,1) still has its response queued. *)
+        committed to (1,1) has its response queued. *)
     Record CCInv (c : CCfg) : Prop := {
       cc_ok : ei_ok (MS.tm_lts_state c);
       cc_nowr : forall m, In m (MS.tm_queue c) -> ~ is_wr_inv (untag (MS.ts_event m));
@@ -1290,7 +1291,7 @@ Module RelaxedHoareSLLRAOOTA.
         In (Build_ThreadEvent t2 (@ResEv FC h2 (cl 1 2) (1, 1))) s.
   Proof. intros Hm (t1 & h1 & t2 & h2 & H1 & _). exact (oota_client_no_11_lra tw s Hm _ H1 eq_refl). Qed.
 
-  (** ** Non-vacuity of the negatives (from the independent review)
+  (** ** Non-vacuity of the negatives
 
       [oota_client] has complete executions, over the specification and
       over the LRA module, in which both calls read (0,0) and do not

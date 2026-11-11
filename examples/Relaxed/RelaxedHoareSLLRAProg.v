@@ -5,8 +5,11 @@
     2026-11-10: SeqLocks over LRA, one memory per instance, so that two
     composed SeqLocks admit load buffering).  This file is a port of
     [RelaxedHoareSL2Prog] with the barriers removed and the underlay
-    relation changed.  It holds definitions and execution-level facts
-    only; it proves no RLHL triple and no relaxed-linearizability result.
+    relation changed.  It holds the definitions and the execution-level
+    facts on which the RLHL derivations ([RelaxedHoareSLLRAWrite],
+    [RelaxedHoareSLLRARead]) and the execution results
+    ([RelaxedHoareSLLRAExec], [RelaxedHoareSLLRAMP],
+    [RelaxedHoareSLLRAOOTA]) are built.
 
     ** The objects
 
@@ -42,10 +45,9 @@
       invocations unless tagged.  No tag other than the data dependency of
       the counter writes is needed.  This matches the paper's dependency
       policy for memory, in which only writes are control-ordered: the
-      reader has no write and the writer has no branch.  That the
-      barrier-free code is a faithful SeqLock is the classic fence-free
-      TSO argument (within an instance [sindep] is I_TSO-shaped); it is
-      argued, not mechanized.
+      reader has no write and the writer has no branch.  Within an
+      instance, [sindep] has the shape of I_TSO: an older write and a
+      younger read of another location.
     - The guard [M2w si tw] (P1: only [tw i] writes instance [i]; a
       write by another thread runs [div], so such an invocation never
       occurs, [exec_P1]), as in SL2.
@@ -59,25 +61,28 @@
       (within an instance, an older write and a younger read of another
       location may cross).
 
-    ** Scope and limitations
-    - The underlay is a sequential, multi-copy-atomic register file with
-      the relation [sindep]; it is not RC11, ARMv8, oMCA or
-      [memory/Cell.v].
+    ** Scope
+    - The underlay is the sequential, multi-copy-atomic register file
+      with the relation [sindep]: the tensor ⊗_i LRA[L_i] with [Local]
+      modes, encoded as one signature.
     - Writer: single writer per instance, closing increment from the
       cached opening read (as SL2's WRd).
     - Tags are written by hand (reads untagged; the two counter writes
-      tagged with the opening read), not computed by the paper's
-      dependency policy.
-    - P1 is a guard, as in SL2.
+      tagged with the opening read), following the paper's dependency
+      policy for memory.
+    - Each instance has one writer thread (P1), enforced by the guard
+      [M2w], as in SL2.
 
     ** K / S / P / R
     - K: every [Lemma]/[Theorem] of this file (and of
       [RelaxedHoareSLLRAExec], 55 results together) is closed under the
       global context ([Print Assumptions], Rocq 9.2.0, 2026-11-10).
     - S: as listed above.
-    - P: paper trace.tex:285-288 (locality of LRA) and the proposal
-      [Claude outputs/lra-seqlock-proposal-2026-11-10.md] in the paper
-      repository.
+    - P: the technical report, App. app:rlhl-lra-object
+      (Appendix/rlhl-lra-seqlock.tex: the memory, the code and the
+      interface); paper trace.tex:285-288 (locality of LRA) and the
+      proposal [Claude outputs/lra-seqlock-proposal-2026-11-10.md] in the
+      paper repository.
     - R: reviewer W1 (abstract claim that the RLHL SeqLock admits LB). *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia.

@@ -19,14 +19,16 @@
     of past operations with their timestamps, a global visibility floor
     and the horizon (the largest timestamp used so far).
 
-    Because state-changing operations are only appended, the timeline is
-    never modified below an already used timestamp.  So no
-    "view-based compatibility" side condition (Def. 6.1 of the paper) is
-    needed.
+    State-changing operations are appended, so the timeline is never
+    modified below an already used timestamp.  [ViewLift] therefore
+    applies to every sequential specification, with no side condition on
+    it ("view-based compatibility").
 
-    The theorems [vl_sim_by_sc] and [sc_sim_by_vl] show that when every
-    appended operation is synchronizing, the lifted LTS is bisimilar to
-    the atomic SC specification.  Hence any [cal] proof transfers in both
+    Collapse (Thm. thm:collapse): the theorems [vl_sim_by_sc] and
+    [sc_sim_by_vl] show that when every appended operation is
+    synchronizing ([Hsync]) and every retroactive step of [vl_spec] leaves
+    the state unchanged ([Hpres]), the lifted LTS is bisimilar to the
+    atomic SC specification.  Hence any [cal] proof transfers in both
     directions ([cal_sc_to_view], [cal_view_to_sc]). *)
 
 Require Import Stdlib.PArith.PArith.

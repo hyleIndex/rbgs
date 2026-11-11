@@ -1,11 +1,11 @@
-(** * RLHL, part 8: the meaning of copy-cat inclusion, and handle-linear underlays (RLHL-3a, iteration 2)
+(** * RLHL, part 8: the meaning of copy-cat inclusion, and handle-linear underlays
 
     [RelaxedHoareCompLin] states RLHL soundness as copy-cat trace
-    inclusion, [RCompLin M VE σ0 VF v0], for every execution (author
-    decision M-20, research-intent §8).  This file answers two findings
-    of the RLHL-3a iteration-1 review: what [RTraces (EI δ)] means
-    (latest-review M-20, "item 5"), and which underlay presentation the
-    layering uses (latest-review m-20).
+    inclusion, [RCompLin M VE σ0 VF v0], for every execution.  This file
+    gives its meaning: every complete copy-cat trace over [EI δ] is
+    relaxed-linearizable ([cc_rel_lin]), so copy-cat inclusion yields
+    relaxed linearizability; and it gives the handle-linear underlay
+    presentation [EIhl] of the layering, with unchanged module traces.
 
     ** Part 1: traces of executions with a global simulation
 
@@ -40,41 +40,41 @@
     semi_independent], hence [semi_independent] by [Classical_Prop.NNPP]
     (the only classical step; [semi_independent] is not decidable).
     The simulation also sees the module's key freshness ([trace_fresh]),
-    which the RLHL triple does not.  What it is *not* (latest-review
-    M-22): [cc_gsim] is an identity [GSimRel (EI δ) (EI δ) idF].  Through
-    [RelaxedHoareCompLin.gsim_complin] it yields only [RTraces (EI δ) ⊆
-    RTraces (EI δ)], and through [RelaxedGSim.gsim_rel_lin] it yields
-    [cc_rel_lin].  It is not the absorption lemma [MTraces (Lift idF V)
-    N ⊆ MTraces V N] that layering needs, and no composition theorem for
-    [GSimRel] or [RCompLin] exists yet, so its role as a unit for
-    composition is hypothetical.
+    which the RLHL triple leaves to the underlay presentation (Part 4).
+    [cc_gsim] is an identity [GSimRel (EI δ) (EI δ) idF]: through
+    [RelaxedGSim.gsim_rel_lin] it yields [cc_rel_lin], the meaning of
+    copy-cat inclusion for complete traces.  [RelaxedHoareAbsorb]
+    compares [MTraces (Lift idF V) N] with [MTraces V N] ([unabsorb]:
+    the latter is contained in the former, for every [V]; [ei_ccclosed],
+    [eihl_ccclosed]: closure of the specification LTSs under copy-cat
+    images), and layers compose semantically in [RelaxedHoareLayer].
 
     Results:
-    - [cc_rel_lin] (M-20 (a), item 5): every *complete* overlay trace in
+    - [cc_rel_lin]: every *complete* overlay trace in
       [RTraces (EI δ) (s0, [])] is relaxed-linearizable to [seq_legal δ
-      s0] under the signature's [semi_independent].  No well-formedness
-      hypothesis ([cc_trace_wf]).  This is ν;cc ⊆ rel_lin, the soundness
+      s0] under the signature's [semi_independent], for every [δ] and
+      every signature, with no well-formedness hypothesis
+      ([cc_trace_wf]).  This is ν;cc ⊆ rel_lin, the soundness
       direction.  In the orientation of Appendix/relaxedlin.tex:47-50
-      (rlx(ν) = ν;seqcopy) it is the ⊇ half (ν;cc ⊆ rlx(ν)), restricted
-      to concurrent complete traces and to an effect-at-invocation
+      (rlx(ν) = ν;seqcopy) it is the ⊇ half (ν;cc ⊆ rlx(ν)), for
+      concurrent complete traces and an effect-at-invocation
       presentation of ν.  The paper's corollary is about *sequential*
       relaxed games, and its rlx is defined by rewriting (REW,
       relaxedlin.tex:29), not by [rel_lin].
-    - Open: the converse, rel_lin ⊆ ν;cc (every complete [rel_lin] trace
-      is a copy-cat trace).  It is needed only for "every underlay
-      relaxed-linearizable" (verimpl, relaxedlin.tex:74; latest-review
-      M-22), not for the soundness direction.
-    - Not proved either: anything about traces with pending calls.  That
-      [RTraces (EI δ)] coincides with the paper's REW prefixes
-      (relaxedlin.tex:29-30) is argued, not proved (latest-review M-20);
-      the mechanized data points are
-      [RelaxedHoareChecks.CounterCompLin.junkF_not_rtrace] (REW rejects
-      it, so does the copy-cat) and [RelaxedHoareChecks.WRCopyCat]
-      ([si_overtake_rtrace]: a younger read of a thread overtakes the
-      thread's pending write when they are semi-independent;
-      [si_overtake_not_rtrace0]: not under the empty relation).  The
-      paper's prop:rhb-equiv ("for all s, s'", relaxedlin.tex:39-40) is
-      likewise not mechanized for prefixes.
+    - The converse direction, from relaxed linearizability to ν;cc, is
+      Thm. thm:copycat-char (⇐) of the paper, for operations with
+      nonempty return sets.
+    - Traces with pending calls: Cor. cor:ei-id of the paper places
+      every copy-cat trace over [EI(ν)] in ν;cc, which Thm.
+      thm:copycat-char characterizes by the rewrites (REW) of Def.
+      def:relaxed-lin-rew; Prop. prop:rhb-equiv relates REW to the
+      criterion of Def. def:rlxlin-po on complete traces.  The Rocq data
+      points are [RelaxedHoareChecks.CounterCompLin.junkF_not_rtrace]
+      (REW rejects it, so does the copy-cat) and
+      [RelaxedHoareChecks.WRCopyCat] ([si_overtake_rtrace]: a younger
+      read of a thread overtakes the thread's pending write when they are
+      semi-independent; [si_overtake_not_rtrace0]: not under the empty
+      relation).
 
     ** Part 3: consequences for [RCompLin] and for the RLHL route
 
@@ -88,12 +88,12 @@
       [Hcomplete] into completeness of the trace uses the RLHL simulation,
       [gsim_dead_complete]).
 
-    ** Part 4: handle-linear presentations and [HLift] (m-20)
+    ** Part 4: handle-linear presentations and [HLift]
 
     - [HL VE]: [VE] with the list of invoked underlay keys; an invocation
       step is enabled only on a key not in the list
       ([HL_handle_linear : HandleLinear (HL VE) hl_used]).
-    - [hlift] (the review's HLift): for every module [M] and initial
+    - [hlift] (HLift): for every module [M] and initial
       state, [MTraces VE M σ0 s <-> MTraces (HL VE) M (σ0, []) s].  The
       inclusion [⊆] uses the module's underlay-key freshness
       ([trace_fresh] against [tm_used_underlay]; invariant [LiftOK]);
@@ -103,17 +103,17 @@
       replaced by its handle-linear presentation).
     - [EIhl δ := HL (EI δ)], state [((s, P), used)];
       [EIhl_handle_linear]; [hlift_ei].
-    - [rlhl_complin_eihl]: the decided layering interface (research-intent
-      §8, M-20 as corrected by m-20): RLHL hypotheses over [VE := EIhl
-      δE] from [(σ0, [])] give [RCompLin M (EI δE) σ0 (EI δF) (s0, [])].
-      Why [EIhl] and not [EI]: [EI] is not handle-linear and admits no
-      [RLHL2Hyps] for overlapping same-thread calls
-      ([RelaxedHoareChecks.CounterEI], review T1).  Instances:
+    - [rlhl_complin_eihl]: the layering interface: RLHL hypotheses over
+      [VE := EIhl δE] from [(σ0, [])] give [RCompLin M (EI δE) σ0 (EI δF)
+      (s0, [])].  [EIhl] carries overlapping same-thread calls: the plain
+      [EI] is not handle-linear and admits no [RLHL2Hyps] for them
+      ([RelaxedHoareChecks.CounterEI.EVE_not_handle_linear],
+      [RelaxedHoareChecks.CounterEI.counter_ei_unsat]).  Instances:
       [RelaxedHoareChecks.CounterEIhl] ([counter_eihl_rlhl2],
       [counter_complin_ei]) and [RelaxedHoareChecks.CounterEIhlFrame]
       ([counter_frame_rlhl2], [counter_frame_complin_ei]).
-    - A specification-independent frame for [EIhl] (latest-review m-34;
-      the review's scratch [FrameCheck], adapted).  [eihl_rec_used σ]:
+    - A specification-independent frame for [EIhl], usable by every
+      instance over [EIhl].  [eihl_rec_used σ]:
       every pending record of [σ] has a used key.  [eihl_mine key x0 σ]:
       [eihl_rec_used σ], [key] is used, and every pending record with key
       [key] is [x0] (the call owns its record; [x0] need not be present
@@ -136,10 +136,8 @@
       instance whose rely and guarantee constrain memory only by
       [eihl_steps].
 
-    Limitations.  Nothing here composes two layers: whether [EIhl]
-    layering replaces [ViewLHL.presentation_choice] depends on absorption,
-    linking and monotonicity (RLHL-3c, latest-review M-22).  The
-    [RLHL2Hyps] instances over [EIhl]: three proofs for the I=∅ counter
+    Instances.  The [RLHL2Hyps] instances over [EIhl]: three proofs
+    for the I=∅ counter
     ([RelaxedHoareChecks.CounterEIhl.counter_eihl_rlhl2],
     [RelaxedHoareChecks.CounterEIhlFrame.counter_frame_rlhl2], and
     [RelaxedHoareCounterXY.CounterAsRename.counter_ren_rlhl2] from the
@@ -149,23 +147,25 @@
     (examples/Relaxed/RelaxedHoareCounterXY.v; every instance but the
     two-future variant is from [ren_rlhl2]): with empty semi-independence on both signatures,
     [RelaxedHoareCounterXY.cxy00_rlhl2]; with nonempty semi-independence
-    on both signatures (RLHL-3b), [RelaxedHoareCounterXY.cxy_rlhl2]
+    on both signatures, [RelaxedHoareCounterXY.cxy_rlhl2]
     (choice (a), by location / by counter; module-derived SB and LB
     executions [sb_exec], [lb_exec]) and [cxyb_rlhl2] (choice (b),
     [si_mb] / [si_cb]; module-derived SB execution [sb_exec_gen] at
     [si_mb], as the trace [sb_mtraces_b]; LB is not a trace of this
     module, [lb_not_trace_b]); the remaining positive cells of the
     semi-independence table ([cxy0cb_rlhl2], [cxy0cnt_rlhl2],
-    [cxybcnt_rlhl2], instances of [mgen_rlhl2], latest-review m-49); and
+    [cxybcnt_rlhl2], instances of [mgen_rlhl2]); and
     the two-future variant of [cxy_rlhl2]
-    ([RelaxedHoareCounterXY.CounterXYZ.cxyz_rlhl2]).  All of them are
-    renamings or frame-level variants of one (latest-review B-1 (4')).
-    The first counter rely uses that the counter's values are unique;
-    this is a proof artifact, not a limitation of [EIhl]: the second
-    proof replaces it by the value-free frame above (latest-review
-    m-34).  [cc_rel_lin] needs the initial pending list
-    to be empty.  [EI]'s [Error] is [False], so a partial [δ] blocks (see
-    [RelaxedHoareCompLin], latest-review m-8).
+    ([RelaxedHoareCounterXY.CounterXYZ.cxyz_rlhl2]).  The generic
+    [ren_rlhl2] produces each renaming instance from one proof.
+    The value-free frame above gives a counter rely that mentions no
+    value ([counter_frame_rlhl2]).  The SeqLock derivations
+    ([RelaxedHoareSL2Read], [RelaxedHoareSL2Write]) are over the logged
+    form [EIhlv] of [EIhl] ([RelaxedHoareLog]).
+    Scope: [cc_rel_lin] starts from an empty initial pending list;
+    [EI]'s [Error] is [False], so a partial [δ] blocks (see
+    [RelaxedHoareCompLin]).  Layers compose semantically
+    ([RelaxedHoareLayer.mtraces_mono], [RelaxedHoareAbsorb.unabsorb]).
 
     Assumptions: [gsim_trace_wf], [gsim_complete_dead],
     [gsim_dead_complete], [cc_init], every lemma of Part 4 ([hlift],
@@ -908,7 +908,7 @@ Module RelaxedHoareCompLinSpec.
 
     (** *** What the copy-cat over [EI δ] means *)
 
-    (** M-20 (a): every complete overlay trace of the relaxed copy-cat run
+    (** Every complete overlay trace of the relaxed copy-cat run
         over the effect-at-invocation LTS [EI δ] from [(s0, [])] is
         relaxed-linearizable to the sequential specification [seq_legal δ
         s0].  No well-formedness hypothesis: the copy-cat's traces are well
@@ -944,7 +944,7 @@ Module RelaxedHoareCompLinSpec.
       Context {VE : LTS E} (I : Assn VE (RelaxedHoareSpec.EI δ))
               (R G : CallKey F -> PRel VE (RelaxedHoareSpec.EI δ)) (M : RelaxedModuleImpl E F) (σ0 : State VE).
 
-      (** M-20: [rlhl_complin_ei] followed by [cc_rel_lin].  The
+      (** [rlhl_complin_ei] followed by [cc_rel_lin].  The
           relaxed-linearizability conclusion of the RLHL route is obtained
           from the copy-cat form. *)
       Corollary rlhl_complin_ei_rel_lin :
@@ -970,7 +970,7 @@ Module RelaxedHoareCompLinSpec.
     End RLHL.
   End Meaning.
 
-  (** ** Part 4: handle-linear presentations and [HLift] (m-20) *)
+  (** ** Part 4: handle-linear presentations and [HLift] *)
 
   Section HL.
     Context {E : RelaxedSig.t} (VE : LTS E).
@@ -1162,10 +1162,10 @@ Module RelaxedHoareCompLinSpec.
       MTraces (RelaxedHoareSpec.EI δ) M σ0 s <-> MTraces EIhl M (σ0, []) s.
     Proof. exact (hlift (RelaxedHoareSpec.EI δ) M σ0 s). Qed.
 
-    (** *** A specification-independent frame (latest-review m-34)
+    (** *** A specification-independent frame
 
-        Adapted from the review's scratch session [FrameCheck] ([RecUsed],
-        [Mine], [mine_step], [mine_res]).  Nothing below mentions [δ]'s
+        Ownership of a pending record ([eihl_rec_used], [eihl_mine],
+        [eihl_mine_step], [eihl_mine_res]).  Nothing below mentions [δ]'s
         values: the lemmas hold for every [δ]. *)
 
     (** Every pending record has a used key. *)
@@ -1258,8 +1258,8 @@ Module RelaxedHoareCompLinSpec.
       Context {F : RelaxedSig.t} {StF : Type}.
       Context (δF : StF -> forall o : Sig.op (RelaxedSig.effect F), Sig.ar o -> StF -> Prop) (s0 : StF).
 
-      (** The layering interface of research-intent §8 (M-20, corrected by
-          m-20): a layer verified by RLHL over the handle-linear
+      (** The layering interface: a layer verified by RLHL over the
+          handle-linear
           specification LTS [EIhl δ] of the layer below satisfies copy-cat
           inclusion over the plain [EI δ] of the layer below. *)
       Corollary rlhl_complin_eihl (I : Assn EIhl (RelaxedHoareSpec.EI δF))

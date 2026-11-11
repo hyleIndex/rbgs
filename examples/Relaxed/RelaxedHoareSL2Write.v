@@ -1,5 +1,6 @@
-(** * RelaxedHoareSL2Write: the RLHL derivation of the SeqLock writer
-      (WRd, cached [v]) — RLHL-seqlock task .6
+(** * RelaxedHoareSL2Write: the RLHL derivation of the seqcount SeqLock
+      writer (WRd, cached [v]) over COH with barriers, for every instance
+      and every written pair
 
     Plan: .rocq-review/tasks/RLHL-seqlock.md, task .6, with its Addenda
     (RS-1: WRd only; Addendum 2: "RLHL in full", every method a
@@ -12,10 +13,10 @@
     The writer [wnext i vx vy] (call indices 0-6):
     [v <- rd Sq_i; wr Sq_i (v+1) [dix 0]; wmb; wr Sx_i vx; wr Sy_i vy;
      wmb; wr Sq_i (v+2) [dix 0]], run by [M2w rc si tw] on thread [tw i]
-    (single writer per instance, P1).  It is "a single-writer seqcount
-    whose closing increment reuses the opening read" (author decision on
-    M-23, research-intent §8), not the Linux writer.  Its linearization
-    point is the emission of [wr Sq_i (v+1)] ([isl_wr_lp]).
+    (single writer per instance, P1).  It is the single-writer seqcount
+    whose closing increment reuses the opening read (author decision on
+    M-23, research-intent §8).  Its linearization point is the emission
+    of [wr Sq_i (v+1)] ([isl_wr_lp]).
 
     ** Main results
     - [write_provable rc si tw i vx vy]: [MethodProvable Isl Rsl Gsl
@@ -39,19 +40,18 @@
       [write_other_provable_v] (writes on [t <> tw i], [div]) and
       [write_fits_eihlv] (every write, every thread, in [Hprov]'s
       [∃ Ω Q] shape) complete the write half.
-    - [rlhl2_v_of_reads]: a type check of the combination of task .7:
-      lifted read derivations (its premise) together with
+    - [rlhl2_v_of_reads]: the combination step of task .7, checked by
+      type: lifted read derivations (its premise) together with
       [write_fits_eihlv] and the side fields of [RelaxedHoareSL2Inv]
       ([gsl_rsl], [invoke_rely], [return_rely], [isl_ok], [isl_init])
       instantiate [rlhl2_eihlv_of_provable]: [RLHL2Hyps] over [EIhlv δS]
       for [M2w rc si tw] from [((((regs0, []), []), []))].  The premise
-      was open when this file was written (task .5); it is discharged,
-      for every [si ⊇ slRA], by [RelaxedHoareSL2Read.read_provable_v]
+      is discharged, for every [si ⊇ slRA], by
+      [RelaxedHoareSL2Read.read_provable_v]
       (whose [IslV]/[RslV]/[GslV] are by definition the [liftIV]/[liftGLk]
       combinators of the premise): kernel-checked as
       [RelaxedHoareSL2Read.rlhl2_v_of_reads_inst] (review m-68).  The
-      main theorem does not go through
-      this lemma: it is [RelaxedHoareSL2Read.sl2_main], through
+      main theorem is [RelaxedHoareSL2Read.sl2_main], through
       [RelaxedHoareSL2InvLog.sl2rd_v_of_methods].
 
     ** The derivation
@@ -123,8 +123,9 @@
     Trivial: the premises on [True] assertions (in particular the in-edges
     of the responses of calls 1-5).
 
-    ** [rp_run] beyond one-call bodies: what was awkward
-    This is the first multi-call use of [rp_run] (plan §3, "Risks").
+    ** [rp_run] on a multi-call body
+    This file is the first multi-call use of [rp_run] (plan §3).  The
+    derivation meets its premises as follows.
     - [RunCallOK] asks [NewSlotOK] of the invocation slot in the half
       context [Γ ++ [si h]], which is not a [RunCtx]; [dprec_run] and the
       order facts are stated for run contexts.  The derivation builds the
@@ -139,16 +140,15 @@
       of its position ([SlotsOK]), which needs the prophesied [v] and the
       handle [hu0] in the invariant.
     - A slot's guarantee is fixed when the slot is appended, but it must
-      keep the in-edges of slots appended later ([ns_if_new_in]); the
-      guarantees had to be designed for the whole body ([GF]).
+      keep the in-edges of slots appended later ([ns_if_new_in]); so the
+      guarantees are designed for the whole body ([GF]).
     - The pre of [ns_update] is [pre_of], a quantification over the
       (F1)-(F3) edges; extracting an in-edge needs the positive edge fact
       ([kin_edge]).  At [SDone], [bw_sum] sees only the final assertions
       of response slots, so [Qsl] is routed to the response of the last
       call (position 13).
-    - Not awkward: [RunStepOK] is a [match], so [cbn [wnext RunStepOK]]
-      exposes each step; [rp_run] itself needed nothing beyond its
-      premises.
+    - [RunStepOK] is a [match], so [cbn [wnext RunStepOK]] exposes each
+      step, and [rp_run] applies with its premises as stated.
 
     ** K / S / P / R
     - K: all 61 [Lemma]/[Theorem] results of this file are closed under
@@ -159,41 +159,41 @@
     - S: [write_provable] is a derivation for the write on its writer
       thread, for every [rc], [si], [tw], [i], [vx], [vy], with the frozen
       [Isl]/[Rsl]/[Gsl]/[Osl]/[Qsl]; [write_provable_v] is its lift
-      (admissibility of the existing rules, no log fact used).  Neither is
-      a soundness, copy-cat or relaxed-linearizability statement: those
-      follow only with the read derivation (task .5,
-      [RelaxedHoareSL2Read.read_provable_v]) through [method_sound] and
-      [RelaxedHoareLog.rlhl_complin_eihlv] (task .7,
-      [RelaxedHoareSL2Read.sl2_main], [sl2_complin], [sl2_rel_lin]).
-      [rlhl2_v_of_reads] has the read derivations as a hypothesis, which
-      [read_provable_v] discharges for every [si ⊇ slRA]
-      ([RelaxedHoareSL2Read.rlhl2_v_of_reads_inst]).
-    - P: no SeqLock text in the main paper (plan §1);
-      Appendix/SeqLock.tex is a different, TicketLock-based object.  The
-      rules used are the mechanized RLHL of [RelaxedHoare] (the printed
-      rules of Appendix/programlogic.tex differ; see the table in its
-      header, M-21), in the run-interpreter form of [RelaxedHoareRun]
-      (review m-66); the history
-      presentation restores the underlay projection of the paper's proof
-      state (Appendix/programlogic.tex:530; :579, rule EStep; lines as in
-      async-ccal commit 4a2db8e1, 42 higher than in 01484091), not its
-      overlay invocations or the reachability clause of :579.
-    - R: the writer half of popl2027-reviews.md:215 ("No example verified
-      on the COH model"); the reader (.5) and the assembly (.7) are in
-      [RelaxedHoareSL2Read], whose header gives the status against that
-      concern.
-
-    ** Limitations
-    - The underlay is the sequential COH register file with ordering-only
-      barriers of [RelaxedHoareSL2Prog] (scope as stated there).
-    - The writer is single per instance (P1, the [M2w] guard); writes on
-      other threads diverge ([write_other_provable_v] is the [div] case).
-    - [write_provable_v] uses no history fact; it is the [EIhl]
-      derivation transported by [methodprovable_lift].  The reader
-      derivation ([RelaxedHoareSL2Read.read_provable_v]) uses the same
-      lifted invariant [liftIV δS δF Isl] and the same lifted rely and
-      guarantee, so this lift fits the same [RLHL2Hyps] (as used by
-      [RelaxedHoareSL2Read.sl2_main]); no re-derivation was needed. *)
+      (admissibility of the existing rules, no log fact used).  With the
+      read derivation (task .5, [RelaxedHoareSL2Read.read_provable_v])
+      they give soundness, copy-cat inclusion and relaxed linearizability
+      through [method_sound] and [RelaxedHoareLog.rlhl_complin_eihlv]
+      (task .7, [RelaxedHoareSL2Read.sl2_main], [sl2_complin],
+      [sl2_rel_lin]).  [rlhl2_v_of_reads] has the read derivations as a
+      hypothesis, which [read_provable_v] discharges for every
+      [si ⊇ slRA] ([RelaxedHoareSL2Read.rlhl2_v_of_reads_inst]).  Scope:
+      - underlay: the sequential COH register file with ordering-only
+        barriers of [RelaxedHoareSL2Prog] (scope as stated there);
+        overlay: [EI δF];
+      - each SeqLock instance has one writer thread (P1, the [M2w]
+        guard): a write on another thread runs [div]
+        ([write_other_provable_v]);
+      - [write_provable_v] is the [EIhl] derivation transported by
+        [methodprovable_lift], with no history fact.  The reader
+        derivation ([RelaxedHoareSL2Read.read_provable_v]) uses the same
+        lifted invariant [liftIV δS δF Isl] and the same lifted rely and
+        guarantee, so this lift fits the same [RLHL2Hyps] (as used by
+        [RelaxedHoareSL2Read.sl2_main]) with no re-derivation.
+    - P: the seqcount SeqLock over COH with barriers of the technical
+      report, App. sec:rlhl-seqlock (Appendix/rlhl-presentation.tex,
+      Building the Writer Proof; Thm. thm:seqlock).  The rules used are
+      the mechanized RLHL of [RelaxedHoare] (related to the printed rules
+      of Appendix/programlogic.tex by the table in the header of
+      [RelaxedHoare], M-21), in
+      the run-interpreter form of [RelaxedHoareRun] (review m-66); the
+      history presentation restores the underlay projection of the
+      paper's proof state (Appendix/programlogic.tex:530; :579, rule
+      EStep; lines as in async-ccal commit 4a2db8e1, 42 higher than in
+      01484091).
+    - R: the writer half of the COH-model example asked for at
+      popl2027-reviews.md:215; the reader (.5) and the assembly (.7) are
+      in [RelaxedHoareSL2Read], whose header gives the status against
+      that concern. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia Relations.Relation_Operators.
 Require Import models.EffectSignatures.
@@ -1307,15 +1307,16 @@ Module RelaxedHoareSL2Write.
     Qed.
   End Write.
 
-  (** A type check of the combination step of task .7: given lifted
-      derivations of the reads (the premise; open when this was written,
-      task .5), the write derivations of this file and the side fields of
+  (** The combination step of task .7, checked by type: given lifted
+      derivations of the reads (the premise, task .5), the write
+      derivations of this file and the side fields of
       [RelaxedHoareSL2Inv] (over [EIhl δS]) instantiate
       [RelaxedHoareLog.rlhl2_eihlv_of_provable] for the guarded module
       [M2w rc si tw].  No hypothesis on [si].  The premise is discharged
       by [RelaxedHoareSL2Read.read_provable_v] for every [si ⊇ slRA]
-      (that file does not use this lemma; its main theorem is
-      [RelaxedHoareSL2Read.sl2_main]). *)
+      ([RelaxedHoareSL2Read.rlhl2_v_of_reads_inst]); the main theorem of
+      that file is [RelaxedHoareSL2Read.sl2_main], which goes through
+      [RelaxedHoareSL2InvLog.sl2rd_v_of_methods]. *)
   Theorem rlhl2_v_of_reads rc si tw :
     (forall t i, exists Ω Q,
         MethodProvable (RelaxedHoareLog.liftIV (E := E_S rc) (F := F2 si) δS δF (Isl rc si tw)) (RelaxedHoareLog.liftGLk (Rsl rc si))

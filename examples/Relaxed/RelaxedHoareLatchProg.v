@@ -1,4 +1,50 @@
-(** * RelaxedHoareLatchProg (header written at the end of the task). *)
+(** * RelaxedHoareLatchProg: the program layer of a two-copy latch over
+      COH registers with barriers
+
+    Definitions and program-level facts for a latch that keeps a sorted
+    set of keys in two copies with a sequence counter [seq]: the writer
+    updates both copies under [seq], and the reader selects a copy by
+    the parity of [seq] and retries until [seq] is unchanged.
+
+    - Underlay [E_L rc] (Part 1): locations [seq], and the size [n_c]
+      and the slots [a_c_i] of each copy [c]; reads, writes and the
+      barriers [wmb], [rmb], [mb].  Semi-independence [sindep rc]
+      ([sindep_iff]) keeps two calls ordered when they share a location
+      (a data location or a barrier ghost location) or when the table
+      [WindowTable.dto rc] orders their kinds ([E_L_table]); [mb] is
+      ordered with every call ([mb_ordered]); [E_L_well_formed].  [δcoh]
+      is the sequential COH register file, on which the barriers leave
+      the registers unchanged.
+    - Overlay [F_Lsi si] (Part 2), well-formed for every irreflexive
+      [si] ([F_Lsi_well_formed]): [insert(k)], and [print()], which
+      returns the keys of a stable copy in slot order.  The latch
+      interface is [F_L rc := F_Lsi (findep rc)], whose relation is
+      {(print, insert k) | k} ([F_L_indep_iff], [findep_table]).
+    - Variants (Part 3): [Flags] toggles the address dependency of the
+      reader's data reads, the reader's [rmb], the writer's three
+      [wmb]s, the trailing [mb] and the scan of all [N] slots;
+      [full_idiom] sets them all.
+    - The sorted array (Part 4): [latch_new], [ipos], [wpos] and the
+      writes [cwr] of one copy; [cwr_effect] (the writes of a copy turn
+      the old array into the new one), [latch_new_sorted],
+      [latch_new_length].
+    - The module [M_L N fl rc si] (Parts 5 and 7): insert and print as
+      tagged state machines run by [RelaxedHoareRun.run], with the tags
+      of the write phase ([wplan]) and of the reader ([adep], [krmb]).
+    - The guarded module [M_Lw] (Part 8): an insert by a thread other
+      than the designated writer [tw] never produces a trace, and [M_Lw]
+      has exactly the traces of [M_L] that satisfy P1, only [tw] inserts
+      ([mtraces_guard], [mtraces_unguard], [mtraces_guard_P1]).  P2: at
+      most [N] distinct keys are inserted.
+    - Specifications (Part 9): the bounded set [δbset N] (an insertion
+      that would overflow is ignored, exactly as in [latch_new]) and the
+      unbounded set [δsetU].
+    - Non-vacuity (Part 11): [ML_insert_produces] and
+      [ML_insert5_produces] (the writer's thirteen calls);
+      [ML_print_empty_mtraces] and [MLw_print_empty_mtraces] (a complete
+      module execution of print over [EI δcoh] that returns [[]]);
+      [ML_insert_reorder_prefix] (the module emits a call's [rd n_0]
+      before its [rd seq]). *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia.
 From Stdlib Require Import Sorting.Sorted.
@@ -27,7 +73,7 @@ Module RelaxedHoareLatchProg.
   Import RelaxedSemantics.
   Import RelaxedHoareRun.
 
-  (** ** Part 1. The underlay signature [E_L rc] (sibling Part 1, verbatim) *)
+  (** ** Part 1. The underlay signature [E_L rc] *)
 
   (** Locations: the latch [seq]; for each copy [c] ([false] = copy 0,
       [true] = copy 1) its size [n_c] and its slots [a_c_i]. *)
@@ -185,7 +231,7 @@ Module RelaxedHoareLatchProg.
     repeat split; try (rewrite Hd); destruct rc; cbn; try reflexivity; try discriminate.
   Qed.
 
-  (** *** The sequential COH register file with barriers (new) *)
+  (** *** The sequential COH register file with barriers *)
 
   (** The register file: one natural number per location.  Barriers are
       ordering-only operations: no effect on the registers. *)
@@ -229,12 +275,12 @@ Module RelaxedHoareLatchProg.
     @RelaxedTraceLin.Build_Op (E_L rc) u (oRd l) r1 = @RelaxedTraceLin.Build_Op (E_L rc) u (oRd l) r2 -> r1 = r2.
   Proof. intros H. exact (f_equal opval H). Qed.
 
-  (** ** Part 2. The overlay signature [F_Lsi si] (sibling Part 2,
-      generalised to an arbitrary overlay relation [si]) *)
+  (** ** Part 2. The overlay signature [F_Lsi si], for every overlay
+      relation [si] *)
 
-  (** The overlay operations (author decision of 2026-10-14): [insert(k)]
-      returns nothing; [print()] returns the keys of a stable copy, in slot
-      order (the copy is sorted by the writer, so the list is sorted). *)
+  (** The overlay operations: [insert(k)] returns nothing; [print()]
+      returns the keys of a stable copy, in slot order (the copy is
+      sorted by the writer, so the list is sorted). *)
   Inductive POp : Type := OIns (k : nat) | OPrint.
 
   Definition par (o : POp) : Type := match o with OIns _ => unit | OPrint => list nat end.
@@ -246,8 +292,8 @@ Module RelaxedHoareLatchProg.
   Definition fcat (o : POp) : WT.DCat :=
     match o with OIns _ => WT.DRFence | OPrint => WT.DR end.
 
-  (** The complement of the table on the categories.  This was LS-2's
-      semi-independence; it relates [print] to itself. *)
+  (** The complement of the table on the categories; it relates [print]
+      to itself. *)
   Definition ftab (rc : bool) (o o' : POp) : Prop :=
     WT.dto rc (fcat o) (fcat o') = false.
 
@@ -255,11 +301,11 @@ Module RelaxedHoareLatchProg.
   Definition findep (rc : bool) (o o' : POp) : Prop := ftab rc o o' /\ o <> o'.
 
   (** The overlay signature for an arbitrary semi-independence relation
-      [si] (new: the sibling fixes [si := findep rc]). *)
+      [si]. *)
   Definition F_Lsi (si : POp -> POp -> Prop) : RelaxedSig.t :=
     {| effect := PSig; handle := nat; semi_independent := si; mode := fun _ => Local |}.
 
-  (** The paper's interface (sibling [F_L]). *)
+  (** The latch interface: [si := findep rc]. *)
   Definition F_L (rc : bool) : RelaxedSig.t := F_Lsi (findep rc).
 
   (** The table complement: exactly the pairs whose first operation is a
@@ -316,7 +362,7 @@ Module RelaxedHoareLatchProg.
     - intros [H _]. apply ftab_iff in H. discriminate.
   Qed.
 
-  (** ** Part 3. Variant flags (sibling Part 3, verbatim) *)
+  (** ** Part 3. Variant flags *)
 
   Record Flags : Type := mkFlags {
     addr_dep : bool;          (* data reads of print tagged on their rd seq *)
@@ -338,7 +384,7 @@ Module RelaxedHoareLatchProg.
   Definition no_wmb3 (scan : bool) : Flags := mkFlags true true true true false true scan.
   Definition no_mb (scan : bool) : Flags := mkFlags true true true true true false scan.
 
-  (** ** Part 4. The sorted array (sibling Part 4, verbatim) *)
+  (** ** Part 4. The sorted array *)
 
   (** Insert [k] into a sorted list, unless it is present. *)
   Fixpoint ins_sorted (k : nat) (l : list nat) : list nat :=
@@ -407,8 +453,7 @@ Module RelaxedHoareLatchProg.
   Qed.
 
   (** The writes of one copy [c], as (operation, data sources) pairs, in
-      program order (sibling [cwr], verbatim; see the sibling for the
-      sources of the write order). *)
+      program order. *)
   Definition cwr (N : nat) (c : bool) (k : nat) (olds : list nat) : list (LOp * list nat) :=
     match wpos N k olds with
     | Some p =>
@@ -493,7 +538,7 @@ Module RelaxedHoareLatchProg.
         rewrite nth_skipn. f_equal. lia.
   Qed.
 
-  (** *** Facts about the abstract array (new; for the invariant I3) *)
+  (** *** Facts about the abstract array *)
 
   Lemma ins_sorted_hd k x l : HdRel lt x l -> x < k -> HdRel lt x (ins_sorted k l).
   Proof.
@@ -522,17 +567,15 @@ Module RelaxedHoareLatchProg.
   (** ** Part 5. The futures programs, as tagged-call state machines
 
       [SStep], [dep_of] and the interpreter [run] are the generic ones of
-      [models/simlin/RelaxedHoareRun.v] (sibling Part 5, generalised to
-      every signature; the step type is indexed by the effect signature,
-      here [LSig]). *)
+      [models/simlin/RelaxedHoareRun.v], for every signature (the step
+      type is indexed by the effect signature, here [LSig]). *)
 
-  (** ** Part 7. The module [M_L] (sibling Part 7, verbatim but for the
-      step type [SStep LSig] and the overlay relation [si]) *)
+  (** ** Part 7. The module [M_L] *)
 
   (** States of insert: before [rd seq]; before [rd n_0] (with [s]);
       reading the copy-0 slots (with [n0] and the values [olds] read so
-      far); and the write phase, a list of (operation, tag) pairs still to
-      issue. *)
+      far); and the write phase, the list of (operation, tag) pairs that
+      remain to be issued. *)
   Inductive WSt : Type :=
   | WSeq
   | WN (s : nat)
@@ -628,9 +671,8 @@ Module RelaxedHoareLatchProg.
   End Machines.
 
   (** The module.  The overlay relation [si] is a parameter: the traces of
-      [M_L N fl rc si] are the same events for every [si], but they live in
-      different types ([ThreadEvent (F_Lsi si)]); comparing them across
-      relations needs an explicit transport (task L.8). *)
+      [M_L N fl rc si] are the same events for every [si], each in its own
+      type [ThreadEvent (F_Lsi si)]. *)
   Definition M_L (N : nat) (fl : Flags) (rc : bool) (si : POp -> POp -> Prop) :
       RelaxedModuleImpl (E_L rc) (F_Lsi si) :=
     fun op _ =>
@@ -673,8 +715,7 @@ Module RelaxedHoareLatchProg.
 
   (** *** Client preconditions as trace predicates *)
 
-  (** P1 (provisional decision RD-3): only the designated writer [tw]
-      inserts.  The sibling plan's non-overlap clause is dropped. *)
+  (** P1: only the designated writer [tw] inserts. *)
   Definition P1 {si : POp -> POp -> Prop} (tw : tid) (s : list (ThreadEvent (F_Lsi si))) : Prop :=
     forall t h k, In (Build_ThreadEvent t (@InvEv (F_Lsi si) h (OIns k))) s -> t = tw.
 
@@ -767,7 +808,7 @@ Module RelaxedHoareLatchProg.
 
   (** ** Part 9. The specifications *)
 
-  (** The bounded set of capacity [N] (provisional decision RD-2): an
+  (** The bounded set of capacity [N]: an
       insertion that would overflow is ignored, exactly as the writer's
       [latch_new]; [print] returns the current (sorted) list. *)
   Definition δbset (N : nat) (S : list nat) (o : POp) : par o -> list nat -> Prop :=
@@ -776,7 +817,8 @@ Module RelaxedHoareLatchProg.
     | OPrint => fun r S' => r = S /\ S' = S
     end.
 
-  (** The unbounded set (ν_Set), recovered from [δbset] under P2. *)
+  (** The unbounded set (ν_Set): [insert(k)] is the sorted insertion
+      [ins_sorted k]. *)
   Definition δsetU (S : list nat) (o : POp) : par o -> list nat -> Prop :=
     match o as o0 return par o0 -> list nat -> Prop with
     | OIns k => fun _ S' => S' = ins_sorted k S
@@ -785,7 +827,7 @@ Module RelaxedHoareLatchProg.
 
   (** ** Part 10. Tactics for method and module executions *)
 
-  (** Method executions (sibling Part 15, with the generic [run_unfold]):
+  (** Method executions (with the generic [run_unfold]):
       [ex_step hh v] issues the next call of a [run] on handle [hh] and
       receives its response [v]; [ex_done] ends at [SDone]. *)
   Ltac ex_wait v :=
@@ -870,10 +912,8 @@ Module RelaxedHoareLatchProg.
 
   (** ** Part 11. Non-vacuity *)
 
-  (** insert(2) into the empty set (sibling [ML_insert_produces], capacity
-      3, full idiom): the thirteen calls of the writer.  This checks that
-      the generic [run] and the ported machine produce the sibling's
-      trace. *)
+  (** insert(2) into the empty set (capacity 3, full idiom): the
+      thirteen calls of the writer, produced by the generic [run]. *)
   Example ML_insert_produces rc si t :
     exists tr, program_produces_tagged t (M_L 3 (full_idiom false) rc si (OIns 2) t) tr tt /\
       map untag tr =

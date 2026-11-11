@@ -1,4 +1,24 @@
-(** Litmus tests for the handle-aware relaxed possibility semantics. *)
+(** * Litmus tests for the handle-aware relaxed possibility semantics
+
+    Over a two-location memory ([Data], [Flag]) with a sequential cell
+    specification:
+    - load buffering under coherence ([CohSig]: accesses to different
+      locations are semi-independent): the outcome in which both reads
+      return one is admitted ([load_buffering_one_one_is_specified]),
+      although each read is invoked before its same-thread write;
+    - release/acquire message passing ([MPSig]: the write to [Flag] is
+      a release, the read from [Flag] an acquire): the [Flag] write cannot
+      overtake the older [Data] write, the [Data] read cannot overtake the
+      older [Flag] read, and with both orders respected the cell cannot
+      return [Flag = 1] followed by stale [Data = 0]
+      ([release_acquire_message_passing_is_disallowed]);
+    - message passing through [wait]: from the possibility in which the
+      reader's [Data] invocation is inserted after [wait] has observed
+      the [Flag] response, no sequence of possibility steps reaches the
+      outcome [Flag = 1], [Data = 0]
+      ([wait_boundary_disallows_message_passing_result]), while a [Data]
+      read issued without waiting can return zero before the writes
+      ([no_wait_allows_the_bad_response_order]). *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.PArith.PArith.

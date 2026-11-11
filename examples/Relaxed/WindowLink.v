@@ -25,7 +25,8 @@
     Assumptions on the signatures: [E] is well formed (a semi-independent
     pair has modes [≤ LFence] and [≤ RFence]), and [F] contains the
     mode-induced cross-component pairs ([F_cross]; true for [Tens.omap]).
-    Only complete executions and safety, as in [BracketedLink]. *)
+    The theorem holds for every underlay transition system [VE] and every
+    complete execution; it is a safety statement, as in [BracketedLink]. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Sorting.Sorted.

@@ -14,12 +14,16 @@
     - [sc_sim_by_tso]: the SC memory is simulated by [VMemTSO].  The
       relation is the identity on heaps, plus a bound on all views.
       [VMemTSO] answers each step with a timestamp above that bound.
+    - [vl_sim_by_tso]: [VL MemP] is simulated by [VMemTSO], through the SC
+      memory.  [EBStackTSO.components_correct] uses it for its bottom
+      layer.
     - [mem_tso_to_sc], [mem_tso_to_vl]: [cal] proofs against [VMemTSO]
       transfer to the SC memory and to [VL MemP].
 
-    Only this direction holds as stated.  [VMemTSO] also has an error
-    ([error_mwrite_racy]) raised while another thread's write to the same
-    location is pending, and the atomic LTS has no counterpart for it. *)
+    The simulations run from the atomic memories to [VMemTSO].  [VMemTSO]
+    raises an error ([error_mwrite_racy]) while another thread's write to
+    the same location is pending; [SC MemP] and [VL MemP] are atomic
+    LTSs, with at most one pending call at a time. *)
 
 Require Import Stdlib.PArith.PArith.
 Require Import Stdlib.Lists.List.

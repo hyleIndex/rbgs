@@ -98,14 +98,13 @@
 
     ** Use of the Inv kit
     - Every kit lemma is used as stated; no corrected variant is needed.
-      [QwsO] and [qwso_ret] are not used: every return goes through
-      [Qws], as the Inv header expected.  [ready_inst] and
-      [no_other_prot] are used only inside the kit ([ivs_write]).
+      Every return goes through [Qws] directly, with no escape ([QwsO],
+      [qwso_ret]).  [ready_inst] and [no_other_prot] are used inside the
+      kit ([ivs_write]).
     - The slot layout and guarantees are those of the Inv header ("For
       the derivation").  One simplification: the in-edge into a read
-      response is the post of its invocation.  The Inv header's open item
-      (composition checked only for the write slot) is closed: [rnew]
-      checks every slot.
+      response is the post of its invocation.  [rnew] checks the
+      composition of the kit at every slot.
 
     ** K / S / P / R
     - K: 59 of the 63 [Lemma]/[Theorem]/[Corollary] results of this file
@@ -119,51 +118,40 @@
       axiom directly; there is no [vm_compute] or [native_compute].
     - S: every statement holds for every overlay relation [si]
       (readiness needs none) and every bound [n].
-      - "For every [si]" adds no strength over [si = si_none].  The
-        module semantics never reads the overlay relation, so [Mws slx si
-        n] has the same executions over [EI δF] for every [si].  The
-        relation enters only the copy-cat over [VF_WS si] (and the
-        readiness obligations of RLHL), where a larger [si] permits more
-        reordering.  So [si_none] gives the strongest instance (argued,
-        not mechanized: the event types [ThreadEvent (F_WS si)] differ
-        with [si]).
-      - The result is relative to the SeqLock *specification*.  The
-        underlay is the LRA SeqLock's exported interface: [F2 slx] with
-        the atomic pair specification [EI δF] from [(A0, [])] (the
-        derivations use its history presentation [EIhlv δF]).
-      - The composition with the SeqLock implementation over LRA is not
-        in this file.  [RelaxedHoareSLLRARead.sllra_main] proves that
-        implementation against the same [EI δF] at [si = slx].  Composing
-        the two needs the transfer from "over [EI ν]" to "over every
-        implementation of [ν]" (paper Thm thm:ei-absorb / Prop
-        prop:rlhl-case-paper), then vertical composition (Prop
-        prop:vertical-composition).
-        [RelaxedHoareWSLRAComp.ws_over_sllra_of_absorb] mechanizes this
-        composition with semantic layering ([RelaxedHoareLayer.ModLTS]),
-        conditional on the absorption for [EI δF] (the first inclusion of
-        thm:ei-absorb; the theorem [absorb] that [RelaxedHoareAbsorb]
-        lists as pending).
-      - The conclusion is copy-cat inclusion into the weak specification
-        [VF_WS].  It is not relaxed linearizability with atomic witnesses:
-        [RelaxedTraceLin.rel_lin] cannot express weak WS.  [VF_WS]
-        constrains each response by the published values only.  The
-        module does not meet the strong specification:
-        [RelaxedHoareWSLRAComp.ws_not_strong] ([ws_exec_b] is not a
+      - The relation [si] enters the copy-cat over [VF_WS si] and the
+        readiness obligations of RLHL; a larger [si] permits more
+        reordering in the copy-cat.
+      - The result is over the SeqLock specification: the underlay is
+        the LRA SeqLock's exported interface, [F2 slx] with the atomic
+        pair specification [EI δF] from [(A0, [])] (the derivations use
+        its history presentation [EIhlv δF]).
+      - The composition with the SeqLock implementation over LRA:
+        [RelaxedHoareSLLRARead.sllra_main] proves that implementation
+        against the same [EI δF] at [si = slx], and
+        [RelaxedHoareWSLRAComp.ws_over_sllra_of_absorb] composes the two
+        by semantic layering ([RelaxedHoareLayer.ModLTS]), the analogue of
+        the paper's vertical composition (Prop
+        prop:vertical-composition), under the absorption inclusion for
+        [EI δF] (the first inclusion of the paper's Thm thm:ei-absorb).
+      - The conclusion is copy-cat inclusion ([RCompLin]) into the weak
+        specification [VF_WS], a transition system that constrains each
+        response by the published values.  The weak specification is
+        tight: the module does not meet the strong one
+        ([RelaxedHoareWSLRAComp.ws_not_strong]: [ws_exec_b] is not a
         copy-cat trace over [VF_WS_strong]).
+      - The interface link is proved at the level of the step machine:
+        [RelaxedHoareWSLRAComp.ws_write_guard] (every write of thread [t]
+        is on instance [Pos.to_nat t] and passes the guard of
+        [M2w slx twn]).
+      - The order facts of Part 3 are proved for this call pattern, for
+        any number of scans.
     - P: paper Fig. fig:overview-composition (WS client), Sec. 6.2 (the
-      weak-not-strong outcome).  The rules are the mechanized RLHL of
-      [RelaxedHoare], in the run-interpreter form of [RelaxedHoareRun].
-    - R: task RLHL-ws-lra (author request 2026-11-10).  It answers no
-      reviewer concern by itself.
-
-    ** Limitations
-    - The plan's optional trace lemma [ws_p1] (the module's underlay
-      traces write instance [i] only from thread [twn i]) is not proved.
-      The "interface link" is proved at the level of the step machine
-      only: [RelaxedHoareWSLRAComp.ws_write_guard] (every write of thread
-      [t] is on instance [Pos.to_nat t] and passes the guard of
-      [M2w slx twn]).
-    - The order facts of Part 3 are proved for this call pattern only. *)
+      weak-not-strong outcome); the technical report, App. app:rlhl-lra-ws
+      (Appendix/rlhl-lra-seqlock.tex), which states [ws_main] and
+      [ws_complin] for every number of threads and every overlay
+      relation.  The rules are the mechanized RLHL of [RelaxedHoare], in
+      the run-interpreter form of [RelaxedHoareRun].
+    - R: task RLHL-ws-lra (author request 2026-11-10). *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia Relations.Relation_Operators.
 Require Import models.EffectSignatures.

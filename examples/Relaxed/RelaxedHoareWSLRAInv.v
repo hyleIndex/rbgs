@@ -5,10 +5,10 @@
     Plan: [.rocq-review/tasks/RLHL-ws-lra.md], step 2 ("Proof design").
     The program, [VF_WS] and the module [Mws] are those of
     [RelaxedHoareWSLRAProg] (step 1); nothing there is changed.  This file
-    proves no derivation of a participant's method (step 3,
-    [RelaxedHoareWSLRAProof]); it proves the [div] case of a
-    non-participant, every side field, and the assembly from the step-3
-    premise [WSMethods] to the targets.
+    proves the [div] case of a non-participant, every side field, and the
+    assembly from the premise [WSMethods] to the targets; step 3
+    ([RelaxedHoareWSLRAProof.ws_methods]) discharges [WSMethods] with the
+    participant derivations.
 
     ** Presentation
     Underlay [VE := EIhlv (E := F2 slx) δF] (state
@@ -55,7 +55,8 @@
       [ls_lini (ws v)] with [In v S ∧ incl S pub] (the response step of
       [VF_WS] is enabled; [qws_ret] takes it).  [QwsO]: [Qws ∨ ¬ NoOwn k]
       ([qwso_ret]), for paths that return before the footprint is used
-      up; not expected to be needed (see Open).
+      up; the derivation of step 3 reaches [Qws] directly (see the last
+      section).
 
     Abstract steps: the invocation of [ws v] ([psa_inv], [v] published)
     at the emission of the call's [fW i 1 v] ([ivs_write]); the response
@@ -144,17 +145,18 @@
       uses an axiom directly.
     - S: every statement holds for every [si] and [n] (readiness needs no
       overlay relation).  [ws_complin_of_methods] and [ws_v_of_methods]
-      are conditional on [WSMethods] (the participant derivations), which
-      is not discharged here.  The underlay is the LRA SeqLock's exported
-      interface [EI δF] over [F2 slx] from [(A0, [])], not the SeqLock
-      implementation (plan, Scope).  The composition with the SeqLock
-      module, conditional on the pending absorption for [EI δF], is
+      take [WSMethods] (the participant derivations) as premise, which
+      [RelaxedHoareWSLRAProof.ws_methods] discharges for every [si] and
+      [n].  The underlay is the LRA SeqLock's exported interface [EI δF]
+      over [F2 slx] from [(A0, [])] (plan, Scope).  The composition with
+      the SeqLock module, under the absorption inclusion for [EI δF] (the
+      first inclusion of the paper's Thm thm:ei-absorb), is
       [RelaxedHoareWSLRAComp.ws_over_sllra_of_absorb].
     - P: paper Fig. fig:overview-composition (WS client), Sec. 6.2 (weak
-      WS); the proof pattern is the mechanized RLHL of [RelaxedHoare] with
-      the ghost frontier.
-    - R: task RLHL-ws-lra (author request 2026-11-10); answers no reviewer
-      concern by itself.
+      WS); the technical report, App. app:rlhl-lra-ws
+      (Appendix/rlhl-lra-seqlock.tex); the proof pattern is the mechanized
+      RLHL of [RelaxedHoare] with the ghost frontier.
+    - R: task RLHL-ws-lra (author request 2026-11-10).
 
     ** Changes from the plan
     - The coupling says "owns a pending write"; by [GShape] the only
@@ -166,21 +168,21 @@
       abstract-only slot, so it is taken in [RetCond] ([qws_ret]), as
       [RelaxedHoareSLLRAInv.qsl_ret] does.
     - No "records" clause in [Rws]/[Gws]: [VF_WS] has no records.
-    - The frozen clause of [Rws]/[Gws] is kept as planned, but the kit does
-      not use it: the own-read fact comes from [iw_prot] at the emission
+    - The frozen clause of [Rws]/[Gws] is kept as planned; the kit takes
+      the own-read fact from [iw_prot] at the emission
       ([ivs_own_read_val]).
-    - The optional trace lemma [ws_p1] (plan, Targets) is not here.  Its
-      machine-level form with the SeqLock guard is
-      [RelaxedHoareWSLRAComp.ws_write_guard]; inside the proof, P1 is the
-      ghost clause [GShape] ([wr_entry_twn]).
+    - P1 takes the machine-level form
+      [RelaxedHoareWSLRAComp.ws_write_guard] with the SeqLock guard, in
+      place of the plan's optional trace lemma [ws_p1] (plan, Targets);
+      inside the proof, P1 is the ghost clause [GShape] ([wr_entry_twn]).
 
-    ** Status of the former open items (after step 3)
+    ** The derivation over the scan loop (step 3)
     - The derivation over the unbounded scan loop is
       [RelaxedHoareWSLRAProof.ws_run_provable] (machine invariant [winv]).
       Its [rnew] discharges [NewSlotOK] for every slot with this file's
       kit, used unchanged.
-    - [QwsO] and [qwso_ret] are not used: the derivation reaches [Qws]
-      directly. *)
+    - The derivation reaches [Qws] directly, so it needs no escape
+      ([QwsO], [qwso_ret]). *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia Relations.Relation_Operators.
 Require Import models.EffectSignatures.
@@ -341,7 +343,7 @@ Module RelaxedHoareWSLRAInv.
       exists ls, lin_lookup k ls P /\ lsop ls = o.
 
     (** [k] protects its instance: it is past its abstract invocation (its
-        write is emitted) and still owns a pending access to its
+        write is emitted) and owns a pending access to its
         instance. *)
     Definition Prot (k : CallKey FS) (P : LinPool FS) (γ : Ghost ES FS) : Prop :=
       (exists ls, lin_lookup k ls P /\ is_inv ls = false) /\ Owns k (atInst (winst k)) γ.
@@ -1294,7 +1296,7 @@ Module RelaxedHoareWSLRAInv.
         exact (ivs_return (t, h) _ σ pub P' P2 γ HI' Hrem Hno).
     Qed.
 
-    (** [Qws] with the escape "[k] still owns a ghost entry" (refuted by
+    (** [Qws] with the escape "[k] owns a ghost entry" (refuted by
         [mp_ret]'s [NoOwn]; [RelaxedHoareReady.retcond_or_owned]), for
         derivations whose paths may return before the footprint is used
         up. *)
@@ -1486,7 +1488,7 @@ Module RelaxedHoareWSLRAInv.
       Lemma knotowns_stable_res k' Q : Stable Ivs (GwsRes k') (KNotOwns k Q).
       Proof. intros s s' Hs [_ Hg] _. unfold KNotOwns in *. rewrite Hg. exact Hs. Qed.
 
-      (** The escape of [QwsO]: [k] still owns an entry. *)
+      (** The escape of [QwsO]: [k] owns an entry. *)
       Lemma notnoown_stable_r : Stable Ivs (Rws k) (fun s => ~ NoOwn k (ps_ghost s)).
       Proof.
         intros s s' Hs (_ & pub1 & P1 & pub1' & P1' & _ & _ & _ & Hgh & _) _ Hno.

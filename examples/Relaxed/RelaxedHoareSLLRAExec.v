@@ -1,5 +1,6 @@
 (** * RelaxedHoareSLLRAExec: load buffering between two SeqLocks over
-      per-instance LRA memory
+      per-instance LRA memory, relaxed-linearizable under [slx] and under
+      no relation contained in [slRA]
 
     Plan: [.rocq-review/tasks/RLHL-seqlock-lra.md] §3, the go/no-go item
     [lbx_exec].
@@ -35,8 +36,9 @@
     not a module trace ([RelaxedHoareSL2Read.lb2_not_trace_rd]).
 
     ** Scope
-    - Execution level only: no RLHL derivation and no soundness result is
-      used or proved here.
+    - Execution level: the module trace, its witness and the refutation
+      are proved directly on the trace semantics, independently of RLHL
+      and its soundness theorem.
     - Instances 1 and 2, values (1,1), two distinct threads.
 
     ** K / S / P / R

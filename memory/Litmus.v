@@ -1,13 +1,22 @@
-(** * Litmus witnesses for the comparison (Section L.7)
+(** * Litmus witnesses for the comparison (Sec. sec:mem:compare)
 
-    The containments of [RC11.v] and [ARM.v] are strict, and the reverse
-    containments fail; the paper establishes the incomparabilities by
-    explicit witnesses.  This file checks the four decisive ones:
+    The witnesses that separate our model from RC11 and from ARMv8 in both
+    directions, and the message-passing witness for the composite memory,
+    with every verdict listed below checked in Rocq (the starred cells of
+    the paper's litmus table):
 
-      LB   (all rlx)             ours allow   RC11 forbid   Δ5
-      ISA2 + rel + acq           ours forbid  RC11 allow    Δ4
+      LB   (all rlx)             ours allow   RC11 forbid   Δ4
+      ISA2 + rel + acq           ours forbid  RC11 allow    Δ3
       SB + rel + acq             ours allow   ARM  forbid   Δ1
       RSW + rel                  ours forbid  ARM  allow    Δ2
+      MP + rel + acq             ours forbid
+
+    LB and ISA2 make our model and RC11 incomparable, and SB and RSW make
+    our model and ARMv8 incomparable; each of these four isolates the
+    mechanism of the paper named in its row (Δ1–Δ4).  The MP witness
+    shows that the specification tensor of the hidden cells contains a
+    trace that the hidden memory over the two locations excludes
+    ([MP.hidden_tensor_is_not_a_product]).
 
     "Ours allow" means: for the program-level choice [pre = pre_0] there is
     a well-formed witness satisfying (D1) and (D2).  "Ours forbid" means:
@@ -144,7 +153,7 @@ Module Litmus.
     try discriminate; try contradiction; try congruence; try lia;
     try (intuition (auto; try discriminate; try lia)).
 
-  (** ** LB: load buffering, all relaxed (Δ5)
+  (** ** LB: load buffering, all relaxed (Δ4)
 
         T1: rd(x) // 1; wrt(y, 1)        T2: rd(y) // 1; wrt(x, 1)  *)
 
@@ -241,16 +250,16 @@ Module Litmus.
     Qed.
   End LB.
 
-  (** ** ISA2 with release/acquire (Δ4)
+  (** ** ISA2 with release/acquire (Δ3)
 
         T1: rd(w) // 1; wrt(x, 1, rel)
         T2: rd(x, acq) // 1; rd(y) // 0
         T3: wrt(y, 1); wrt(w, 1, rel)
 
-      Every intra-thread edge comes from a clause all models have; we and
-      ARM forbid the outcome, RC11 allows it because its COHERENCE tests
-      one [hb] path followed by one [eco] path, and this cycle needs two
-      alternations. *)
+      Every intra-thread edge comes from a clause all models have; we
+      forbid the outcome, as does ARM (Ex. mem:ex:isa2 of the paper), and
+      RC11 allows it because its COHERENCE tests one [hb] path followed by
+      one [eco] path, and this cycle needs two alternations. *)
 
   Module ISA2.
     Definition rw : block := @BR C 1%positive 1 lw rrlx 1.
@@ -648,18 +657,17 @@ Module Litmus.
       [po \ I], the later write is a release), [wx → rx] ([rfe]),
       [rx → ry] (an acquire read followed in program order by any read),
       [ry → wy] ([rb]: [ry] reads the initial value, [wy] is [mo]-later).
-      By Thm. decl the trace [wy · wx · rx · ry], which presents the
-      candidate and respects [pre_0], is therefore not in [ν_RC].  Its
-      projections onto [{x}] and [{y}] are, however, in the hidden
-      specifications of the single cells [ν_RC[{x}]] and [ν_RC[{y}]]:
-      the hidden memory [ν_RC[{x,y}]] is strictly smaller than the
-      specification tensor of Def. def:spec-tensor of the hidden cells.
-      The composite memory is a tensor of its cells only with the flush
-      contract of Def. mem:def:tensor ([Tensor.memory_tensor]), and the
-      contract does not survive hiding: what it forbids here is that the
-      acquire read [rx] of thread 2 reads the release write after the
-      relaxed write [wy] has been published, while [ry] still reads the
-      initial value. *)
+      By Thm. mem:thm:decl the trace [wy · wx · rx · ry], which presents
+      the candidate and respects [pre_0], is therefore not in [ν_RC].  Its
+      projections onto [{x}] and [{y}] are in the hidden specifications of
+      the single cells [ν_RC[{x}]] and [ν_RC[{y}]], so the specification
+      tensor of Def. def:spec-tensor of the hidden cells contains a trace
+      that the hidden memory [ν_RC[{x,y}]] excludes.  The composite memory
+      is the tensor of its cells under the flush contract of
+      Def. mem:def:tensor ([Tensor.memory_tensor]), and the contract acts
+      before hiding: what it forbids here is that the acquire read [rx] of
+      thread 2 reads the release write after the relaxed write [wy] has
+      been published, while [ry] reads the initial value. *)
   Module MP.
     Definition wy : block := @BW C 1%positive 1 ly 1 wrlx.
     Definition wx : block := @BW C 1%positive 2 lx 1 rel.
@@ -789,7 +797,7 @@ Module Litmus.
     Qed.
 
     (** The hidden memory over [{x, y}] is not the specification tensor
-        of the hidden cells: [ν_RC[{x,y}] ⊊ ν_RC[{x}] ⊗ ν_RC[{y}]]. *)
+        of the hidden cells: [ν_RC[{x}] ⊗ ν_RC[{y}] ⊄ ν_RC[{x,y}]]. *)
     Theorem hidden_tensor_is_not_a_product :
       spec_tens lsx lsy (nu_on I lsx) (nu_on I lsy) l /\
       ~ nu_on I (lunion lsx lsy) l.

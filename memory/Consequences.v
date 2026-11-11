@@ -1,7 +1,7 @@
 (** * Consequences of (D1), and the shape of the RC instance
 
     Facts used by the comparison with the reference models
-    (Section L.7 of the paper):
+    (Sec. sec:mem:compare of the paper):
 
     - under (D1) the internal communication relations lie in program
       order: [rfi ∪ moi ∪ rbi ⊆ po_loc], and program order between two

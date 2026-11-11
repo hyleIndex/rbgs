@@ -14,22 +14,24 @@
     [ViewLiftGhost.cal_ghost_to_plain] removes each ghost
     ([M_TL_plain], [M_SL_plain]).  The two proofs then meet at the same
     lifted state [Idle (vinit TLC tl_init)], and compose.  The memory
-    ghost does work in the lock's proof; the lock's ghost is redundant in
-    the SeqLock's proof (see [TicketTowerSeqLock]).
+    ghost records the owner of each ticket for the lock's proof; in the
+    SeqLock's proof the lock's ghost equals the record's timeline (see
+    [TicketTowerSeqLock]).
 
     - [presentations]: the lock's correctness against [TLC], the SeqLock's
       correctness against [TLCm], and the bridge from [TLCm] to [TLC].
     - [tower_CompLin]: compositional linearizability of [M_TL ▶ₘ M_SL]
       from the TSO memory to the record ([CompLinSound.cal_to_CompLin],
       [CompLinVComp.VComp.CompLin_vcomp]).
-    - [rec_stale_read], [rec_sc_no_stale_read]: the record is not SC.
-      After a write has responded, another thread can still read the
-      initial value.
+    - [rec_stale_read], [rec_sc_no_stale_read]: the record is weaker than
+      SC.  After a write has responded, another thread can read the
+      initial value, which the SC record excludes.
 
-    The result is relative to the timeline model of TSO ([MemHW]), which
-    is not complete for x86-TSO: it has no store forwarding
-    ([ViewLiftOMCA.n6_mp_inseparable]), and writes enter the timeline in
-    the order of their responses ([ViewLiftMultiWriter.no_issue_order_run]). *)
+    The underlay is [VL MemHW], the timeline presentation of TSO memory of
+    [TicketTowerSpecs]: reads are retroactive, writes and fetch-and-add
+    are appended, and every pair of a thread's operations is ordered
+    except a write followed by a read of another location (TSO's store
+    buffer). *)
 
 Require Import Stdlib.PArith.PArith.
 Require Import Stdlib.Lists.List.

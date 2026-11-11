@@ -13,9 +13,9 @@ Require Import RGISimulationSet.
 Require Import RGILogicSet.
 
 (** A proof-engineering facade for using the set-of-possibilities logic while
-    deliberately retaining exactly one abstract possibility.  This module is
-    not a second program logic: it only embeds the old, convenient pointwise
-    assertion language into [AssertionsSet]. *)
+    deliberately retaining exactly one abstract possibility.  This module
+    embeds the convenient pointwise assertion language into [AssertionsSet];
+    it is a facade over the set logic, not a second program logic. *)
 Module SingletonPossibility.
   Import Reg LinCCALBase LTSSpec Semantics Lang.
 
@@ -38,7 +38,7 @@ Module SingletonPossibility.
     Definition single_relation := @Single.A.RGRelation E F VE VF.
     Definition set_relation := @Many.A.RGRelation E F VE VF.
 
-    (** [singleton_view x s] says that the set proof state [s] is merely the
+    (** [singleton_view x s] says that the set proof state [s] is the
         extensional singleton presentation of the pointwise proof state [x].
         Extensional equivalence is intentional: [ac_inv], [ac_res], and
         client-defined configurations need not be definitionally equal. *)

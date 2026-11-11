@@ -8,21 +8,22 @@
     exists exactly when the trace is relaxed linearizable in the sense of
     [RelaxedTraceLin.rel_lin].
 
-    The equivalence is close to a restatement of [rel_lin]: from a
-    witness, take the stamp of an operation to be its position in the
-    witness.  The stamps are chosen after the whole trace is known.  So
-    this is not a view in the sense of view-based models, and not the
-    incremental view of [models/view/ViewLift.v], whose stamps are fixed
-    when an operation responds and whose reads can only look at the
-    past.  For example, load buffering on COH has an rhb-monotone stamping
-    (its relaxed trace overlaps the late read with the other thread's
-    write), but no run of an incremental view produces it.
-
-    What the file does contribute: only the order of stamps matters
+    Two further facts: only the order of stamps matters
     ([stamped_witness_retime], P2), and monotonicity along rhb edges is
-    all that is needed.  The overlay order of [WindowLink.Positional]
+    all a stamping needs.  The overlay order of [WindowLink.Positional]
     (stamp = position of the linearizing call in the underlay witness) is
-    such a stamping. *)
+    such a stamping.
+
+    The proof takes the stamp of an operation to be its position in the
+    witness, so the stamps are chosen with the whole trace known.  This
+    distinguishes a stamping from the incremental view of
+    [models/view/ViewLift.v], whose stamps are fixed when an operation
+    responds and whose reads look only at the past.  For example, the
+    load-buffering futures trace of [examples/View/ViewLiftOMCA.v] is
+    relaxed-linearizable ([lb_rel_lin]), so it has an rhb-monotone
+    stamping (its relaxed trace overlaps the late read with the other
+    thread's write), while load buffering is no run of [ViewLift] over
+    SC memory, for any tables ([no_lb]). *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Sorting.Sorted.

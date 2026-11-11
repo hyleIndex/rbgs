@@ -1,4 +1,11 @@
-(** Ported from CSL-Lin [examples/TryStackTSO.v] (hyleIndex/CSL-Lin, master 3f7baaa).
+(** * The try-stack over the TSO CAS register and the owned TSO memory
+
+    [Mtrystack : layer_implementation E F]: the try-stack over
+    [VCASRegTSO ⊗ VMemTSO], the view-based TSO CAS register for the top
+    and the owned memory [OwnedMemTSOSpec.VMemTSO] for the nodes,
+    implements the try-stack specification [VTryStack].
+
+    Ported from CSL-Lin [examples/TryStackTSO.v] (hyleIndex/CSL-Lin, master 3f7baaa).
     View-based (timestamped) specification / proof, kept as close to the
     original as possible; changes are limited to the Rocq 9.2 / rbgs
     adaptation listed in [examples/View/README.md]. *)

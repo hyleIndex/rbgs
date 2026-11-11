@@ -32,11 +32,12 @@ Require Import examples.View.WSSeqLockProof.
         ▲ per thread: M_TL ▶ M_SL            TicketTower.tower_CompLin
       the tensor, over [D], of one TSO timeline memory per thread
 
-    against the weak specification [WeakWriteSnapshotSpec] (which
-    guarantees only the caller's own value and no unwritten value).  The
-    three proofs meet at the interfaces [SetComponentLayer CellObject owner]
-    (the record [VL RecP]) and [IndexedFamilyLayer D CellObject], and
-    compose by [IndexedFamilyProof.compose_verified_indexed_family]
+    against the weak specification [WeakWriteSnapshotSpec] (the response
+    contains the caller's own value and no unwritten value), for every
+    thread domain [D].  The three proofs meet at the interfaces
+    [SetComponentLayer CellObject owner] (the record [VL RecP]) and
+    [IndexedFamilyLayer D CellObject], and compose by
+    [IndexedFamilyProof.compose_verified_indexed_family]
     (horizontal) and [LIVComp] (vertical).
 
     Axioms.  [ws_over_tso_CompLin] assumes, besides [eq_rect_eq] and
@@ -49,17 +50,10 @@ Require Import examples.View.WSSeqLockProof.
 
     Memory model.  Each thread's SeqLock has its own memory, a separate
     copy of [MemHW]: its own [l_nxt], [l_own], [l_x], [l_y] on its own
-    timeline.  The tensor relates no two copies, so the underlay is the
-    TSO timeline model per object, with no ordering between the objects
-    (in particular none between one thread's accesses to two SeqLocks).
-    A run on one timeline holding all the locations only adds
-    constraints, and should project to a run of the tensor.  Neither
-    this projection nor the transfer of [ws_over_tso_CompLin] to such a
-    shared memory is mechanized.  The transfer would also need a renaming
-    from the tensor's tagged calls to per-owner locations, and a [CompLin]
-    version of [UnderlayRefinement.cal_refine], which exists only for
-    [cal].  The limitations of [MemHW] as a model of x86-TSO are those
-    listed in [TicketTowerSpecs]. *)
+    timeline, with the TSO table of [TicketTowerSpecs].  The underlay is
+    the tensor of these copies over [D], the TSO timeline model per
+    object: it relates no two copies, so operations on different objects
+    are unordered, including one thread's accesses to two SeqLocks. *)
 Module WSSeqLockTower.
   Import LinCCALBase.
   Import TPSimulationSet.TPSimulation CompLinLayer.

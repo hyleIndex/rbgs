@@ -36,7 +36,8 @@
       [div]; no hypothesis on [si]) and [write_fits_eihlv si tw Hsi i vx vy
       t] (every write, every thread, in [Hprov]'s [∃ Ω Q] shape).
     - [rlhl2_v_of_reads si tw Hsi]: given lifted read derivations on every
-      thread (the premise, for the Read port), [write_fits_eihlv] and the
+      thread (the premise, discharged for every [si ⊇ slx] by
+      [RelaxedHoareSLLRARead.rlhl2_v_of_reads_inst]), [write_fits_eihlv] and the
       side fields of [RelaxedHoareSLLRAInv] ([gsl_rsl], [invoke_rely],
       [return_rely], [isl_ok], [isl_init]) instantiate
       [rlhl2_eihlv_of_provable]: [RLHL2Hyps] over [EIhlv δS] for
@@ -127,7 +128,7 @@
     register, pool entry or ghost entry, so these are frame facts
     ([GF]).  SL2's genuine interference
     between the two unordered data writes is gone: they are ordered
-    (edge 4→6).  [GF] still lets [Sx_i]/[Sy_i] move to [vx]/[vy] because
+    (edge 4→6).  [GF] lets [Sx_i]/[Sy_i] move to [vx]/[vy] because
     the data-write slots themselves use [GF] as their guarantee.
     Vacuous by the order ([wbefore]; the hypothesis [~ before] is
     refuted): every premise against the start [WStart] of call 0
@@ -166,33 +167,40 @@
       among them [write_provable], [write_provable_v],
       [write_other_provable_v], [write_fits_eihlv] and
       [rlhl2_v_of_reads].  No axiom, no [vm_compute]/[native_compute].
-      Compiling is not evidence that the statements fit the Read port;
-      that is checked only when it is built on them.
+      The statements fit the Read port: [RelaxedHoareSLLRARead.sllra_main]
+      and [RelaxedHoareSLLRARead.rlhl2_v_of_reads_inst] are built on them.
     - S: [write_provable] is a derivation for the write on its writer
       thread, for every [si ⊇ slx], [tw], [i], [vx], [vy], with the frozen
       [Isl]/[Rsl]/[Gsl]/[Osl]/[Qsl] of [RelaxedHoareSLLRAInv];
       [write_provable_v] is its lift (admissibility of the existing rules,
-      no log fact used).  Neither is a soundness, copy-cat or
-      relaxed-linearizability statement: those follow only with the read
-      derivation (Read port, not in this file).  [rlhl2_v_of_reads] has
-      the read derivations as a hypothesis.
-    - P: no paper statement.  The design is the proposal
-      [Claude outputs/lra-seqlock-proposal-2026-11-10.md] of the paper
-      repository; the rules are the mechanized RLHL of [RelaxedHoare] in
-      the run-interpreter form of [RelaxedHoareRun].
+      no log fact used).  With the read derivation
+      ([RelaxedHoareSLLRARead.read_provable_v]) they give
+      [RelaxedHoareSLLRARead.sllra_main], [sllra_complin] and
+      [sllra_rel_lin].  [rlhl2_v_of_reads] has the read derivations as a
+      hypothesis, which [RelaxedHoareSLLRARead.rlhl2_v_of_reads_inst]
+      discharges for every [si ⊇ slx].  Scope:
+      - underlay: the sequential register file with [sindep] of
+        [RelaxedHoareSLLRAProg] (scope as stated there); overlay:
+        [EI δF];
+      - each SeqLock instance has one writer thread (P1, the [M2w]
+        guard): a write on another thread runs [div]
+        ([write_other_provable_v]);
+      - cached-[v] writer: the closing increment reuses the opening read;
+      - [write_provable_v] is the [EIhl] derivation transported by
+        [methodprovable_lift], with no history fact; the Read port uses
+        the same lifted invariant, rely and guarantee
+        ([RelaxedHoareSLLRARead.rlhl2_v_of_reads_inst]).
+    - P: the technical report, App. app:rlhl-lra-proof
+      (Appendix/rlhl-lra-seqlock.tex): a write linearizes at its first
+      write of q_i, and an older call of the same thread on another
+      instance is crossed through I_× ([slx]).  The design is the
+      proposal [Claude outputs/lra-seqlock-proposal-2026-11-10.md] of the
+      paper repository; the rules are the mechanized RLHL of
+      [RelaxedHoare] in the run-interpreter form of [RelaxedHoareRun].
     - R: the writer half of the groundwork for reviewer W1 (the abstract
-      claim that the RLHL SeqLock admits LB); answers nothing by itself.
-
-    ** Limitations
-    - The underlay is the sequential register file with [sindep] of
-      [RelaxedHoareSLLRAProg] (scope as stated there), not RC11, ARMv8,
-      oMCA or [memory/Cell.v].
-    - The writer is single per instance (P1, the [M2w] guard); writes on
-      other threads diverge ([write_other_provable_v] is the [div] case).
-    - Cached-[v] writer: the closing increment reuses the opening read.
-    - [write_provable_v] uses no history fact; it is the [EIhl] derivation
-      transported by [methodprovable_lift].  Whether the Read port uses the
-      same lifted invariant, rely and guarantee is checked only there. *)
+      claim that the RLHL SeqLock admits LB); the RLHL-verified form of
+      that claim, [RelaxedHoareSLLRARead.sllra_lb_trace_rel_lin] and
+      [RelaxedHoareSLLRARead.sllra_slx_vs_slRA], is built on it. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia Relations.Relation_Operators.
 Require Import models.EffectSignatures.
@@ -947,7 +955,7 @@ Module RelaxedHoareSLLRAWrite.
       Qed.
 
       (** *** Calls 2 and 3, the data writes ([isl_wr_data]; [Sq_i] is odd
-          after the linearization point, and [k] still holds instance [i]:
+          after the linearization point, and [k] holds instance [i]:
           both facts reach each data write along the edges 2→4 and 4→6 of
           [wr_wr_blocking]). *)
       Lemma upd_data v hu l w bx by_ bx' by' (P : Assn VE VF) :
@@ -1255,7 +1263,8 @@ Module RelaxedHoareSLLRAWrite.
       the reads on every thread (the premise), the write derivations of
       this file and the side fields of [RelaxedHoareSLLRAInv] (over
       [EIhl δS]) instantiate [RelaxedHoareLog.rlhl2_eihlv_of_provable] for
-      the guarded module [M2w si tw], for every [si ⊇ slx]. *)
+      the guarded module [M2w si tw], for every [si ⊇ slx].  The premise
+      is discharged by [RelaxedHoareSLLRARead.rlhl2_v_of_reads_inst]. *)
   Theorem rlhl2_v_of_reads si tw (Hsi : forall o o', slx o o' -> si o o') :
     (forall t i, exists Ω Q,
         MethodProvable (RelaxedHoareLog.liftIV (E := E_L) (F := F2 si) δS δF (Isl si tw)) (RelaxedHoareLog.liftGLk (Rsl si))

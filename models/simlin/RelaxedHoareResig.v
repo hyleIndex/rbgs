@@ -5,17 +5,13 @@
     check 5; used by the [lbw] datum of §2.6 (task L.9) and by the
     [si := ∅] corollaries of §2.5 (RD-4).
 
-    ** Provenance and reuse
-    Written in the RLHL-latch wave 1, which was stopped before its
-    Writer reported (iteration-log 2026-10-15); RLHL-latch L.9 and the
-    LatchSet corollaries are paused.  Reused unchanged by RLHL-seqlock
-    (.rocq-review/tasks/RLHL-seqlock.md §3, "Dependency on RLHL-latch
-    wave 1"; Addendum, [lb2_not_trace_rd]: "via [mtraces_rel_lin_resig]
-    if needed"), where it moves trace-level results of the SeqLock
-    module between overlay relations ([slRA], ∅, ...).  Task .0 of
-    RLHL-seqlock re-checked this header and the Print Assumptions below
-    (Rocq 9.3.0: 66 of the 70 results closed; the 4 others are listed
-    under K); the code is as the wave-1 Writer left it.
+    ** Uses
+    RLHL-seqlock (.rocq-review/tasks/RLHL-seqlock.md §3, "Dependency on
+    RLHL-latch wave 1"; Addendum, [lb2_not_trace_rd]: "via
+    [mtraces_rel_lin_resig] if needed") moves trace-level results of the
+    SeqLock module between overlay relations ([slRA], ∅, ...) with this
+    file.  Print Assumptions (Rocq 9.3.0, RLHL-seqlock task .0): 66 of
+    the 70 results are closed; the 4 others are listed under K.
 
     ** Plan check (RLHL-seqlock .0, against RLHL-latch.md §3 L.8)
     All L.8 items are present: [resig F si]; [ev_resig] (with the
@@ -105,7 +101,7 @@
       a trace of [Mgen si_mb si] for *no* overlay relation [si]
       (CounterXY has it only at [si_cb], [lb_not_trace_b]).
     - [lb_admitted_not_exhibited] ([eq_rect_eq], [classic]): the pattern
-      of the planned LatchSet [lbw] datum (RD-4): [Mgen si_mb
+      of the LatchSet [lbw] datum of the plan (RD-4): [Mgen si_mb
       by_counter] is verified with contract [by_counter]
       ([cxybcnt_rlhl2]), the contract admits LB ([lb_rel_lin_direct]),
       the module does not exhibit it.
@@ -115,8 +111,8 @@
     - [cxy0_rel_lin_by_counter] ([eq_rect_eq], [classic]): every complete
       trace of [M_cxy0] (overlay [F0]) is relaxed-linearizable under
       [by_counter], from [cxy_rel_lin] at [FC].
-    - [rtraces_not_resig_invariant] ([eq_rect_eq], [classic]): the scope
-      limit below, on an instance.
+    - [rtraces_not_resig_invariant] ([eq_rect_eq], [classic]): the
+      overlay-relation scope below, on an instance.
 
     ** K / S / P / R
     - K: everything in Parts 1-5 is closed under the global context.
@@ -132,47 +128,45 @@
       relations, for every execution (prefixes included), every
       underlay, every [M]; [rel_lin] transport for complete traces
       (as [rel_lin] itself).
-    - P: no paper statement cites this file.  It mechanizes the fact
-      implicit in impl.tex:357 ([⟦M⟧_E] depends on [E.I] only); the
-      overlay relation [F.I] enters only the correctness criterion
-      (relaxed linearizability / the copy-cat over [ν_F]).
-    - R: infrastructure; no reviewer concern asks for it directly.  It
-      supports the LatchSet claims of plan §1 ("the proof is uniform in
-      [si], including ∅", RD-4) at the level of traces.
+    - P: it mechanizes the fact implicit in impl.tex:357 ([⟦M⟧_E]
+      depends on the underlay relation [E.I] alone); the overlay
+      relation [F.I] enters the correctness criterion alone (relaxed
+      linearizability / the copy-cat over [ν_F]).
+    - R: infrastructure.  It supports the LatchSet claims of plan §1
+      ("the proof is uniform in [si], including ∅", RD-4) at the level of
+      traces, and the SeqLock's moves between overlay relations.
 
-    ** Limitations and scope
-    - Overlay only.  The underlay relation is read by the frontier, so
-      nothing here transports across *underlay* relations.  In
-      particular the copy-cat [idF : RelaxedModuleImpl F F] has [F] as
-      its underlay, so [RTraces]/[RCompLin] over [VF : LTS F] are not
-      invariant: [rtraces_not_resig_invariant] (the SB trace is a
-      copy-cat trace of [EI δcxy] at [FC], not at [F0]).
-    - The RLHL judgement does not transfer.  The abstract possibility
+    ** Scope
+    - Overlay relations.  The transport is across overlay relations; the
+      underlay relation is read by the frontier.  The copy-cat
+      [idF : RelaxedModuleImpl F F] has [F] as its underlay, and
+      [rtraces_not_resig_invariant] shows that [RTraces]/[RCompLin] over
+      [VF : LTS F] depend on the relation (the SB trace is a copy-cat
+      trace of [EI δcxy] at [FC], not at [F0]).
+    - Every trace-level consequence transfers (Parts 4-5).  The RLHL
+      judgement itself is relation-sensitive: the abstract possibility
       semantics reads the overlay relation
       ([RelaxedPossibility.older_entry_allows_invocation], :111-120,
       through [invocation_ready]/[lin_invoke_update]), so [GSimRel] and
-      [RLHL2Hyps] depend on it ([RelaxedHoareCounterXY.cxy_discriminates_rlhl2]:
-      same bodies, [RLHL2Hyps] at [FC], none at [F0]).  What transfers
-      is every trace-level consequence (Parts 4-5).
-    - Only [semi_independent] is replaced; [mode] is kept, as the task
-      asks, although the module semantics does not read it either.
+      [RLHL2Hyps] distinguish relations
+      ([RelaxedHoareCounterXY.cxy_discriminates_rlhl2]: same bodies,
+      [RLHL2Hyps] at [FC], none at [F0]).
+    - [resig] replaces [semi_independent] and keeps [mode], as the task
+      asks (the module semantics reads neither field of the overlay
+      signature).
     - For an abstract [F], [F] and [resig F (semi_independent F)] are not
       convertible ([RelaxedSig.t] has no definitional eta), hence the
       separate [unresig] direction.
-    - Part 6 makes this [models/] file import
-      [examples.Relaxed.RelaxedHoareCounterXY] (allowed by the task
-      brief, which asked for the test to stay in this file).  This
-      inverts the usual models/examples layering, and [_CoqProject]
-      lists this file before [RelaxedHoareCounterXY.v] (coqdep orders
-      the build correctly).  Moving Part 6 to an [examples/] file at the
-      next [_CoqProject] edit would restore the layering; nothing in
-      Parts 1-5 depends on it.
+    - Part 6 imports [examples.Relaxed.RelaxedHoareCounterXY], so that
+      the test instance sits beside the transport (task brief); coqdep
+      orders the build ([_CoqProject] lists this file before
+      [RelaxedHoareCounterXY.v]).  Parts 1-5 are independent of Part 6.
 
-    ** Provisional decisions relied on
-    None is needed for Parts 1-5.  The file serves RD-4 (export I_L and
-    state the ∅ corollary; the [lbw] datum) and the plan's §5 item 4
-    correction; Part 6's [lb_admitted_not_exhibited] shows the RD-4
-    pattern on Counter_xy, not on LatchSet. *)
+    ** Decisions relied on
+    Parts 1-5 rely on no provisional decision.  The file serves RD-4
+    (export I_L and state the ∅ corollary; the [lbw] datum) and the
+    plan's §5 item 4 correction; Part 6's [lb_admitted_not_exhibited]
+    shows the RD-4 pattern on Counter_xy. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Relations.Relation_Definitions.
@@ -768,7 +762,7 @@ Module RelaxedHoareResig.
       complete overlay trace of [M] is relaxed-linearizable under [indep],
       so is every complete overlay trace of its re-typed copy [M'] (same
       bodies, overlay relation [si]), under the same [indep].  The RLHL
-      judgement itself does not transfer (the abstract possibility
+      judgement itself is relation-sensitive (the abstract possibility
       semantics reads the overlay relation; see the header). *)
   Corollary mtraces_rel_lin_resig {E F : RelaxedSig.t} si (VE : LTS E) (M : RelaxedModuleImpl E F)
       (M' : RelaxedModuleImpl E (resig F si)) (HM : forall op t, M' op t = M op t) σ0 indep (nu : list (Op F) -> Prop) :
@@ -850,7 +844,7 @@ Module RelaxedHoareResig.
                       (lb_trace si)) H).
     Qed.
 
-    (** (3) The pattern of the planned LatchSet datum [lbw] (plan §2.6,
+    (** (3) The pattern of the LatchSet datum [lbw] of the plan (§2.6,
         RD-4), on Counter_xy: the module [Mgen si_mb by_counter] is
         verified with the exported relation [by_counter]
         ([cxybcnt_rlhl2]); that contract admits the load-buffering trace

@@ -14,7 +14,7 @@ Require Import CompLin.
 
 (** Soundness of [TPSimulationSet.cal] (Definition 5.2, the Threadpool
     Simulation) with respect to [CompLin.CompLin] (Definition 4.1,
-    Compositional Linearizability): §5.1's easy direction of Lemma 5.3.
+    Compositional Linearizability): the sound direction of Lemma 5.3 (§5.1).
 
     The speculative [Poss]/[AbstractConfig] machinery from [Semantics] tracks
     a *set* of possibilities without ever committing to one, which is
@@ -29,7 +29,7 @@ Require Import CompLin.
       ([abs_reaches]) that some final [AbstractConfig] is reached. This
       mirrors the [ac_inv]/[ac_res]/[ac_steps] structure already used by
       [TPSimulation] itself. Since [CompLin.trace_step]'s undefined-behavior
-      marker [TErr] is now a precise, terminal token (not an arbitrary
+      marker [TErr] is a precise, terminal token (not an arbitrary
       concrete tail), this layer produces a genuine disjunction: either the
       concrete run reaches the target trace [s] cleanly, or it reaches some
       (necessarily earlier, since [dom_match]/[TPSim_Error] only kick in
@@ -405,7 +405,7 @@ Module CompLinSound.
 
     (* The trace component of a [trace_steps] chain only ever grows by
        appending: this lets us recover, at any point reached along a
-       concrete run, how much of the final trace is still left to produce. *)
+       concrete run, how much of the final trace remains to be produced. *)
     Lemma trace_step_app_witness :
       forall (X Y : @TraceConfig E F VE), trace_step M X Y -> exists tl, tc_trace Y = tc_trace X ++ tl.
     Proof.
@@ -510,7 +510,7 @@ Module CompLinSound.
        matching set-level [abs_reaches] judgement: either reproducing the
        exact same trace [s] (clean run), or reaching some earlier prefix
        [s1] of [s] (i.e. [s = s1 ++ tl] for some [tl]) followed by [TErr],
-       once some possibility errors along the way. This is the easy (sound)
+       once some possibility errors along the way. This is the sound
        direction of Lemma 5.3, and adapts the classical argument that a
        rely-guarantee-style simulation implies trace refinement to the
        [AbstractConfig]-based setting already used by [TPSimulationSet]. *)

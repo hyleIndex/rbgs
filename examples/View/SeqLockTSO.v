@@ -1,4 +1,13 @@
-(** Ported from CSL-Lin [examples/seqlock.v] (hyleIndex/CSL-Lin, master 3f7baaa).
+(** * The SeqLock over TSO memory and a ticket lock
+
+    [Mseqlock : layer_implementation E F]: the SeqLock over [VSeqLockUL]
+    (memory locations [x], [y] and a ticket lock, with per-thread,
+    per-location views) implements the SeqLock specification [VSeqLock];
+    every thread may call [write] and [read].
+    [ViewLiftSeqLock.Mseqlock_vl] gives the same result over the derived
+    underlay [VL SLP].
+
+    Ported from CSL-Lin [examples/seqlock.v] (hyleIndex/CSL-Lin, master 3f7baaa).
     View-based (timestamped) specification / proof, kept as close to the
     original as possible; changes are limited to the Rocq 9.2 / rbgs
     adaptation listed in [examples/View/README.md]. *)
@@ -263,15 +272,13 @@ read () {
       memory at some "consistent timestamp" [h_c] where the lock is
       free.  This captures the trace-based invariant
         [(sl_vx, sl_vy) = laststate(σ, h_c)]
-      in a purely state-based way.
+      in a purely state-based way, with no ghost history of the overlay.
 
-      NOTE: for the multi-writer scenario where a reader observes stale
-      values while the overlay has already been updated by a later writer,
-      this invariant may need ghost state (overlay history).  The current
-      formulation works when readers always see the latest release — which
-      is guaranteed by the seqlock protocol: if test_ticket succeeds at
-      [h_test], no acq/rel straddled the observation window, so the reader
-      sees the same values as the current overlay. *)
+      The conjuncts [LockHistoryBounded], [SuccessfulReadWindowAfterTail]
+      and [ReadWindowConsistent] carry the seqlock protocol: if
+      test_ticket succeeds at [h_test], no acq/rel straddled the
+      observation window, so the reader sees the same values as the
+      current overlay. *)
 
   Definition ReadWindowConsistent (σs : SSeqLockUL) (ols : SSeqLock) (h_tail : Time) : Prop :=
     forall (t : tid) now h_get hx hy h_test,
@@ -754,8 +761,8 @@ read () {
     - rewrite <- Hmem_pres; [exact Hmem_hy | exact Hle_hy].
   Qed.
 
-  (** After reading x (but not yet y): carries [h_get] and [hx]
-      witnesses.  No [hy] yet — that comes from [rd loc_y]. *)
+  (** After reading x and before reading y: carries [h_get] and [hx]
+      witnesses.  [hy] comes from [rd loc_y]. *)
   Definition ReaderReadX (t : tid) (now : nat) (vx : nat) : assertion :=
     fun s =>
       I s /\ ALin t (Semantics.ls_inv read) s /\
@@ -788,8 +795,8 @@ read () {
 
   (** Key step: linearization at [test_ticket].
       The [busy=true] case is a stutter on the overlay side.
-      The [busy=false] case is the remaining proof obligation (the
-      actual linearization of the overlay [read] with return [(vx,vy)]). *)
+      The [busy=false] case linearizes the overlay [read] with return
+      [(vx,vy)]. *)
 
   (* H_bar monotonicity: view_advance only increases H_bar *)
   Lemma Hbar_view_advance_mono :

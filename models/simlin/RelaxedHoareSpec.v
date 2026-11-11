@@ -23,31 +23,29 @@
     The author decided (M-17) that RLHL-2 specifications take effect at
     the abstract invocation (the style of [RelaxedHoareChecks.Counter]);
     the same-thread order is then discharged through the ghost thread
-    frontier, not by helping.  Current route (author decision M-20,
+    frontier, not by helping.  Route (author decision M-20,
     research-intent §8, implemented in RLHL-3a): [EI δF] is the overlay
     of the copy-cat soundness theorem [RelaxedHoareCompLin.rlhl_complin]
     (every execution, complete or not); what copy-cat inclusion into
     [EI δF] means for complete traces is
     [RelaxedHoareCompLinSpec.cc_rel_lin] (relaxed linearizability to
-    [seq_legal δF s0], derived from [ei_hvf] below).  As an *underlay*
-    [EI] is not handle-linear (a re-invocation of a used key keeps a
-    second record, and a response may match the older one; see
-    Limitations below) and admits no [RLHL2Hyps] for the overlapping
-    counter ([RelaxedHoareChecks.CounterEI.EVE_not_handle_linear],
-    [counter_ei_unsat]); the layering interface is the handle-linear
+    [seq_legal δF s0], derived from [ei_hvf] below).  The layering
+    interface on the underlay side is the handle-linear
     [RelaxedHoareCompLinSpec.EIhl δE], connected to [EI δE] by
-    [RelaxedHoareCompLinSpec.hlift].  Earlier routes: the stamp-based
-    pair [VE := ViewLHL.VT nuE], [VF := ViewLHL.VT nuF] with [Hsound :=
-    ViewLHL.vt_sound] (author decision M-18) is a complete-trace
-    corollary only and has no instance; over [ViewLHL.VT] an
-    effect-at-invocation overlay is not expected to have a [GSimRel] when
-    same-thread operations are ordered, because [VT] accepts dead-end
-    prefixes in which a younger same-thread call responds first
+    [RelaxedHoareCompLinSpec.hlift].  Handle-linearity is what the
+    overlapping counter needs: in the plain [EI] a re-invocation of a
+    used key keeps a second record, and a response may match the older
+    one (see Scope below), and [EI] as an underlay admits no
+    [RLHL2Hyps] for the counter
+    ([RelaxedHoareChecks.CounterEI.EVE_not_handle_linear],
+    [counter_ei_unsat]).  The stamp-based pair [VE := ViewLHL.VT nuE],
+    [VF := ViewLHL.VT nuF] with [Hsound := ViewLHL.vt_sound] (author
+    decision M-18) gives a complete-trace corollary.  [VT] accepts
+    dead-end prefixes in which a younger same-thread call responds first
     ([RelaxedHoareChecks.CounterRelLin.vt_junk],
-    [vt_junk_not_rl_prefix]).  For the counter the impossibility is
-    mechanized ([RelaxedHoareChecks.CounterRelLin.counter_vt_no_rlhl2]:
-    no [RLHL2Hyps] over [VT] with [EI]); in general it is the review's
-    prose argument (latest-review M-18).
+    [vt_junk_not_rl_prefix]), and for the counter
+    [RelaxedHoareChecks.CounterRelLin.counter_vt_no_rlhl2] proves that
+    no [RLHL2Hyps] exists over [VT] with an [EI] overlay.
 
     [EI δ] builds an effect-at-invocation specification LTS from a
     sequential specification given as a relation
@@ -75,21 +73,22 @@
     the RLHL-2 theorem; this lemma discharges it for every
     effect-at-invocation specification.
 
-    Limitations.  [EI δ] needs no decidable equality on handles or
+    Scope.  [EI δ] needs no decidable equality on handles or
     operations; the response matches the pending record by [In], so a
     trace that invokes one key twice may match the older record (this
     cannot happen on the well-formed traces [HVF] is about, nor in a
-    module execution, whose underlay keys are fresh; but the RLHL triple
-    quantifies over such re-invocations, which is why [EI] is not a
-    usable underlay, see above).  The
-    specification is total in the sense of [δ]: an invocation whose [δ]
-    has no successor blocks (no error transition, [Error := False]).
-    Specifications whose effect is at the response, with a no-op
-    invocation and helping, are not covered and in general do not satisfy
-    [HVF] under their natural [ν], even when their same-thread pairs
-    commute: [RelaxedHoareChecks.tas_not_hvf] (TAS, non-commuting) and
+    module execution, whose underlay keys are fresh; the RLHL triple
+    quantifies over such re-invocations, so the underlay interface is
+    [EIhl], see above).  The specification is total in the sense of
+    [δ]: an invocation whose [δ] has no successor blocks (no error
+    transition, [Error := False]); the variant with an explicit
+    precondition is [RelaxedHoareErrSpec.EIe].  [ei_hvf] is about
+    effect-at-invocation specifications.  For effect-at-response
+    specifications (no-op invocation, helping),
+    [RelaxedHoareChecks.tas_not_hvf] (TAS, non-commuting) and
     [RelaxedHoareChecks.pair_not_hvf] (two commuting reads of one thread
-    with another thread's write in between).
+    with another thread's write in between) refute [HVF] under their
+    natural [ν], the latter although its same-thread pair commutes.
 
     Assumptions: everything in this file is closed. *)
 

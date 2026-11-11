@@ -16,7 +16,7 @@
     data are [l_x], [l_y].  Every dependency of [tl_dep] is a dependency
     of [hw_dep] between the corresponding accesses ([acc_dep]).
 
-    A spin read may be stale.  It is still safe: while [k] is waiting,
+    A spin read may be stale, and it is safe: while [k] is waiting,
     [l_own] stays at most [k], and at every timestamp it is at most its
     current value ([ti_mono]).  So a read of [k] at any timestamp means
     the current value is [k].

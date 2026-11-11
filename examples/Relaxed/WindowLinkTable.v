@@ -37,7 +37,9 @@
     well-formedness gives [E_compat], and the old [F_cross] and
     inheritance clauses give the new ones; [window_link_rect] rederives
     the statement of [WindowLink.window_link] from [window_link_table].
-    Only complete executions and safety, as in [BracketedLink]. *)
+    The theorem holds for every underlay transition system [VE], every
+    ordering table [to] with the hypotheses above, and every complete
+    execution; it is a safety statement, as in [BracketedLink]. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Sorting.Sorted.

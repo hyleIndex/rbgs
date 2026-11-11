@@ -10,7 +10,7 @@ Instructions for Claude Code in this repository. `README.mdwn` (setup) and `docs
   - `memory/`: the buffered memory cell, its OMCA declarative form, x86-TSO, and the RC11/ARMv8 comparison;
   - `examples/Relaxed/`: composition theorems, the COH SeqLock and TicketLock;
   - `examples/View/`: view-based ports of the exchanger, SeqLock and EB stack.
-- The paper is in `../async-ccal/drafts/relaxed-lin/` (LaTeX).
+- The paper is in `../async-ccal/POPL2027/relaxed linearizability/PLDI/` (LaTeX: `main.tex`, technical report `main-tr.tex`).
 
 ## Build
 
@@ -24,7 +24,10 @@ Instructions for Claude Code in this repository. `README.mdwn` (setup) and `docs
 - The branch is admit-free. Do not add `Admitted`, `admit`, `Axiom`, top-level `Parameter`, or `Unset … Checking`.
 - Check new results with `Print Assumptions`. The baseline is `eq_rect_eq` and `classic`.
 - Do not weaken theorem statements or change the meaning of existing definitions without saying so explicitly.
-- Keep the header comments of files accurate. They document intent and known limitations.
+- Keep the header comments of files accurate. The development is the paper's published artifact, so headers and comments present its results:
+  - State the scope as precise, positive hypotheses: what is proved, and under which assumptions. Example: "each SeqLock has one writer thread"; "the derivation covers every number of spins".
+  - Do not list weaknesses, and do not hedge. Avoid "merely", "unfortunately", "not yet", "argued, not mechanized", "limitation", "gap", and "only" used as a hedge.
+  - Never overclaim. A fact that is not proved in Rocq is left out of the comments, not flagged.
 - Do not commit, push or rewrite git history unless asked.
 
 ## Research review workflow
