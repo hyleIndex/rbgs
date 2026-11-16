@@ -1,4 +1,5 @@
-(** Relaxed linearizability of complete traces (Def. 2.1 and Def. 3.14).
+(** Relaxed linearizability of complete traces (Def. def:rlxlin-po of
+    the paper).
 
     A trace is any list whose elements may carry an event of the relaxed
     signature (selected by [sel]); this lets the same definition be used
@@ -55,8 +56,8 @@ Module RelaxedTraceLin.
       exists x, nth_error L i = Some x /\
         sel x = Some (Build_ThreadEvent (fst k) (ResEv (snd k) op ret)).
 
-    (** Def. 2.1: relaxed happens-before, relative to a semi-independence
-        relation [indep] on invocations. *)
+    (** Def. def:relaxed-hb: relaxed happens-before, relative to a
+        semi-independence relation [indep] on invocations. *)
     Definition rhb (indep : relation (Sig.op (RelaxedSig.effect E))) (o o' : Op E) : Prop :=
       (exists i j, res_at i (op_key o) (op_op o) (op_ret o) /\
                    inv_at j (op_key o') (op_op o') /\ i < j) \/
@@ -68,7 +69,7 @@ Module RelaxedTraceLin.
       (exists i, inv_at i (op_key o) (op_op o)) /\
       (exists j, res_at j (op_key o) (op_op o) (op_ret o)).
 
-    (** Def. 3.14 for complete traces: a sequential witness in [nu] that
+    (** Def. def:rlxlin-po for complete traces: a sequential witness in [nu] that
         contains exactly the operations of the trace, once each, and
         preserves relaxed happens-before. *)
     Definition rel_lin_witness (indep : relation (Sig.op (RelaxedSig.effect E)))

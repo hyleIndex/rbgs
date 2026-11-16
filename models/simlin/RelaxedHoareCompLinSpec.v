@@ -55,22 +55,22 @@
       s0] under the signature's [semi_independent], for every [δ] and
       every signature, with no well-formedness hypothesis
       ([cc_trace_wf]).  This is ν;cc ⊆ rel_lin, the soundness
-      direction.  In the orientation of Appendix/relaxedlin.tex:47-50
-      (rlx(ν) = ν;seqcopy) it is the ⊇ half (ν;cc ⊆ rlx(ν)), for
-      concurrent complete traces and an effect-at-invocation
-      presentation of ν.  The paper's corollary is about *sequential*
-      relaxed games, and its rlx is defined by rewriting (REW,
-      relaxedlin.tex:29), not by [rel_lin].
-    - The converse direction, from relaxed linearizability to ν;cc, is
-      Thm. thm:copycat-char (⇐) of the paper, for operations with
-      nonempty return sets.
+      direction.  In the paper it corresponds, for complete traces and
+      the effect-at-invocation presentation of ν, to Cor. cor:ei-id with
+      Thm. thm:copycat-char (⇒), whose criterion is the rewriting one
+      (Def. def:relaxed-lin-rew); Prop. prop:rhb-equiv relates it to
+      Def. def:rlxlin-po on complete traces.
+    - The converse direction, from relaxed linearizability by rewrites
+      (Def. def:relaxed-lin-rew) to ν;cc, is Thm. thm:copycat-char (⇐)
+      of the paper, when every operation with a pending invocation has a
+      nonempty return set.
     - Traces with pending calls: Cor. cor:ei-id of the paper places
       every copy-cat trace over [EI(ν)] in ν;cc, which Thm.
       thm:copycat-char characterizes by the rewrites (REW) of Def.
       def:relaxed-lin-rew; Prop. prop:rhb-equiv relates REW to the
       criterion of Def. def:rlxlin-po on complete traces.  The Rocq data
       points are [RelaxedHoareChecks.CounterCompLin.junkF_not_rtrace]
-      (REW rejects it, so does the copy-cat) and
+      (the copy-cat over [CVFe] rejects the incomplete trace [junkF]) and
       [RelaxedHoareChecks.WRCopyCat] ([si_overtake_rtrace]: a younger
       read of a thread overtakes the thread's pending write when they are
       semi-independent; [si_overtake_not_rtrace0]: not under the empty

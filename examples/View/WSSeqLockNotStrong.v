@@ -44,9 +44,7 @@ Require Import examples.View.WSSeqLockProof.
       thread [1]'s initial record: thread [2] has no earlier
       operation on that cell, and its read may take a timestamp below
       thread [1]'s write.  So the module fails the strong specification
-      already on a sequential history; any correctness condition that
-      accepts only legal sequential histories of the strong specification
-      rejects it (sequential consistency included).
+      already on a sequential history.
 
     The traces are runs of the thread pool of [CompLin]
     ([impl_sb_trace], [impl_seq_trace]): the program of each thread

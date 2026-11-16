@@ -1,11 +1,8 @@
 (** * RLHL, part 12: a generic interpreter [run] for method bodies, its
       derived rule [rp_run], the age order [GAge] of the ghost, readiness
-      by blocking, and [Done] facts over [EIhl] (RLHL-latch L.1)
+      by blocking, and [Done] facts over [EIhl]
 
-    Plan: .rocq-review/tasks/RLHL-latch.md §3 row L.1.  Used by
-    RLHL-seqlock (.rocq-review/tasks/RLHL-seqlock.md §3, "Dependency on
-    RLHL-latch wave 1"; the names below are those of task .0) and by
-    [RelaxedHoareReady] (RLHL-seqlock .1).
+    Used by the RLHL SeqLock proofs and by [RelaxedHoareReady].
 
     ** Part 1: the interpreter
     - [SStep S St R]: one step of a state machine over the operations of
@@ -18,14 +15,12 @@
       earlier calls are resolved when the next one is issued) and the
       tag of a call is exactly the handles at the positions [dix]
       ([dep_of]).  All reordering is left to the module frontier
-      ((F1)--(F3), [must_precede]), as in Appendix/programlogic.tex:291-293
-      (remark "Weak sequential composition": "a method body is run to
-      completion before its events are scheduled").  Loops and
+      ((F1)--(F3), [must_precede]).  Loops and
       data-dependent branches are machine states.  [run_unfold].
-    - The interpreter is modelled on the image of the compilation
-      [⟦-⟧] (programlogic.tex:70-94) for commands with one future each,
-      each waited before the next command; [dix] plays the role of the
-      dependency tags [deps] (programlogic.tex:295, lem:wsc-dep).
+    - The interpreter is modelled on the tagged events that the frontend
+      evaluator (App. app:impl-frontend) produces for commands with
+      one future each, each waited before the next command; [dix] plays
+      the role of the dependency tags [deps] (Lemma lem:wsc-dep).
 
     ** Part 2: run contexts and the dependency dag
     - [RunCtx k Γ H cs]: the slot context and lazy store that [rp_run]
@@ -106,9 +101,8 @@
       ([counter_run_rlhl2], [counter_run_complin]).
 
     ** K / S / P / R
-    - K (Print Assumptions, Rocq 9.3.0, re-checked in RLHL-seqlock .0):
-      73 of the 74 [Theorem]/[Lemma]/[Corollary] results of this file
-      are closed under the global context, including [rp_run],
+    - K (Print Assumptions): 73 of the 74 [Theorem]/[Lemma]/[Corollary]
+      results of this file are closed under the global context, including [rp_run],
       [run_method_provable], [dprec_run], [own_invs_run], every [gage_*]
       lemma, [emit_ready_block_older], [emit_ready_block], every
       [eihl_done_*] lemma, [ren_run_rlhl2] and
@@ -124,15 +118,15 @@
       [EIhl] presentation; [GAge] is carried by the user invariant (it
       is a property of the proof state, separate from [RLHL2Hyps]).
     - P: proof infrastructure for RLHL instances whose bodies are loops
-      or multi-call sequences (Appendix/programlogic.tex, the language
-      of §app:lang and the rules of §app:program-logic).
-    - R: infrastructure for the RLHL SeqLock (popl2027-reviews.md:215,
-      "No example verified on the COH model"; used by
-      [RelaxedHoareSL2Write] and [RelaxedHoareSL2Read]).
+      or multi-call sequences (the rules of Fig. fig:rlhl-rules, App.
+      app:rlhl-presentation).
+    - R: the SeqLock writer and reader over COH with barriers
+      ([RelaxedHoareSL2Write], [RelaxedHoareSL2Read]) and the derivations
+      listed under "Uses and scope" are built with [run_method_provable].
 
     ** Uses and scope
-    - Multi-call and looping bodies are derived through
-      [run_method_provable]: [RelaxedHoareSL2Write.write_provable] (the
+    - Derivations through [run_method_provable]:
+      [RelaxedHoareSL2Write.write_provable] (the
       seven-call straight-line SeqLock writer, over [EIhl]) and
       [RelaxedHoareSL2Read.read_provable_v] (the looping SeqLock reader,
       over [EIhlv]); likewise the SeqLock variants
@@ -146,16 +140,7 @@
       overlay relation is [RelaxedHoareReady.emit_ready_mixed] /
       [emit_ready_rec].
     - Part 6 is about the handle-linear presentation [EIhl δ], for every
-      [δ].
-
-    ** Plan check (RLHL-seqlock .0, against RLHL-latch.md §3 L.1)
-    All L.1 items are present: [SStep]/[dep_of]/[run]/[run_unfold];
-    [rp_run] via [RProvable_coind]; [dprec_run] (Inv–Inv iff ¬SI,
-    Res_i→Inv_j iff [i ∈ dix_j], Inv_j→Res_j); [GAge] and its
-    preservation under invoke/emit/return/[lin_update]; [emit_ready_block];
-    monotonicity of [Done] under [EIhl]; the smoke test (Part 7, the
-    [RelaxedHoareInherit] renaming and a counter, re-derived through
-    [run_method_provable]). *)
+      [δ]. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Bool.Bool.
@@ -931,7 +916,7 @@ Module RelaxedHoareRun.
       eapply lin_invoke_update_well_formed; [exact Hu | exact Hwf].
     Qed.
 
-    (** The plan's form: the blocking premise for every other [ls_inv]
+    (** The blocking premise for every other [ls_inv]
         call of the thread (the readiness coupling of an invariant usually
         gives it for all of them). *)
     Corollary emit_ready_block (P : LinPool F) (γ g1 g2 : Ghost E F) t h o (ev : ThreadEvent E) :

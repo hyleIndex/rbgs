@@ -8,7 +8,7 @@
 
     [EBStackTSOImpl.components_correct] (examples/View/EBStackTSO.v)
     uses it, together with T1 ([ViewLiftTensor]), in place of a
-    hand-written bridge of about 980 lines to CSL-Lin's global view.
+    hand-written bridge of about 980 lines to XXXXXXX's global view.
 
     Simulations compose: [us_refl], [us_trans], and [us_tens] for the
     tensor of underlays.  [us_reach] transfers finite executions. *)

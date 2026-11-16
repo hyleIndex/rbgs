@@ -1,8 +1,7 @@
 (** * RelaxedHoareSLLRAInv: invariant, rely, guarantee and side fields of
       the RLHL SeqLock over per-instance LRA memory
 
-    Plan: [.rocq-review/tasks/RLHL-seqlock-lra.md] §2 (proof design) and
-    §4 step 3.  This file ports [RelaxedHoareSL2Inv] to the program of
+    This file ports [RelaxedHoareSL2Inv] to the program of
     [RelaxedHoareSLLRAProg]: the guarded module [M2w si tw] over the
     underlay [E_L] (registers [Sq i], [Sx i], [Sy i]; reads and writes
     only, no barriers), overlay [F2 si].  The structure and the names are
@@ -56,7 +55,7 @@
       or at [ls_lini op] with its record [Op k op r].  The read
       postcondition is [Qrd] (Part 9): [Qsl ∨ ¬ NoOwn k γ].
 
-    Linearization points (plan §2):
+    Linearization points:
     - a read: the emission of its final [rd Sq_i], which is also its last
       invocation.  "Final" is read off the ghost: after the emission, [k]
       owns no pending [rd Sq_i] (decidable by [owns_dec] and
@@ -110,12 +109,14 @@
       [sllra_*].
     - Kept in SL2Inv alone: [sl2_read_run_provable],
       [sl2rd_rlhl2_of_provable], [sl2rd_rlhl2_of_methods] (their read
-      premise has [Qsl], which B-6 refutes; the port uses [Qrd]), and the
+      premise has the postcondition [Qsl], which fails wherever the read
+      owns an [rd Sq_i] ([owns_rdsq_not_qsl]); this file uses [Qrd],
+      Part 9), and the
       [EIhl] targets after the section
       ([sl2rd_target_of_methods], [sl2rd_prov_target],
       [sl2rd_prov_target_imp], [sl2rd_prov_target_of_methods_rd],
       [sl2rd_target_of_methods_rd]).  [RelaxedHoareSLLRAProg] defines no
-      [EIhl] target; the plan states the targets over [EIhlv].
+      [EIhl] target; the targets are stated over [EIhlv].
 
     ** Contents
     - Part 2-3: ownership, pool and order facts; [holder_unique] (at most
@@ -145,7 +146,7 @@
       [m2w_write_div], [pinit_facts], [rprovable_div],
       [sllra_write_other_provable] (the [div] case of a write, closed
       here), [sllra_write_run_provable].
-    - Part 9: [owns_rdsq_not_qsl] (B-6: [Qsl] fails while the read owns
+    - Part 9: [owns_rdsq_not_qsl] ([Qsl] fails while the read owns
       an [rd Sq_i]); [Qrd k i r := Qsl k (fR i) r ∨ ¬ NoOwn k γ], [Qop]
       ([Qrd] for reads, [Qsl] for writes); [qrd_ret], [qop_ret]
       ([mp_ret], through [RelaxedHoareReady.retcond_or_owned]);
@@ -171,16 +172,17 @@
       relaxed-linearizability and copy-cat results built on these
       statements are [RelaxedHoareSLLRARead.sllra_rel_lin] and
       [RelaxedHoareSLLRARead.sllra_complin].
-    - P: the RLHL proof of the technical report, App. app:rlhl-lra-proof
-      (Appendix/rlhl-lra-seqlock.tex): the linearization points and the
-      readiness check without the recorded case.  The design is the
-      proposal [Claude outputs/lra-seqlock-proposal-2026-11-10.md] of the
-      paper repository; the proof pattern is RLHL's rely/guarantee with
-      the ghost frontier, in the mechanized RLHL of [RelaxedHoare].
-    - R: groundwork for reviewer W1 (the abstract claim that the RLHL
-      SeqLock admits LB); the RLHL-verified form of that claim,
-      [RelaxedHoareSLLRARead.sllra_lb_trace_rel_lin] and
-      [RelaxedHoareSLLRARead.sllra_slx_vs_slRA], is built on this file.
+    - P: this file ports the invariant, rely and guarantee of
+      §[sec:rlhl-seqlock] of the TR to the program without barriers.
+      Like that of §[app:rlhl-lra-proof] for the ticket-lock counterpart
+      [RelaxedHoareSLTKInv], its readiness check needs no recorded block.
+      The proof pattern is
+      RLHL's rely/guarantee with the ghost frontier, in the mechanized
+      RLHL of [RelaxedHoare].
+    - R: the RLHL-verified SeqLocks over LRA admit LB
+      ([RelaxedHoareSLLRARead.sllra_lb_trace_rel_lin],
+      [RelaxedHoareSLLRARead.sllra_slx_vs_slRA]), on the statements of
+      this file.
 
     ** Design
     - The derivations are over the history presentation [EIhlv]
@@ -193,8 +195,9 @@
       hypotheses (the call's phase, [Holder], the coupling after the
       emission, the register values), so each derivation chooses its own
       slot assertions.
-    - [Coup] is stated for the pending [rd Sq_i] accesses, the accesses
-      that the read LP tests ([isl_read_lp]).
+    - For a read, [Coup] tracks its pending [rd Sq_i] accesses, the
+      accesses that the read LP tests ([isl_read_lp]); for a write, it
+      tracks a pending access to [Sq_i].
     - The underlay is the sequential register file of
       [RelaxedHoareSLLRAProg] (scope as stated there). *)
 
@@ -962,7 +965,7 @@ Module RelaxedHoareSLLRAInv.
     (** A derivation of the body gives [MethodProvable] with the footprint
         [Osl] and postcondition [Qsl] ([mp_PI], [mp_ret] are
         [isl_postinvoke], [qsl_ret]).  Used for writes; for reads, see
-        [sllra_method_provable_op] (Part 9, B-6). *)
+        [sllra_method_provable_op] (Part 9). *)
     Theorem sllra_method_provable t op :
       (forall h, RProvable Isl Rsl Gsl (t, h) (PostInvoke Isl (t, h) op (Osl t op h))
          (fun a Γ H => Close Isl Rsl Gsl (t, h) (PostInvoke Isl (t, h) op (Osl t op h)) (fun r => Qsl (t, h) op r) a Γ H /\
@@ -1814,10 +1817,10 @@ Module RelaxedHoareSLLRAInv.
       - exact Hstep.
     Qed.
 
-    (** ** Part 9. The read postcondition [Qrd] (B-6) and per-operation
-        postconditions (m-51)
+    (** ** Part 9. The read postcondition [Qrd] and per-operation
+        postconditions
 
-        B-6 (SL2 reader-eval §1.3), unchanged here.  [RunCallOK] asks the
+        Early validation, as in SL2.  [RunCallOK] asks the
         derivation to cover every response value, so it must reach
         [Close] on a machine path that validates after fewer iterations
         than the footprint in the ghost.  On such a path the read owns
@@ -1831,7 +1834,8 @@ Module RelaxedHoareSLLRAInv.
     Lemma owns_not_noown k Q (γ : Ghost ES FS) : Owns k Q γ -> ~ NoOwn k γ.
     Proof. intros (e & He & Ho & _) Hno. exact (Hno e He Ho). Qed.
 
-    (** B-6, the cause: [Qsl] of a read is false while the read owns an
+    (** Early validation, the cause: [Qsl] of a read is false while the
+        read owns an
         [rd Sq_i]. *)
     Lemma owns_rdsq_not_qsl k i r s : Isl s -> Owns k (isRdSq i) (ps_ghost s) -> ~ Qsl k (fR i) r s.
     Proof.
@@ -1862,7 +1866,8 @@ Module RelaxedHoareSLLRAInv.
     Proof. intros H. left. exact H. Qed.
 
     (** [Qrd] holds wherever the read owns an entry, in particular
-        in the B-6 state, where [Qsl] fails ([owns_rdsq_not_qsl]). *)
+        in the early-validation state, where [Qsl] fails
+        ([owns_rdsq_not_qsl]). *)
     Lemma qrd_of_owns k Q i r s : Owns k Q (ps_ghost s) -> Qrd k i r s.
     Proof. intros H. right. exact (owns_not_noown k Q _ H). Qed.
 
@@ -1916,7 +1921,7 @@ Module RelaxedHoareSLLRAInv.
       - exact Hstep.
     Qed.
 
-    (** The assembly in the [∃ Ω Q] shape of [rlhl_sound_complin] (m-51):
+    (** The assembly in the [∃ Ω Q] shape of [rlhl_sound_complin]:
         a derivation for every thread and operation, each with its own
         footprint and postcondition, gives [RLHL2Hyps] ([h_sem] by
         [RelaxedHoareSound.method_sound]).  No hypothesis on [si]. *)

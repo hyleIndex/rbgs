@@ -42,7 +42,8 @@
       a preserved edge to it.
 
       The justification is the append/drop completion of relaxed
-      linearizability (Def. 5.3, [s ⋅ s_P ⇝rhb s' ⋅ s_O]): a dropped
+      linearizability (Def. [def:relaxed-lin-rew] of the TR,
+      [s ⋅ s_P ⇝rhb s' ⋅ s_O]): a dropped
       pending invocation goes to [s_O], so it must commute to the end of
       the trace, and within a thread [⇝E] lets an invocation pass a later
       one only when the two are semi-independent; the pairs that are not

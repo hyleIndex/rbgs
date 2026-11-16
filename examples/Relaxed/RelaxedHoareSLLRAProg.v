@@ -1,9 +1,8 @@
 (** * RelaxedHoareSLLRAProg: the program layer of the RLHL SeqLock over
       per-instance local release-acquire memory (LRA)
 
-    Plan: [.rocq-review/tasks/RLHL-seqlock-lra.md] (author request
-    2026-11-10: SeqLocks over LRA, one memory per instance, so that two
-    composed SeqLocks admit load buffering).  This file is a port of
+    SeqLocks over LRA, one memory per instance, so that two composed
+    SeqLocks admit load buffering.  This file is a port of
     [RelaxedHoareSL2Prog] with the barriers removed and the underlay
     relation changed.  It holds the definitions and the execution-level
     facts on which the RLHL derivations ([RelaxedHoareSLLRAWrite],
@@ -20,10 +19,11 @@
       Semi-independence [sindep] ([sindep_iff]): different locations,
       and either different instances, or an older write and a younger
       read.  Within one instance this is I_RA of LRA[{q_i, x_i, y_i}]
-      (paper Ex. ex:local-ra: only a later read may pass an earlier write
-      to a different location); across instances every pair may reorder,
-      which is the cross part of the tensor ⊗_i LRA[L_i] when every mode
-      is [local] (paper Def. def:tensor-sig).  [sindep_lra_tensor] states
+      (Ex. [ex:local-ra] of the paper: only a later read may pass an
+      earlier write to a different location); across instances every
+      pair may reorder, which is the cross part of the tensor
+      ⊗_i LRA[L_i] when every mode is [local] (Def. [def:tensor-sig] of
+      the paper).  [sindep_lra_tensor] states
       this split.  The tensor itself is encoded directly as one
       signature, as [RelaxedHoareSL2Prog] does for its shared memory.
     - Overlay [F2 si].  [fW i vx vy], [fR i]; the sequential pair
@@ -67,9 +67,9 @@
       modes, encoded as one signature.
     - Writer: single writer per instance, closing increment from the
       cached opening read (as SL2's WRd).
-    - Tags are written by hand (reads untagged; the two counter writes
-      tagged with the opening read), following the paper's dependency
-      policy for memory.
+    - Tags: reads are untagged, and the two counter writes are tagged
+      with the opening read, the tags of the paper's dependency policy
+      for memory (§[app:impl-sources] of the TR).
     - Each instance has one writer thread (P1), enforced by the guard
       [M2w], as in SL2.
 
@@ -78,12 +78,13 @@
       [RelaxedHoareSLLRAExec], 55 results together) is closed under the
       global context ([Print Assumptions], Rocq 9.2.0, 2026-11-10).
     - S: as listed above.
-    - P: the technical report, App. app:rlhl-lra-object
-      (Appendix/rlhl-lra-seqlock.tex: the memory, the code and the
-      interface); paper trace.tex:285-288 (locality of LRA) and the
-      proposal [Claude outputs/lra-seqlock-proposal-2026-11-10.md] in the
-      paper repository.
-    - R: reviewer W1 (abstract claim that the RLHL SeqLock admits LB). *)
+    - P: the seqcount SeqLock of §[sec:rlhl-seqlock] of the TR without
+      its barriers, over the reads and writes of LRA (Ex. [ex:local-ra]),
+      one memory per instance under the tensor (§[sec:trace:tensor]).
+      The SeqLock of App. [app:rlhl-lra] of the TR is its ticket-lock
+      counterpart, [RelaxedHoareSLTKProg].
+    - R: the program layer on which two composed RLHL SeqLocks admit
+      load buffering. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia.
 Require Import models.EffectSignatures.

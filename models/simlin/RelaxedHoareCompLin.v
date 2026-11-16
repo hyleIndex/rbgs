@@ -94,8 +94,7 @@
       ([counter_complin]; [ooo_copycat_trace]: the out-of-order overlay
       trace of [inc_ooo_exec] is a copy-cat trace; [junkF_not_rtrace]: the
       overlay junk trace [Inv(t0,1) Inv(t0,2) Res(t0,2,0)] is not, since
-      (F2) orders the older call's increment first; this agrees with the
-      REW reading of prefixes, relaxedlin.tex:29, on this trace);
+      (F2) orders the older call's increment first);
       [RelaxedHoareChecks.WRCopyCat] (a younger read overtakes a pending
       older write of its thread iff the two are semi-independent, in
       both directions; a mechanism witness on a single cell, independent
@@ -135,12 +134,11 @@
       s0]), so [rlhl_complin_ei] implies relaxed
       linearizability of the complete traces
       ([RelaxedHoareCompLinSpec.rlhl_complin_ei_rel_lin]).  This is the
-      soundness direction ν;cc ⊆ rel_lin, i.e. the ⊇ half of the paper's
-      rlx(ν) = ν;seqcopy (Appendix/relaxedlin.tex:47-50, a corollary about
-      sequential relaxed games, with rlx defined by rewriting).  For every
+      soundness direction ν;cc ⊆ rel_lin.  For every
       trace, complete or not, the paper characterizes ν;cc by the rewrites
-      of Def. def:relaxed-lin-rew (Thm. thm:copycat-char, for operations
-      with nonempty return sets); the Rocq data points for traces with
+      of Def. def:relaxed-lin-rew (Thm. thm:copycat-char; its direction
+      (⇐) asks that every operation with a pending invocation have a
+      nonempty return set); the Rocq data points for traces with
       pending calls are [junkF_not_rtrace] and [RelaxedHoareChecks.WRCopyCat].
     - Layering: semantic composition of RLHL-verified layers is in
       [RelaxedHoareLayer] ([mtraces_mono], [modlts_paths]); the E-side

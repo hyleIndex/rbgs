@@ -12,7 +12,10 @@
       [BracketedComposition.bracketed_composition];
     - mode inheritance: an acquire has an acquire-like mode, and every
       overlay mode is at most [RFence] ([F_modes]), i.e. not
-      release-like, so the acquire window inherits every overlay mode.
+      release-like, so the acquire window inherits every overlay mode (a
+      release-like overlay mode would have to be carried by the first
+      call of the window, the acquire, whose mode is [RFence]:
+      [LockedRegistersWindow.fence_not_inheritable]).
 
     [lock_window_link] then concludes relaxed linearizability of the
     overlay w.r.t. the overlay signature's own semi-independence relation

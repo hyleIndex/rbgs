@@ -1,12 +1,12 @@
 (** * Horizontal composition via windows and mode inheritance
 
-    The witness-level core of the window-composition theorem of the
-    technical report (Appendix/composition-details.tex,
-    Thm. thm:window-composition); [WindowLink.window_link] states it for
-    the module semantics.  It composes methods that call both an
-    acquire-like and a release-like operation, such as lock-bracketed
-    ones, for which the compatibility condition of the paper (Def. 5.8)
-    cannot hold ([BracketedComposition.bracketed_not_compatible]).
+    The witness-level core of the window-composition theorem,
+    Thm. [thm:window-composition] of the TR; [WindowLink.window_link]
+    states it for the module semantics.  It composes methods that call
+    both an acquire-like and a release-like operation, such as
+    lock-bracketed ones, for which the compatibility condition of the
+    paper (Def. [def:compatible]) cannot hold
+    ([BracketedComposition.bracketed_not_compatible]).
 
     Every complete overlay operation [q] designates two of its own
     underlay calls, [lo q] and [hi q] (its window), and a linearization
@@ -271,7 +271,8 @@ Module WindowComposition.
   Section Window.
     Context (S : Setting).
 
-    (** Semi-independence of the tensors (Def. 3.22 / [Tens.omap]). *)
+    (** Semi-independence of the tensors (Def. [def:tensor-sig] of the
+        paper; [Tens.omap]). *)
     Definition IF (q q' : Op S) : Prop :=
       if comp_dec S (comp S q) (comp S q') then IFc S q q' else cross (mF S q) (mF S q').
     Definition IE (u u' : Call S) : Prop :=

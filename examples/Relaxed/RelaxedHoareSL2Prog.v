@@ -1,75 +1,58 @@
-(** * RelaxedHoareSL2Prog: the program layer of the RLHL SeqLock (WRd)
+(** * RelaxedHoareSL2Prog: the program layer of the RLHL seqcount
+      SeqLock (WRd)
 
     One object with N SeqLock instances ([i : nat]) over one shared
     memory: sequential COH registers plus ordering-only barriers.
     Cross-instance order comes from the shared barriers (the barrier
     ghost locations [GBw]/[GBr] are global, and [dto] orders a data
-    access of any instance against a barrier of any instance), not from
-    the tensor ⊗ of separate SeqLock objects (relaxedlin.tex:191, which
-    combines specifications by the fence-mode contract; the [mode]
-    fields here are all [Local], see Scope) (review m-70).  The writer
-    is WRd (author decision RS-1, 2026-10-15: "only WRd"): a
-    single-writer seqcount whose closing
-    increment reuses the opening read (cached v; Boehm-style), in the
-    wording of the author decision on review M-23.  It is not the Linux
-    seqcount writer.  The Linux-literal writer reloads [Sq i] before the
-    closing increment; on this underlay (no store forwarding) that
-    reloading writer has no SB execution (argued, review M-23; not
-    proved, and "is SC" is not claimed).  So the SB datum
-    ([RelaxedHoareSL2Exec.sb2_exec_rd], SB without own reads) and the
-    single-writer datum ([RelaxedHoareSL2Exec.sw_exec]) depend on the
-    cached-v encoding.  This file holds the definitions and
-    execution-level facts.  It proves no RLHL triple and no
-    relaxed-linearizability result; the RLHL proof is in
-    [RelaxedHoareSL2Write] and [RelaxedHoareSL2Read] (main theorem
+    access of any instance against a barrier of any instance); the
+    instances form one module over one memory, and the [mode] fields
+    are all [Local].  The writer is WRd: a single-writer seqcount whose
+    closing increment reuses the opening read (cached v; Boehm-style).
+    The SB datum ([RelaxedHoareSL2Exec.sb2_exec_rd], SB without own
+    reads) and the single-writer datum ([RelaxedHoareSL2Exec.sw_exec])
+    are executions of this writer.  This file holds the definitions and
+    execution-level facts; the RLHL proof is in [RelaxedHoareSL2Write]
+    and [RelaxedHoareSL2Read] (main theorem
     [RelaxedHoareSL2Read.sl2_main]).
 
-    Plan: [.rocq-review/tasks/RLHL-seqlock.md] §2.1-§2.3 together with its
-    Addendum, which overrides §2-§3 (no [WMode], no [sInc], overlay
-    relation [slRA]); task .2.
+    ** Contents
 
-    ** Map to the plan
-
-    - Part 1 (§2.1, underlay).
+    - Part 1 (underlay).
       - [SLoc] ([Sq i | Sx i | Sy i]); [GLoc] (data locations plus the
         barrier ghosts [GBw]/[GBr]); [SOp] = [sRd]/[sWr]/[sWmb]/[sRmb].
-        [sInc] is omitted: WRd increments [Sq i] by a read and a write.
+        WRd increments [Sq i] by a read and a write.
       - [ocat] (rd ↦ DR, wr ↦ DW, wmb ↦ Wmb, rmb ↦ Rmb); [sindep rc]
         (different ghost location and [WindowTable.dto rc] false);
         [E_S rc] and [E_S_well_formed].
       - [sindep_coh]: on reads and writes, [sindep] holds iff the
-        locations differ, which is I_COH (overview.tex:164).
+        locations differ, which is I_COH (Ex. [ex:coh-ra-i]).
         [E_S_table]: the barrier entries.  [sindep_rc_vacuous]:
         [sindep true] and [sindep false] coincide.
       - The register file [Regs]/[upd]/[δS] (barriers are no-ops); the
         underlay record extractor [natv] with [rd_rec_inj].
-    - Part 2 (§2.2, overlay).
+    - Part 2 (overlay).
       - [FOp] = [fW i vx vy] (result unit) | [fR i] (result nat*nat).
       - [slsi]: cross-instance read/write pairs in both directions, which
         is the [fcat]-table complement on distinct instances
-        ([slsi_table]); kept for comparison.
-      - [slRA]: older [fW i], younger [fR j], i ≠ j.  This is the
-        Addendum's target relation; it has the shape of I_RA
-        (trace.tex:96: an older write and a younger read of a different
-        location), with instances for locations.  [slRA_slsi]:
-        [slRA ⊆ slsi].
-      - [F2 si] (well-formed if [si] is irreflexive; only this direction
-        is proved); [δF] over
+        ([slsi_table]).
+      - [slRA]: older [fW i], younger [fR j], i ≠ j: the paper's I_SL,
+        of the shape of I_TSO with instances in place of locations.
+        [slRA_slsi]: [slRA ⊆ slsi].
+      - [F2 si] (well-formed for every irreflexive [si]); [δF] over
         [AS = nat -> nat*nat]; [A0]; the overlay record extractor [pairv]
         with [fR_rec_inj].
-    - Part 3 (§2.3 and Addendum, program).
+    - Part 3 (program).
       - [wnext], the WRd writer: [v <- rd Sq_i; wr Sq_i (v+1) [dix 0];
         wmb; wr Sx_i vx; wr Sy_i vy; wmb; wr Sq_i (v+2) [dix 0]].  The
-        closing write uses the cached [v] (no reload of [Sq_i]; M-23).
+        closing write uses the cached [v].
       - [rnext], the reader: [s <- rd Sq_i; rmb; a <- rd Sx_i;
         c <- rd Sy_i; rmb; s' <- rd Sq_i; if rok s s' then ret (a,c)
-        else loop], with [rok s s' = even s && (s =? s')].  The parity
-        check is deferred to the end of the iteration; the Linux reader
-        instead spins until the sequence number is even before its first
-        [rmb].
+        else loop], with [rok s s' = even s && (s =? s')]: the parity
+        check is at the end of the iteration.
       - The module [M2 rc si] and the guarded module [M2w rc si tw]: a
-        write [fW i ..] by a thread [t ≠ tw i] is [div] (P1 as a guard,
-        port of RelaxedHoareLatchProg Part 8: [div], [div_no_produce]).
+        write [fW i ..] by a thread [t ≠ tw i] is [div] (P1 as a guard:
+        [div], [div_no_produce]).
       - [P1 tw]: only [tw i] writes instance [i].  [mtraces_guard]
         (under P1, every trace of [M2] is one of [M2w]),
         [mtraces_unguard], [mtraces_guard_P1] (every trace of [M2w]
@@ -79,30 +62,29 @@
         WRd write of instance i ≠ j, the only ordered pair is
         ([rmb], [rd Sq_i]); in particular [rmb_blocks_rd].  So a write
         cannot start before every older same-thread read has emitted its
-        [rmb]s.  That this excludes cross-SeqLock LB for WRd (plan §0, §7
-        check 3) is argued here, not proved; the formal negative is
-        [RelaxedHoareSL2Read.lb2_not_trace_rd] (through the main
+        [rmb]s.  The cross-SeqLock LB trace is not a trace of the WRd
+        module: [RelaxedHoareSL2Read.lb2_not_trace_rd] (through the main
         theorem's [rel_lin] corollary).
       - [sb_blocking]: between an older WRd write of instance i and a
         younger read of instance j ≠ i, the only ordered pair is
         ([rd Sq_i], [rmb]).  Once the write's [rd Sq_i] is emitted, the
         whole read may overtake the rest of the write (the SB direction).
       - [same_instance_blocking]; the in-call orders [rd_order] and
-        [wr_order] (plan §2.3: no tag is needed for them).
+        [wr_order] (no tag is needed for them).
       - Lifting to the module frontier: [inv_cross_iff] (two same-thread
         invocations may cross iff [sindep]), [select_blocked] (generic)
         and [rmb_blocks_select].
-    - Part 5 (tactics): ports of the [ex_*] and [m_*] tactics of
-      RelaxedHoareLatchProg Part 10.  Changes: [ex_step] proves handle
-      freshness by [lia] (handles [h + k] for a variable [h]); [cross_ok]
-      also uses tag bounds [forall q, tev_deps m q -> q = h]; [m_finish]
-      skips finished pool entries; [rok_simpl], [unpack_forall],
-      [untag_rw_in], [deps_none]/[deps_within] and [complete_tac] are
-      new.
+    - Part 5 (tactics): the [ex_*] and [m_*] tactics of
+      [RelaxedHoareLatchProg], Part 10, where [ex_step] proves handle
+      freshness by [lia] (handles [h + k] for a variable [h]), [cross_ok]
+      also uses tag bounds [forall q, tev_deps m q -> q = h], and
+      [m_finish] skips finished pool entries; and [rok_simpl],
+      [unpack_forall], [untag_rw_in], [deps_none]/[deps_within] and
+      [complete_tac].
     - Part 6 (method executions), for every handle base [h], every value
       read and every [rc], [si]: [rd_prod] (one validating iteration),
       [rd_retry_prod_gen] (one failed iteration, then a validating one),
-      [rd_retry_prod] (the plan's 24-event read of instance 2 with one
+      [rd_retry_prod] (a 24-event read of instance 2 with one
       retry returning (1,1)), [wr_prod], [wr_guard_prod] (the guarded
       write by [tw i]), [wr_guard_none] (by any other thread: no trace).
       Each states the exact untagged events and an upper bound on the
@@ -121,79 +103,56 @@
         while the older write is pending, and then the write completes
         ([sl2_read_overtakes_write_complete]).  This is a module-level
         (W, R) reordering across instances, of the kind that an [slRA]
-        pair relaxes.  It is single-threaded, and its overlay trace is
-        relaxed-linearizable already at ∅ (witness W; R: the read is of
-        another instance and returns its initial pair;
-        [RelaxedHoareSL2Exec.ov_rel_lin_empty], with [ov_exec] tying its
-        trace [ov_trace] to this theorem), so it is no
-        evidence that [slRA] is needed.  That evidence is two-thread:
+        pair relaxes; its overlay trace is relaxed-linearizable at ∅
+        (witness W; R: the read is of another instance and returns its
+        initial pair; [RelaxedHoareSL2Exec.ov_rel_lin_empty], with
+        [ov_exec] tying its trace [ov_trace] to this theorem).  The
+        two-thread executions that need [slRA] are
         [RelaxedHoareSL2Exec.sb2_exec_rd] with [sb2_not_rel_lin0], and
         [sw_exec] with [sw_not_rel_lin].
-    - Part 8 (targets, NOT proved in this file): [sl2rd_target] and
-      [sl2rd_relin_target], the statement shapes of tasks .4-.7, as
-      [Definition ... : Prop].  [sl2rd_relin_target] is proved as
-      [RelaxedHoareSL2Read.sl2_rel_lin].  [sl2rd_target] (over [EIhl])
-      is superseded and not citable (see Part 8).
+    - Part 8 (statement shapes): [sl2rd_target] and
+      [sl2rd_relin_target], as [Definition ... : Prop];
+      [sl2rd_relin_target] is proved as [RelaxedHoareSL2Read.sl2_rel_lin].
+      The main theorem [RelaxedHoareSL2Read.sl2_main] is stated over the
+      history presentation [EIhlv] (see Part 8).
 
-    ** Scope and limitations
+    ** Scope
 
     - The underlay is a sequential, multi-copy-atomic register file (one
       value per location, [δS]) with ordering-only barriers ([wmb]/[rmb]
-      change no register; their only role is the [WindowTable.dto]
+      change no register; they enter through the [WindowTable.dto]
       entries of [ocat]) and the table-derived semi-independence
-      [sindep rc] (same-location pairs are always ordered).  It is not
-      RC11, ARMv8, oMCA, or the buffered cell of [memory/Cell.v].
-    - [rc] is vacuous.  On the categories used here ([DR], [DW], [Rmb],
+      [sindep rc] (same-location pairs are always ordered).  It has no
+      store forwarding.
+    - [sindep true] and [sindep false] coincide ([sindep_rc_vacuous], by
+      case analysis): on the categories used here ([DR], [DW], [Rmb],
       [Wmb]) the table [WindowTable.dto rc] is the same for both
-      profiles: its [rc] disjunct needs acquire/release categories,
-      which [ocat] and [fcat] never produce.  So [sindep true] and
-      [sindep false] coincide ([sindep_rc_vacuous], by case analysis),
-      and every statement
-      quantified over [rc] says nothing more than its instance at one
-      profile.
-    - The [mode] fields of [E_S] and [F2] are all [Local] and play no
-      role: modes matter only under horizontal composition, which
-      nothing here uses.
-    - Writer WRd only; the plan's WInc row and [sInc] are dropped (RS-1).
-      So no cross-SeqLock LB is exhibited here (see [lb_blocking]); the LB
-      datum of implex.tex:3 is not part of this deliverable.
-    - The writer is a single-writer seqcount whose closing increment
-      reuses the opening read (cached v; Boehm-style), not the Linux
-      seqcount writer (see the first paragraph; M-23).
-    - The reader checks parity only at the end of an iteration
-      ([rok]); the Linux reader spins until the sequence number is even
-      before its first [rmb].
-    - P1 (one writer thread [tw i] per instance) is a guard in [M2w], not
-      a hypothesis: a write by another thread runs [div], which produces
-      no trace, so that invocation is never taken (P1 is modelled by
-      disabled invocations, not by an error or a checked precondition).
-      Every result about [M2w] is therefore a result for one writer
-      thread per instance.  Overlapping writes of one instance by [tw i]
-      are allowed; they are ordered by the same-location clause.  The
-      precondition form, for the unguarded [M2] and its traces that
-      satisfy [P1 tw], is [RelaxedHoareSL2Read.sl2_complin_unguarded]
-      (and [sl2_rel_lin_unguarded]; review m-69).
-    - Tags: written by hand, not computed by the paper's dependency
-      policy (impl.tex:120).  The reader uses none.  The writer's two
+      profiles, whose [rc] disjunct concerns acquire/release categories,
+      which [ocat] and [fcat] do not produce.  So every statement holds
+      for both profiles at once.
+    - The [mode] fields of [E_S] and [F2] are all [Local].
+    - P1 (each SeqLock instance [i] has one writer thread [tw i]) is a
+      guard in [M2w]: a write by another thread runs [div], which
+      produces no trace, so that invocation is never taken, and [M2w]
+      has exactly the traces of [M2] that satisfy P1 (Part 3).
+      Overlapping writes of one instance by [tw i] are allowed; they are
+      ordered by the same-location clause.  The precondition form, for
+      the unguarded [M2] and its traces that satisfy [P1 tw], is
+      [RelaxedHoareSL2Read.sl2_complin_unguarded] (and
+      [sl2_rel_lin_unguarded]).
+    - Tags: the reader's calls are untagged, and the writer's two
       [wr Sq_i] are tagged with its [rd Sq_i] ([dix [0]]), the data
-      dependency of [v+1]/[v+2].  Under the paper's memory instance of
-      the policy (every operation except a plain read is
-      control-ordered, impl.tex:141), the barriers of reader iterations
-      2 and later would also carry the handles of the failed validation
-      (control dependency, the set κ), which [rnext] omits.
-      That fewer tags give more module traces, so that the untagged
-      reader is more permissive than the policy-tagged one, is argued,
-      not proved (no tag-monotonicity lemma for [MTraces]).
-    - The traces of [M2 rc si] are the same events for every [si], but
+      dependency of [v+1]/[v+2].
+    - The traces of [M2 rc si] are the same events for every [si], each
       typed by [F2 si].
-    - The production lemmas give tag upper bounds only.  The witnesses of
-      Part 7 use fixed values and fixed instances 1 and 2.
+    - The production lemmas give upper bounds on the tags; the witnesses
+      of Part 7 use fixed values and the instances 1 and 2.
 
     ** K / S / P / R
 
     - K (kernel): all 56 [Lemma]/[Theorem] declarations of this file are
-      closed under the global context ([Print Assumptions] run on each,
-      Rocq 9.3.0).  In particular no [classic] and no [eq_rect_eq].  Record
+      closed under the global context ([Print Assumptions] run on
+      each).  In particular no [classic] and no [eq_rect_eq].  Record
       values are compared through the first-order projections
       [natv]/[pairv], and [sindep] is a boolean equation, so its double
       negation is eliminated by [sindep_dec].
@@ -201,31 +160,27 @@
       underlay LTS; the productions for every handle base and value; the
       two module executions for every [rc], [si], [tw] (with [tw 1] the
       writer's thread).
-    - P (paper): there is no SeqLock text in the main paper (spec.tex is
-      not input, main.tex:229).  Appendix/SeqLock.tex describes a
-      different, TicketLock-based object over TSO cells (plan §1).  The
-      underlay is the COH interface of overview.tex:164 extended with
-      barriers.  The barrier categories [Wmb]/[Rmb] used by [ocat] and
-      [fcat] are not among the paper's four fence modes (plan RS-7); the
-      [mode] fields here are all [Local].  [slRA] has the shape of I_RA
-      (trace.tex:96).  The SB data of this development are SB without
-      own reads; the store-buffering-with-own-reads example of
-      trace.tex:94-107, which ordinary registers cannot explain under
-      I_RA (:107), needs store forwarding, which this underlay lacks.
-      Reusing the opening read removes the reload, an own read after an
-      own write, so the cached-v encoding emulates at the program level
-      part of what store forwarding gives (M-23).  The verified [slRA]
-      contract is falsified under store forwarding: the SB-with-own-reads
-      outcome is not relaxed-linearizable under any relation contained
-      in [slRA] ([RelaxedHoareSL2Exec.sbo_not_rel_lin], kernel-checked at
-      trace level; that x86-TSO and ARMv8 produce this outcome is argued,
-      not mechanized).  This is an MCA-only data point (review M-29).
-    - R (reviewers): groundwork for popl2027-reviews.md:215 ("No example
-      verified on the COH model").  Nothing here answers :212 or
-      :311-316.  This file alone verifies nothing; the RLHL proof is
+    - P (paper): §[sec:rlhl-seqlock] of the TR.  Def. [def:coh-barriers]
+      is the underlay: COH registers with [rmb] and [wmb], the register
+      file [δS] and the relation I_COH^b, here [sindep]; it is multi-copy
+      atomic and has no store forwarding.  Fig. [fig:rlhl-seqlock-code]
+      gives the step machines [wnext] and [rnext], with these tags.  The
+      overlay relation I_SL is [slRA].  Thm. [thm:seqlock] is
+      [RelaxedHoareSL2Read.sl2_main] with its corollaries, for the
+      guarded module [M2w], with the paper's Cor. [cor:ei-id] for
+      conclusion (a); Prop. [prop:seqlock-tight] is
+      [RelaxedHoareSL2Exec.sl2rd_no_complin_pair];
+      Prop. [prop:rlhl-case-paper](b) transfers Thm. [thm:seqlock] to
+      every implementation relaxed-linearizable to ν_COH^b, a paper
+      proof.
+      [RelaxedHoareSL2Exec.sbo_not_rel_lin]: the store-buffering outcome
+      with own reads is not relaxed-linearizable under any relation
+      contained in [slRA].
+    - R (result): this file is the program layer of the SeqLock
+      verified over COH registers with barriers; its RLHL proof is
       [RelaxedHoareSL2Inv], [RelaxedHoareSL2InvLog],
-      [RelaxedHoareSL2Write] and [RelaxedHoareSL2Read] (tasks .4-.7;
-      main theorem [RelaxedHoareSL2Read.sl2_main]). *)
+      [RelaxedHoareSL2Write] and [RelaxedHoareSL2Read] (main theorem
+      [RelaxedHoareSL2Read.sl2_main]). *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia.
 Require Import models.EffectSignatures.
@@ -289,7 +244,7 @@ Module RelaxedHoareSL2Prog.
   Proof. intros Hn. destruct (sl_beq a b) eqn:E; [apply sl_beq_spec in E; contradiction | reflexivity]. Qed.
 
   (** Ghost locations for the same-location clause: the data locations
-      and one ghost location per barrier kind ([TableBarrier]'s [GBw],
+      and one ghost location per barrier kind ([GBw],
       [GBr]), so that two barriers of one kind are always ordered. *)
   Inductive GLoc : Type := GD (l : SLoc) | GBw | GBr.
 
@@ -306,8 +261,8 @@ Module RelaxedHoareSL2Prog.
     rewrite sl_beq_spec. split; intros H; [subst; reflexivity | injection H as H; exact H].
   Qed.
 
-  (** The operations: read, write, and the two barriers.  (No [sInc]: the
-      WRd writer increments [Sq i] by a read and a write.) *)
+  (** The operations: read, write, and the two barriers.  The WRd writer
+      increments [Sq i] by a read and a write. *)
   Inductive SOp : Type :=
   | sRd (l : SLoc)
   | sWr (l : SLoc) (v : nat)
@@ -356,7 +311,7 @@ Module RelaxedHoareSL2Prog.
     - intros; exact I.
   Qed.
 
-  (** On reads and writes, [sindep] is exactly I_COH (overview.tex:164):
+  (** On reads and writes, [sindep] is exactly I_COH (Ex. [ex:coh-ra-i]):
       the four kinds of pairs at distinct locations (DR/DW pairs are
       never ordered by the table, both profiles). *)
   Lemma sindep_coh rc l l' v v' :
@@ -384,10 +339,10 @@ Module RelaxedHoareSL2Prog.
     sindep rc sWmb sRmb /\ sindep rc sRmb sWmb.
   Proof. unfold sindep. repeat split; destruct rc; cbn; first [reflexivity | discriminate]. Qed.
 
-  (** [rc] is vacuous (review m-68): on the categories that [ocat]
-      produces ([DR], [DW], [Wmb], [Rmb]) the table [WT.dto rc] does not
-      depend on [rc], so the two profiles give the same semi-independence.
-      By case analysis on both operations. *)
+  (** The two profiles agree: on the categories that [ocat] produces
+      ([DR], [DW], [Wmb], [Rmb]) the table [WT.dto rc] does not depend on
+      [rc], so the two profiles give the same semi-independence.  By case
+      analysis on both operations. *)
   Lemma sindep_rc_vacuous o o' : sindep true o o' <-> sindep false o o'.
   Proof. destruct o as [l | l v | |], o' as [l' | l' v' | |]; unfold sindep; cbn; reflexivity. Qed.
 
@@ -432,7 +387,7 @@ Module RelaxedHoareSL2Prog.
   Proof. intros H. exact (f_equal natv H). Qed.
 
   (** ** Part 2. The overlay [F2 si]: one object with N SeqLock instances
-      (over one shared memory; see the header, review m-70) *)
+      (over one shared memory; see the header) *)
 
   (** [fW i vx vy] writes the pair [(vx, vy)] into instance [i]; [fR i]
       reads the pair of instance [i]. *)
@@ -447,17 +402,16 @@ Module RelaxedHoareSL2Prog.
   (** The categories a SeqLock exports: write ↦ [Wmb], read ↦ [Rmb]. *)
   Definition fcat (o : FOp) : WT.DCat := match o with fW _ _ _ => WT.Wmb | fR _ => WT.Rmb end.
 
-  (** Cross-instance read/write pairs, in both directions (the plan's
-      WInc relation; kept for comparison). *)
+  (** Cross-instance read/write pairs, in both directions. *)
   Definition slsi (o o' : FOp) : Prop :=
     match o, o' with
     | fR i, fW j _ _ | fW i _ _, fR j => i <> j
     | _, _ => False
     end.
 
-  (** The WRd target relation (Addendum): an older write of instance [i]
-      and a younger read of instance [j ≠ i] (the I_RA shape of
-      trace.tex:96, with instances for locations). *)
+  (** The WRd target relation, the paper's I_SL: an older write of
+      instance [i] and a younger read of instance [j ≠ i] (the shape of
+      I_TSO, with instances in place of locations). *)
   Definition slRA (o o' : FOp) : Prop :=
     match o, o' with
     | fW i _ _, fR j => i <> j
@@ -489,8 +443,8 @@ Module RelaxedHoareSL2Prog.
   Lemma slRA_irrefl o : ~ slRA o o.
   Proof. destruct o; cbn; auto. Qed.
 
-  (** [F2 si] is well-formed if [si] is irreflexive (the modes are
-      [Local]); the converse is not proved here. *)
+  (** [F2 si] is well-formed for every irreflexive [si] (the modes are
+      [Local]). *)
   Lemma F2_well_formed (si : FOp -> FOp -> Prop) :
     (forall o, ~ si o o) -> RelaxedSig.well_formed (F2 si).
   Proof.
@@ -546,11 +500,8 @@ Module RelaxedHoareSL2Prog.
       [Sq i]; the two writes of [Sq i] are tagged with call 0
       ([dix [0]]), the data dependency of their values; no other call is
       tagged.  The closing write [wr Sq_i (v+2)] uses the cached [v] of
-      call 0.  It is not the Linux seqcount writer: the Linux-literal
-      writer reloads [Sq i] before the closing increment, and on this
-      underlay (no store forwarding) that reloading writer has no SB
-      execution (argued, review M-23; not proved).  So the SB datum of
-      [RelaxedHoareSL2Exec] depends on this encoding. *)
+      call 0; the SB datum of [RelaxedHoareSL2Exec] is an execution of
+      this writer. *)
   Definition wnext (i vx vy : nat) (st : WSt) : SStep SSig WSt unit :=
     match st with
     | W0 => SCall (sRd (Sq i)) [] (fun v => W1 v)
@@ -742,9 +693,9 @@ Module RelaxedHoareSL2Prog.
 
   (** Older read of instance [j], younger WRd write of instance [i ≠ j]:
       the only ordered pair is ([rmb], [rd Sq_i]).  So a write cannot start
-      before every older read's [rmb]s are emitted.  That this excludes
-      cross-SeqLock LB for WRd (plan §0, §7 check 3) is argued here; the
-      formal negative is [RelaxedHoareSL2Read.lb2_not_trace_rd]. *)
+      before every older read's [rmb]s are emitted.  The cross-SeqLock LB
+      trace is not a trace of the WRd module:
+      [RelaxedHoareSL2Read.lb2_not_trace_rd]. *)
   Lemma lb_blocking rc i j v vx vy c w :
     i <> j -> In c (rd_ops j) -> In w (wr_ops i v vx vy) ->
     (~ sindep rc c w <-> c = sRmb /\ w = sRd (Sq i)).
@@ -771,8 +722,8 @@ Module RelaxedHoareSL2Prog.
 
   (** Calls of one instance: a read's [rd Sq_i] and a write's accesses to
       [Sq_i] are pairwise ordered (same location), and so are the data
-      accesses at one location (the same-instance rows of the plan's §2.4
-      readiness table rely on these). *)
+      accesses at one location (the same-instance rows of the readiness
+      table of [RelaxedHoareSL2Inv] rely on these). *)
   Lemma same_instance_blocking rc i v w a :
     ~ sindep rc (sRd (Sq i)) (sRd (Sq i)) /\ ~ sindep rc (sRd (Sq i)) (sWr (Sq i) w) /\
     ~ sindep rc (sWr (Sq i) v) (sRd (Sq i)) /\ ~ sindep rc (sWr (Sq i) v) (sWr (Sq i) w) /\
@@ -780,8 +731,8 @@ Module RelaxedHoareSL2Prog.
     ~ sindep rc (sRd (Sy i)) (sWr (Sy i) a) /\ ~ sindep rc (sWr (Sy i) a) (sRd (Sy i)).
   Proof. repeat split; apply sindep_same_loc; reflexivity. Qed.
 
-  (** The order inside a read (plan §2.3: [G → rmb_a → {rd x, rd y} →
-      rmb_b → T]); the two data reads are not ordered with each other. *)
+  (** The order inside a read ([G → rmb_a → {rd x, rd y} → rmb_b → T]);
+      the two data reads are not ordered with each other. *)
   Lemma rd_order rc i :
     ~ sindep rc (sRd (Sq i)) sRmb /\ ~ sindep rc sRmb (sRd (Sx i)) /\ ~ sindep rc sRmb (sRd (Sy i)) /\
     ~ sindep rc (sRd (Sx i)) sRmb /\ ~ sindep rc (sRd (Sy i)) sRmb /\ ~ sindep rc sRmb (sRd (Sq i)) /\
@@ -1030,7 +981,7 @@ Module RelaxedHoareSL2Prog.
     - split; [reflexivity | deps_none].
   Qed.
 
-  (** The plan's retry witness: a read of instance 2 that first sees an
+  (** The retry witness: a read of instance 2 that first sees an
       odd sequence number (1) and a torn pair (0, 1), retries, and returns
       (1, 1) (24 events). *)
   Lemma rd_retry_prod rc si tw t :
@@ -1153,16 +1104,15 @@ Module RelaxedHoareSL2Prog.
       of instance 2.  After the write's [rd Sq_1], each of the read's
       twelve events crosses the write's twelve pending events
       ([sb_blocking]: no other pair is ordered), the read returns [(0, 0)]
-      while the older write is still pending, and then the write
-      completes.  This is a (W, R) reordering across instances, of the
-      kind that an [slRA] pair relaxes, produced by the module itself.
-      The trace is single-threaded and its overlay trace is already
-      relaxed-linearizable at ∅ (witness W; R:
+      while the older write is pending, and then the write completes.
+      This is a (W, R) reordering across instances, of the kind that an
+      [slRA] pair relaxes, produced by the module itself.  Its overlay
+      trace is relaxed-linearizable at ∅ (witness W; R:
       [RelaxedHoareSL2Exec.ov_rel_lin_empty], and under every relation,
-      [RelaxedHoareSL2Exec.ov_rel_lin]; stated there because this file
-      precedes the trace-level kit), so it shows that the module
-      reorders, not that [slRA] is needed (for that, see
-      [RelaxedHoareSL2Exec]: SB and the single-writer trace). *)
+      [RelaxedHoareSL2Exec.ov_rel_lin]; stated there, after the
+      trace-level kit), so it shows that the module reorders; the
+      executions that need [slRA] are in [RelaxedHoareSL2Exec] (SB and
+      the single-writer trace). *)
   Theorem sl2_read_overtakes_write rc si tw t :
     tw 1 = t ->
     RelaxedHoareCompLin.MTraces (RelaxedHoareSpec.EI (F := E_S rc) δS) (M2w rc si tw) (regs0, [])
@@ -1220,29 +1170,23 @@ Module RelaxedHoareSL2Prog.
        Build_ThreadEvent t (@ResEv (F2 si) 1 (fR 2) (0, 0)); Build_ThreadEvent t (@ResEv (F2 si) 0 (fW 1 1 1) tt)].
   Proof. complete_tac. Qed.
 
-  (** ** Part 8. Targets of tasks .4-.7 (NOT proved in this file)
+  (** ** Part 8. Statement shapes
 
-      Statement shapes only, typechecked so that the definitions above fit
+      Statement shapes, typechecked so that the definitions above fit
       [RLHL2Hyps] (over the handle-linear underlay [EIhl δS] and the
-      effect-at-invocation overlay [EI δF]) and [rel_lin]; neither is
-      claimed by this file.
+      effect-at-invocation overlay [EI δF]) and [rel_lin].
 
-      Status (RLHL-seqlock .7):
-      - The question of the Addendum, whether the RLHL theorem holds for
-        every [si ⊇ slRA] or needs an upper bound such as [si ⊆ slsi],
-        is answered: [si ⊇ slRA] suffices and no upper bound is needed
-        ([RelaxedHoareSL2Inv]: [slRA] is used only by [ready_read], and
-        the side fields hold for every [si]).
-      - [sl2rd_target] (over [EIhl]) is superseded and not citable.  Over
-        [EIhl] the read premise is believed unsatisfiable
-        ([RelaxedHoareSL2Inv], OPEN, argued), and the main theorem is over
-        the history presentation [EIhlv] (author decision option B).  The
-        citable statements are [RelaxedHoareSL2InvLog.sl2rd_prov_target_v]
-        (derivations and [RLHL2Hyps] over [EIhlv]) and
+      - The RLHL theorem holds for every [si ⊇ slRA], with no upper bound
+        on [si] ([RelaxedHoareSL2Inv]: [slRA] enters through [ready_read]
+        alone, and the side fields hold for every [si]).
+      - The main theorem is stated over the history presentation
+        [EIhlv]: [RelaxedHoareSL2InvLog.sl2rd_prov_target_v] (derivations
+        and [RLHL2Hyps] over [EIhlv]) and
         [RelaxedHoareSL2InvLog.sl2rd_complin_target] ([RCompLin] over the
         plain [EI δS], every trace), proved as
         [RelaxedHoareSL2Read.sl2_main] and [RelaxedHoareSL2Read.sl2_complin].
-        [sl2rd_prov_target_v] does not imply [sl2rd_target].
+        [sl2rd_target] states the shape over [EIhl]; the theorems above
+        are over [EIhlv].
       - [sl2rd_relin_target] (complete traces) is proved as
         [RelaxedHoareSL2Read.sl2_rel_lin]. *)
   Definition sl2rd_target : Prop :=

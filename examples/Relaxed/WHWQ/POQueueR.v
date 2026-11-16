@@ -1,10 +1,11 @@
 (** * POQueueR: the partial-order queue as a relaxed overlay presentation
 
-    Task WHWQ (.rocq-review/tasks/WHWQ.md), phase P2.  A port of master's
-    [examples/HWQ/POQueueSpec.v] (branch master, commit 51f424a; write-up
-    docs/proof-details/HWQueueProofDetails.tex, Section 4) from SC events to
-    the relaxed events of [RelaxedLTSSpec] over the queue signature
-    [WHWQSpec.FQ A].
+    A port of master's
+    [examples/HWQ/POQueueSpec.v] (branch master, commit 51f424a) from SC
+    events to the relaxed events of [RelaxedLTSSpec] over the queue
+    signature [WHWQSpec.FQ A].  Its state and its steps are the abstract
+    state and the ordinary presentation steps of §[sec:whwqueue-rlhl] of
+    the TR.
 
     ** What is kept from master
 
@@ -40,8 +41,7 @@
       - [POQueueR] serves as a sound presentation (the hypothesis HVF of
         [RelaxedGSim.gsim_rel_lin]), so the theorems built on it conclude
         relaxed linearizability to the FIFO queue itself, with no
-        presentation in their statement ([WHWQTop.whw_rel_lin]; review
-        WHWQ-m-1).
+        presentation in their statement ([WHWQTop.whw_rel_lin]).
       - [POQueueR] is handle-oblivious ([poqr_step_inv_handle],
         [poqr_step_res_handle]): renaming the handle of an event does not
         change the step.  On a well-formed trace (keys invoked once,
@@ -54,8 +54,8 @@
       dequeue is atomic).
 
     The theorem that [POQueueR] is a sound presentation of the FIFO queue
-    under [I(enq, deq)] is [POQueueRSound.poqr_sound].  The relation is
-    sharp: [POQueueRExample.T0_needs_qsi] is a complete path of
+    under [I(enq, deq)] is [POQueueRSound.poqr_sound].  The empty relation
+    does not suffice: [POQueueRExample.T0_needs_qsi] is a complete path of
     [POQueueR] (a thread dequeues while its own enqueue is pending) that
     is not relaxed-linearizable under the empty relation. *)
 
@@ -126,7 +126,8 @@ Module POQueueR.
   Section Spec.
     Context {A : Type}.
 
-    (** The tuple [(V, E, P, g, nxt)] of Definition 4.1.  Removed vertices
+    (** The tuple [(V, E, P, g, nxt)], the abstract state (V, ◁, P, G, N)
+        of §[sec:whwqueue-rlhl] of the TR.  Removed vertices
         remain in [poq_vertices]; [poq_garbage] distinguishes them from the
         live ones.  An edge [poq_edges s n m] reads "[n] is after [m]". *)
     Record POQueueState : Type := {
@@ -212,7 +213,8 @@ Module POQueueR.
       | POQAtomic s _ => s
       end.
 
-    (** Definition 4.2 over relaxed events.  The handle is ignored. *)
+    (** The ordinary presentation steps of §[sec:whwqueue-rlhl] of the TR,
+        over relaxed events.  The handle is ignored. *)
     Definition poqr_step (ev : ThreadEvent (FQ A)) (c c' : POQueueControl) : Prop :=
       match te_ev _ ev with
       | InvEv _ o =>
@@ -249,12 +251,11 @@ Module POQueueR.
       poqr_step (Build_ThreadEvent t (@ResEv (FQ A) h' o r)) c c'.
     Proof. reflexivity. Qed.
 
-    (** ** Well-formedness (Lemma 4.3)
+    (** ** Well-formedness
 
-        (W1)--(W5) are the paper's clauses.  They are not inductive on
-        their own: preserving (W3)--(W5) across [enq-inv] needs the three
-        membership clauses (W6)--(W8), which the paper's proof uses
-        implicitly ("the new identifier is fresh"). *)
+        (W1)--(W8) form the well-formedness invariant.  Preserving
+        (W3)--(W5) across [enq-inv] uses the three membership clauses
+        (W6)--(W8) ("the new identifier is fresh"). *)
     Record poq_wf (s : POQueueState) : Prop := {
       (* W1 *)
       wf_vertex_iff_lt : forall n, poq_is_vertex s n <-> n < poq_next s;
@@ -442,7 +443,8 @@ Module POQueueR.
     (** ** Facts about the transformers
 
         Used by both layer proofs.  They say how each rule changes the
-        derived predicates of Definition 4.1. *)
+        derived predicates of the state (vertex, pending, live, complete,
+        minimal). *)
 
     Lemma poq_pending_vertex_unique s a b n :
       poq_wf s ->

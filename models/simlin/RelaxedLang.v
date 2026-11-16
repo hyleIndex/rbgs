@@ -39,17 +39,19 @@ Module RelaxedLang.
       response.  [Wait f k] is the explicit synchronization point: it waits
       for [f] and passes the response to [k].
 
-      [FutureD op deps k] is the dependency-tagged invocation (WSC edit,
-      2026-09-28): [deps] names the raw handles whose responses the
-      invocation depends on, i.e. the tag [D] of the paper's
-      [x <- ?(e(v))]: the handles the arguments were computed from (data
-      and address dependencies) and, for a control-ordered operation, the
-      handles the enclosing branches were decided by (control
-      dependencies, the paper's [kappa]) and the handles earlier address
-      arguments were computed from (the paper's [A], the counterpart of the
-      hardware ordering [addr;po;[W]]).  In this shallow embedding values
-      flow through Coq-level binding, so the tag is part of the compiled
-      program (the paper's [depof] computes it from the program text).
+      [FutureD op deps k] is the dependency-tagged invocation: [deps]
+      names the raw handles whose responses the invocation depends on,
+      i.e. the annotation [D] of the command [x ← future^D(e(v))] of
+      App. app:impl-core: the handles the arguments were computed from
+      (data and address dependencies) and, for a control-ordered
+      operation, the handles the enclosing branches were decided by
+      (control dependencies) and the handles earlier address arguments
+      were computed from (the counterpart of the hardware ordering
+      [addr;po;[W]]); the frontend evaluator of App. app:impl-frontend
+      records the last two in its set [κ].  In this shallow embedding
+      values flow through Coq-level binding, so the tag is part of the
+      compiled program (for Imp sources, the frontend evaluator computes
+      it from the dependencies it tracks).
       The tag is consulted only by the
       module-level scheduler ([RelaxedModuleSemantics.select_frontier_tagged]):
       an invocation may be emitted before every earlier response of its

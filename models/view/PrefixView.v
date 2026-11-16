@@ -53,8 +53,9 @@
       [compat_printed] ([reg_not_compat_printed]); the SC register lacks
       it too ([sc_reg_not_compat_printed]).  The transfer requires [rt_ok]
       under [compat_fixed] as well ([compat_does_not_save_I11]), and
-      [completion_witness] shows why the prefix witnesses of
-      [rel_lin_view_rt] are prefixes of the global witness. *)
+      [naive_restriction_fails] and [completion_witness] show why a
+      prefix witness of [rel_lin_view_rt] is a prefix of the global
+      witness rather than its restriction to the completed operations. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Sorting.Sorted.
@@ -560,7 +561,7 @@ Module PrefixView.
     Definition zero_reads (L : list (ThreadEvent Reg)) : Prop :=
       forall j k (r : @Sig.ar RegSig Rd), res_at selR L j k Rd r -> r = 0.
 
-    (** *** Every trace whose reads return 0 has a prefix view *)
+    (** *** Every well-formed trace whose reads return 0 has a [view] *)
 
     Fixpoint inv_lookup (i : nat) (l : list (ThreadEvent Reg)) (k : CallKey Reg) : option (nat * RegOp) :=
       match l with
@@ -1025,9 +1026,9 @@ Module PrefixView.
       simpl in Hbad. destruct Hbad as [Hbad _]. discriminate Hbad.
     Qed.
 
-    (** The same holds for the plain SC register, with no reordering at
-        all: inserting a write before a read of another thread changes the
-        value read, whatever the semi-independence relation. *)
+    (** The same holds for the plain SC register, with the empty
+        semi-independence relation: inserting a write of thread 1 before a
+        read of thread 2 changes the value read. *)
     Theorem sc_reg_not_compat_printed : ~ @compat_printed Reg (fun _ _ => False) (reg_ok 0).
     Proof.
       intros Hc. specialize (Hc [] [o2] o1).
@@ -1090,8 +1091,9 @@ Module PrefixView.
       split; [exact reg_compat_fixed|]. auto.
     Qed.
 
-    (** Why the prefix witnesses of [rel_lin_view_rt] are prefixes of the
-        global witness.  In the prefix [p1], thread 2's read of 1 has
+    (** Why a prefix witness of [rel_lin_view_rt] is a prefix of the
+        global witness rather than its restriction to the completed
+        operations.  In the prefix [p1], thread 2's read of 1 has
         returned while thread 1's write of 1 is pending.  Restricting the
         witness to the completed operation gives [rd = 1] alone, which is
         illegal ([naive_restriction_fails]).  The completion of

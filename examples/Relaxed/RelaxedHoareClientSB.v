@@ -15,8 +15,7 @@
     exclusion for the waiting client extends to [M_cxy] over every
     underlay implementation that is relaxed-linearizable to [δmem] under
     [by_location] (the paper's ν_COH^faa and I_COH^faa), with
-    Prop. J.1(d) of the technical report (prop:rlhl-case-paper, a paper
-    proof).
+    Prop. [prop:rlhl-case-paper](d) of the TR (a paper proof).
 
     ** Objects
 
@@ -120,20 +119,18 @@
       does not contain both [res (SB CX) 0] at [k1] and [res (SB CY) 0]
       at [k2].  The client theorem is proved directly on the module
       semantics, from the counters' specification.
-    - P: the technical report, Prop. H.4 (prop:cxy-client,
-      Appendix/rlhl-details.tex), whose method incGet is [SB] here: the
+    - P: Prop. [prop:cxy-client] of the TR, whose method incGet is [SB]
+      here: the
       waiting client never returns 0 from both calls ([sb_client_spec]),
       the no-wait client can ([sb_wait_decides]), under the empty
       relation no trace does ([sb_nowait_si_decides]), and the waiting
       client has executions returning 0 and returning 1
-      ([sb_spec_live], [sb_spec_live_gen]).  Prop. J.1(d)
-      (prop:rlhl-case-paper) transfers the waiting client's exclusion to
-      [M_cxy] over every implementation relaxed-linearizable to
-      ν_COH^faa, by a paper proof that uses the first inclusion in the
-      proof of Thm. B.34 (thm:ei-absorb).
-    - R: Reviewer B (popl2027-reviews.md:313-316, :214; meta-review :615)
-      asks for the verification of a concurrent object alongside the
-      verification of its client program.  This file verifies a client
+      ([sb_spec_live], [sb_spec_live_gen]).
+      Prop. [prop:rlhl-case-paper](d) transfers the waiting client's
+      exclusion to [M_cxy] over every implementation
+      relaxed-linearizable to ν_COH^faa, by a paper proof that uses the
+      first inclusion in the proof of Thm. [thm:ei-absorb].
+    - R: this file verifies a client
       of Counter_xy from the counters' specification, and shows that the
       client's [Wait] excludes the store-buffering outcome that the
       counters' semi-independence relation admits for the no-wait client
@@ -937,8 +934,8 @@ Module RelaxedHoareClientSB.
       ViewLHL.underlay_events (ev :: l) = ViewLHL.underlay_events [ev] ++ ViewLHL.underlay_events l.
     Proof. change (ev :: l) with ([ev] ++ l). apply ue_app. Qed.
 
-    (** The invariant: the invocation keys emitted so far and those still
-        queued are pairwise distinct, and all are recorded as used. *)
+    (** The invariant: the invocation keys emitted so far and those in the
+        queue are pairwise distinct, and all are recorded as used. *)
     Definition KeysOK (em : list (ThreadEvent E)) (c : @TaggedModuleConfig E F VE) : Prop :=
       NoDup (invocation_keys em ++ sb_qkeys (tm_queue c)) /\
       forall k, In k (invocation_keys em ++ sb_qkeys (tm_queue c)) -> In k (tm_used_underlay c).

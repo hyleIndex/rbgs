@@ -1,6 +1,5 @@
 (** * POQueueRD: [POQueueR] with abandoned dequeues
 
-    Task WHWQ (.rocq-review/tasks/WHWQ.md), phase P5b (design decision C7).
     [POQueueRD A] is [POQueueR A] with one more step, [poqrd_dead]: in
     [POQReady s] an invocation of [deq] may leave the state unchanged.  The
     dequeue then never enters [POQAtomic], which is the only state that
@@ -23,8 +22,7 @@
     complete minimal vertex, and removing a vertex whose value remains in
     memory breaks the later dequeue that reads it.  [poqrd_dead] is the
     abstract invocation of such a dequeue, so the global simulation built
-    from T4 ([WHWQTop.whw_rsim]) follows these executions as well
-    (decision C7, task file).
+    from T4 ([WHWQTop.whw_rsim]) follows these executions as well.
 
     ** Main results
 
@@ -49,7 +47,7 @@
     [POQueueRD] takes no [poqrd_dead] step ([poqrd_complete_path]).
 
     No axiom is used: every result is closed under the global context
-    ([Print Assumptions]; task log). *)
+    ([Print Assumptions]). *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Arith.PeanoNat.

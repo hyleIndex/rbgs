@@ -1,4 +1,4 @@
-(** * The CSL-Lin TSO CAS register is an instance of [ViewLift], hence SC
+(** * The XXXXXXX TSO CAS register is an instance of [ViewLift], hence SC
 
     [CASRegTSOSpec.VCASRegTSO] ([ViewSpecs.v]) was written by hand.  This
     file shows that it is bisimilar to [ViewLift.VL CASP], where [CASP] is

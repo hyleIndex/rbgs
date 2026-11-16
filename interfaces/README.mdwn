@@ -73,7 +73,7 @@ may look like the following:
         fun x => x.
 
       (* Composition *)
-      Definition compose {A B C} (g : m B C) (f : m A B) : m B C :=
+      Definition compose {A B C} (g : m B C) (f : m A B) : m A C :=
         fun a => g (f a).
 
       (* Properties *)
@@ -237,7 +237,7 @@ context of a submodule, the submodule becomes this "current module"
 and we lose any way to use the enclosing module as a parameter.
 
 For example, this problem comes up when defining monoidal structures
-as submodules of some category. The `MoniodalStructureTheory` module
+as submodules of some category. The `MonoidalStructureTheory` module
 functor requires the enclosing category to be provided as a parameter,
 but this is impossible as we cannot refer to the enclosing module in
 this context:
@@ -263,9 +263,9 @@ To work around this issue, we need to proceed as follows:
 
   * First, define a base module containing everything in the enclosing
     module that the submodule requires.
-  * Then defined a module *functor* whose parameter will be the base
-    module, and whose role will be to define one of more submodules.
-  * Finally, define the total module by include first the base module,
+  * Then define a module *functor* whose parameter will be the base
+    module, and whose role will be to define one or more submodules.
+  * Finally, define the total module by including first the base module,
     then the submodule-containing functor, whose "base" parameter will
     be implicitly instantiated by the total module being defined.
 

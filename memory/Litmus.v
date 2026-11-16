@@ -661,13 +661,16 @@ Module Litmus.
       the candidate and respects [pre_0], is therefore not in [ν_RC].  Its
       projections onto [{x}] and [{y}] are in the hidden specifications of
       the single cells [ν_RC[{x}]] and [ν_RC[{y}]], so the specification
-      tensor of Def. def:spec-tensor of the hidden cells contains a trace
+      tensor of Def. def:tensor-spec of the hidden cells contains a trace
       that the hidden memory [ν_RC[{x,y}]] excludes.  The composite memory
       is the tensor of its cells under the flush contract of
-      Def. mem:def:tensor ([Tensor.memory_tensor]), and the contract acts
-      before hiding: what it forbids here is that the acquire read [rx] of
-      thread 2 reads the release write after the relaxed write [wy] has
-      been published, while [ry] reads the initial value. *)
+      Def. mem:def:tensor ([Tensor.memory_is_tensor_of_cells]), and the
+      contract acts before hiding: it publishes the release write [wx],
+      which the acquire read [rx] of thread 2 reads, only after the
+      relaxed write [wy] (Prop. mem:prop:instances (c)), so in the
+      composite memory the later read [ry] of thread 2 returns [wy]'s
+      value; in the cell of [y] alone, [wy] stays pending and [ry] reads
+      the initial value ([cell_y]). *)
   Module MP.
     Definition wy : block := @BW C 1%positive 1 ly 1 wrlx.
     Definition wx : block := @BW C 1%positive 2 lx 1 rel.
@@ -724,7 +727,7 @@ Module Litmus.
       - exists 2, 3. repeat split; lia.
     Qed.
 
-    (** By Thm. decl the trace is not in the hidden memory over [Loc4]. *)
+    (** By Thm. mem:thm:decl the trace is not in the hidden memory over [Loc4]. *)
     Theorem nu_forbid : ~ nu I l.
     Proof.
       intros Hnu.

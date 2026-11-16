@@ -1,13 +1,9 @@
 (** * RLHL, part 13: readiness through semi-independence, direct
       blocks or recorded non-blocking ([RecNB]); stability of the
-      record; ghost entries are never re-added (RLHL-seqlock .1) and
-      persist under other calls' moves (RLHL-seqlock .B6, m-52)
+      record; ghost entries are never re-added and persist under other
+      calls' moves
 
-    Plan: .rocq-review/tasks/RLHL-seqlock.md, §2.4 ("Readiness" table),
-    §3 row .1 (and its Addendum: author decision RS-1 = WRd only), §7
-    check 2 (script A, .rocq-review/scripts/RLHLsl_A_emit_ready_mixed.v);
-    design A, .rocq-review/tasks/RLHL-seqlock-designs/A-object-proof.md
-    §3.5 ("Records").  Generic in [E], [F]: no SeqLock definition is used.
+    Generic in [E], [F]: no SeqLock definition is used.
 
     ** Purpose
 
@@ -30,7 +26,7 @@
       entries are only removed, never re-added ([emit_ready_rec]).
 
     ** Contents
-    - Part 1.  [emit_ready_mixed] (script A, verbatim proof): an older
+    - Part 1.  [emit_ready_mixed]: an older
       [ls_inv] call is either overlay-SI or directly blocking.
       [emit_ready_block_older_of_mixed]: the statement of
       [RelaxedHoareRun.emit_ready_block_older], re-derived as a corollary
@@ -67,9 +63,9 @@
       at each step's source), [noown_persists]; [gmove_gage]/[gage_gmoves]
       ([GAge] is kept), [gmove_recnb]/[recnb_gmoves] ([RecNB] is kept
       while its owner is in the pool).
-    - Part 5 (latest-review m-52).  Persistence, the dual of Part 4.
-      [ghost_emit_keeps_other] (script S2 of latest-review: an emission
-      by [k' <> k] keeps every entry of [k]); [ghost_emit_keeps_neq] (an
+    - Part 5.  Persistence, the dual of Part 4.
+      [ghost_emit_keeps_other] (an emission by [k' <> k] keeps every
+      entry of [k]); [ghost_emit_keeps_neq] (an
       emission removes at most the emitted entry).  [OwnKeep k γ γ']:
       every entry of [γ] owned by [k] is in [γ'] ([ownkeep_ownsub]: it is
       [OwnSub k γ' γ]); closure lemmas [ownkeep_refl], [ownkeep_trans],
@@ -87,7 +83,7 @@
       (the RLHL transitions as tagged moves).  [retcond_or_owned]: a
       postcondition that discharges [RetCond] may be weakened by
       "[k] still owns an entry", since [RetCond] is asked under [NoOwn]
-      only (the generic form of the B-6 fix, reader-eval §1.3).
+      alone.
 
     ** How the prophetic read LP of the SeqLock uses both directions
     The read's LP is the emission of its last [rmb] ("last": after the
@@ -108,25 +104,26 @@
 
     ** K / S / P / R
     - K: all 72 [Theorem]/[Lemma]/[Corollary]/[Example] results are
-      closed under the global context (Print Assumptions, Rocq 9.3.0);
+      closed under the global context (Print Assumptions);
       no [classic], no [eq_rect_eq], no other axiom.
     - S: facts about the abstract pool [LinPool F] and the ghost
       [Ghost E F]; they hold for every underlay [E], overlay [F],
       [VF].  [emit_ready_mixed]/[emit_ready_rec] conclude the
       [lin_invoke_update] needed at an LP (as [emit_ready_block_older]).
       The stability lemmas are per transition; they give stability under
-      every rely that constrains the pool and the ghost, e.g. to [GMove]
-      steps.  None of the user relations [I], [R], [G] appears here,
+      a rely whose pool and ghost moves are these transitions, e.g.
+      [GMove] steps.  None of the user relations [I], [R], [G] appears here,
       except in [retcond_or_owned], which is generic in [I] and [G].
-    - P: proof infrastructure for the RLHL SeqLock (plan §2.4), used by
+    - P: proof infrastructure for the RLHL SeqLock, used by
       the SeqLock proofs ([RelaxedHoareSL2*], [RelaxedHoareSLLRA*],
       [RelaxedHoareSLTK*]), by [RelaxedHoareWSLRAInv] and by the WHW
       queue ([examples/Relaxed/WHWQ/]).  The side condition it
       discharges is [RelaxedPossibility.invocation_ready], the
-      mechanization of the abstract invocation steps ([TInvoke],
-      Appendix/relaxedlin.tex:641).
-    - R: infrastructure for popl2027-reviews.md:215 ("No example verified
-      on the COH model").
+      mechanization of the abstract invocation steps (T-Invoke, the
+      possibility steps after Def. def:possibility).
+    - R: the readiness lemmas of the SeqLock, write-snapshot and WHW
+      queue proofs: readiness by semi-independence, by a direct block or
+      by a recorded block.
 
     ** Hypotheses of the lemmas
     - [RecNB] is relative to the *current* pool order ([key_older] in
@@ -138,7 +135,7 @@
       re-added" statements are stated while the key is in the pool.
     - [emit_ready_rec] takes the [RecNB] record of the recorded event
       [ev_r] as a premise; the caller's invariant carries it to the LP
-      (plan §2.7: "carried along the tag"; for the SeqLock read,
+      (for the SeqLock read,
       [RelaxedHoareSL2InvLog.krecnb_inv] establishes it and
       [krecnbV_stable_r], [krecnbV_stable_g] keep it).
     - [GMove], [GMoveBy] and [GMovesOther] describe the pool/ghost
@@ -148,28 +145,14 @@
       ([ghost_emit_keeps_neq]: every entry other than the emitted one);
       a derivation uses it for an entry that its path does not emit.
       For the SeqLock read the carried entry is an [rmb] of a later
-      iteration of the footprint, and the read derivation (task .5,
-      [RelaxedHoareSL2Read]) discharges this.
+      iteration of the footprint, and the read derivation
+      ([RelaxedHoareSL2Read]) discharges this.
 
-    ** Plan check (RLHL-seqlock.md §3 row .1)
+    ** Dependencies
     The file builds on [RelaxedHoareRun] ([GAge], [key_older],
-    [gage_before], [emit_ready_block_older]); [emit_ready_mixed] has the
-    statement and proof of script A.  Plan items:
-    [emit_ready_mixed] (present); [emit_ready_block_older] as a
-    corollary (present, under the name [emit_ready_block_older_of_mixed],
-    so that [RelaxedHoareRun] and this module import together); [RecNB]
-    with establish-at-emission
-    ([recnb_establish], [recnb_establish_ev_update]) and stability under
-    [ghost_emit], invoke and lin updates ([recnb_ghost_emit],
-    [recnb_ev_update], [recnb_invoke], [recnb_poss_invoke],
-    [recnb_lin_update], [recnb_lin_invoke_update], [recnb_poss_steps];
-    also return: [recnb_lin_remove], [recnb_poss_return]); "a key's ghost
-    entries are never re-added" ([gmove_ownsub], [ghost_never_readded],
-    [noown_persists]).  Beyond the plan: [emit_ready_rec] (the recorded
-    case as a third disjunct), [GMove]/[GMovesIn] and their
-    [GAge]/[RecNB] lemmas, and Part 5 (task .B6, latest-review m-52:
-    [ghost_emit_keeps_other], [GMoveBy], the [OwnKeep] closure lemmas,
-    the note on the two directions above). *)
+    [gage_before], [emit_ready_block_older]).
+    [emit_ready_block_older_of_mixed] is named so that [RelaxedHoareRun]
+    and this module import together. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.PArith.PArith.
@@ -208,7 +191,7 @@ Module RelaxedHoareReady.
   Section Mixed.
     Context {E F : RelaxedSig.t}.
 
-    (** Script A (plan §7 check 2), proof unchanged.  For every older
+    (** For every older
         [ls_inv] call [k1] of thread [t]: either its operation is
         semi-independent of [o] in [F], or it owns a ghost entry that
         [inv_blocks ev]; the second case is impossible at the emission of
@@ -652,7 +635,7 @@ Module RelaxedHoareReady.
   End Moves.
 
   (** ** Part 5. Persistence: a key's ghost entries are kept by the moves
-      of other keys (latest-review m-52)
+      of other keys
 
       Part 4 is one direction ("never re-added": [OwnSub]).  This part is
       the dual ([OwnKeep]): an entry of [k] leaves the ghost only when [k]
@@ -663,8 +646,7 @@ Module RelaxedHoareReady.
   Section Keep.
     Context {E F : RelaxedSig.t}.
 
-    (** Script S2 of latest-review (lens 1), statement and proof
-        unchanged: an emission by [k' <> k] keeps every entry of [k]. *)
+    (** An emission by [k' <> k] keeps every entry of [k]. *)
     Lemma ghost_emit_keeps_other (k k' : CallKey F) (ev : ThreadEvent E) (γ γ' : Ghost E F) :
       ghost_emit k' ev γ γ' -> k' <> k -> forall e, In e γ -> se_owner e = k -> In e γ'.
     Proof.
@@ -720,7 +702,7 @@ Module RelaxedHoareReady.
     Proof. intros e He _. apply in_or_app. left. exact He. Qed.
 
     (** Uses: ownership of an entry with a property persists; in
-        particular [~ NoOwn] persists (the B-6 escape at the return). *)
+        particular [~ NoOwn] persists (the escape at the return). *)
     Lemma ownkeep_exists k (γ γ' : Ghost E F) (Q : ScheduledEvent E F -> Prop) :
       OwnKeep k γ γ' -> (exists e, In e γ /\ se_owner e = k /\ Q e) -> exists e, In e γ' /\ se_owner e = k /\ Q e.
     Proof. intros Hk (e & He & Ho & Hq). exists e. split; [exact (Hk e He Ho) | auto]. Qed.
@@ -863,12 +845,12 @@ Module RelaxedHoareReady.
     End PossMovesBy.
   End Keep.
 
-  (** The B-6 escape at the return, generically: a postcondition [Q] that
+  (** The escape at the return, generically: a postcondition [Q] that
       discharges [RetCond] may be weakened by the disjunct "[k] still owns
       a ghost entry", because [RetCond] is asked only under [NoOwn k]
       ([MethodProvable.mp_ret], [CallTriple.ct_return]).  The persistence
       lemmas above are how a derivation establishes that disjunct on a
-      path that returns early (reader-eval §1.3). *)
+      path that returns early. *)
   Section RetOwned.
     Context {E F : RelaxedSig.t} {VE : LTS E} {VF : LTS F}.
     Context (I : Assn VE VF) (G : CallKey F -> PRel VE VF).

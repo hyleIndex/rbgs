@@ -14,10 +14,10 @@
     memory and the exchanger's offer register on one shared clock, lifted
     with [ViewLift] from their sequential specifications.  Generic
     simulations, about 50 lines, transfer the component proof to it
-    ([components_correct]); they take the place of CSL-Lin's hand-written
+    ([components_correct]); they take the place of XXXXXXX's hand-written
     global view [VComboTSO] and its bridge of about 980 lines.
 
-    Ported from CSL-Lin [examples/EBStackTSO.v] (hyleIndex/CSL-Lin, master 3f7baaa).
+    Ported from XXXXXXX [examples/EBStackTSO.v].
     View-based (timestamped) specification / proof, kept as close to the
     original as possible; changes are limited to the Rocq 9.2 / rbgs
     adaptation listed in [examples/View/README.md], and to the derived
@@ -112,7 +112,7 @@ Module EBStackTSOImpl.
       exchanger's offer register on one shared clock.  Its view LTS is
       derived with [ViewLift] from the sequential specifications of the
       three objects ([CASP], [MemP]), with every cross-object pair
-      dependent ([all]).  It replaces CSL-Lin's hand-written global view
+      dependent ([all]).  It replaces XXXXXXX's hand-written global view
       [VComboTSO]. *)
   Definition all {X Y : Type} (_ : X) (_ : Y) : bool := true.
 
@@ -957,9 +957,11 @@ Module EBStackTSOImpl.
   Qed.
 
   (* Horizontal composition of thread-pool simulations over [tens_lts],
-     for TryStackTSO tensor Exchanger: simulations of the two components,
-     on thread pools and linearization maps that split the tensor's, give
-     a simulation of [components_impl] over [Etensor]. *)
+     for TryStackTSO tensor Exchanger: simulations of [TS.Mtrystack] and
+     [EX.Mexchanger], on thread pools and linearization maps that split
+     the tensor's, each pool consistent with its map
+     ([pool_lin_consistent]), give a simulation of [components_impl] over
+     [Etensor]. *)
   Lemma tensor_components_sim
     (σ1 : State (li_lts TS.E)) (σ2 : State (li_lts EX.E))
     c c1 c2

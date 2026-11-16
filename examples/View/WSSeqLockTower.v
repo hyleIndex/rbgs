@@ -44,7 +44,7 @@ Require Import examples.View.WSSeqLockProof.
     [classic], [relational_choice] and [dependent_unique_choice] (from
     [IndexedFamilyProof.MPackIndexedFamily]) and
     [functional_extensionality_dep] (from the horizontal composition
-    [LIHComp]); these come with the existing composition infrastructure.
+    [LIHComp]).
     [MWSSeqLock] and [tower_CompLin] assume only [eq_rect_eq] and
     [classic].
 

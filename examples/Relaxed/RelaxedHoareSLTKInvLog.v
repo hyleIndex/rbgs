@@ -1,19 +1,17 @@
-(** * RelaxedHoareSLTKInvLog: the RLHL SeqLock of Fig. 4 (ticket lock
-      inlined) over per-instance LRA memory with fetch-and-add, over the
-      history presentation [EIhlv δS]
+(** * RelaxedHoareSLTKInvLog: the RLHL SeqLock of
+      Fig. [fig:overview-composition] (ticket lock inlined) over
+      per-instance LRA memory with fetch-and-add, over the history
+      presentation [EIhlv δS]
 
-    Plan: [.rocq-review/tasks/RLHL-seqlock-ticket-lra.md] §1.9 (the
-    InvLog rows), §2.1, §2.9 and §4 step 7.  This file is the TK (ticket
-    lock) counterpart of [RelaxedHoareSLLRAInvLog] for the program of
+    This file is the TK (ticket lock) counterpart of [RelaxedHoareSLLRAInvLog] for the program of
     [RelaxedHoareSLTKProg] and the invariant of [RelaxedHoareSLTKInv]:
     the derivations run over [EIhlv δS := Log (EIhl δS)], overlay
     [EI δF].  The structure and the names are those of SLLRAInvLog, with
-    the renaming of plan §0 ([Sq] → [So], [sq] → [so], [sllra] →
-    [sltk], [SLLRA] → [SLTK]), so the two files can be diffed.  Of the
+    the renaming [Sq] → [So], [sq] → [so], [sllra] → [sltk],
+    [SLLRA] → [SLTK], so the two files can be diffed.  Of the
     example files it imports [RelaxedHoareSLTKProg] and
     [RelaxedHoareSLTKInv]; it is built on [RelaxedHoareLog] (the lifting
-    kit).  It adds definitions and lemmas and changes no definition of
-    those files.  It states the premises (a), (b), (b') of the assembly
+    kit).  It states the premises (a), (b), (b') of the assembly
     and the targets, proves the assembly from them, and gives the
     reader-side kit over [EIhlv].
 
@@ -86,7 +84,7 @@
       [kownsV_stable_r/_res], [notnoownV_stable_r/_res], [Stable_or_v],
       [stable_res_of_fix], [stable_g_of_fix]; [owns_emit_keep].
     - The return: [pkgT_vals], [read_value_is_lp_value], [qsl_of_krec],
-      [sl_read_close] ([QslV]), [sl_read_close_rd] ([QrdV], with the B-6
+      [sl_read_close] ([QslV]), [sl_read_close_rd] ([QrdV], with the
       escape [¬ NoOwn k]), [sl_read_close_owns].
 
     ** Part 6: the read's own updates
@@ -112,19 +110,20 @@
       [rd_res_krd_update], [rd_res_logged_update], [rd_resT_update].
     The linearization point of a read is the emission of an [rd owner_i]
     after which it owns no pending [rd owner_i].  Each update is about one
-    event, so the kit is the same for the skipped iterations of Fig. 4's
-    early [continue] ([RI1]: one [rd owner_i]) and for the full ones
+    event, so the kit is the same for the skipped iterations of the early
+    [continue] of Fig. [fig:overview-composition] ([RI1]: one
+    [rd owner_i]) and for the full ones
     ([RI4]: [rd owner_i; rd x_i; rd y_i; rd owner_i]).
 
     ** Changes from [RelaxedHoareSLLRAInvLog]
-    - Renamed (plan §0): [sllra_*] → [sltk_*];
+    - Renamed: [sllra_*] → [sltk_*];
       [SLLRAReadV]/[SLLRAWriteB]/[SLLRAWriteV] →
       [SLTKReadV]/[SLTKWriteB]/[SLTKWriteV]; [coup_emit_nonrdsq] →
       [coup_emit_nonrdso]; [rd_rdsq_update] → [rd_rdso_update];
       [krec_rdsq_contra] → [krec_rdso_contra]; [rdx_not_rdsq],
       [rdy_not_rdsq] → [rdx_not_rdso], [rdy_not_rdso]; [isRdSq] →
       [isRdSo]; [Sq i] → [So i] ([owner_i]).
-    - "Writes no register" is now [is_rd o = true] (plan §1.9):
+    - "Writes no register" is now [is_rd o = true]:
       [regsV_inv_noreg], [isl_inv_noreg_fix] and [rd_noreg_update] took
       [∀ l v, o ≠ sWr l v], which holds for [sFaa l n], whose step moves
       [l].  [rd_noreg l : ∀ l' v, sRd l ≠ sWr l' v] becomes
@@ -160,9 +159,10 @@
       threads ([div]) and every side field of [RLHL2Hyps] are discharged
       here.  The conclusions are over the plain [EI δS] (traces over
       [EI δS], [EIhl δS] and [EIhlv δS] coincide,
-      [RelaxedHoareLog.loglift_ei]).  Scope (plan §3):
-      - underlay: LRA of trace.tex Ex. ex:local-ra with fetch-and-add, a
-        sequential, multi-copy-atomic register file with the relation
+      [RelaxedHoareLog.loglift_ei]).  Scope:
+      - underlay: LRA (Ex. [ex:local-ra]) with fetch-and-add
+        (§[app:rlhl-lra-object] of the TR), a sequential,
+        multi-copy-atomic register file with the relation
         [sindep]; it is the tensor ⊗_i LRA[{next_i, owner_i, x_i, y_i}]
         with [Local] modes, encoded as one signature;
       - overlay: [EI δF];
@@ -171,25 +171,17 @@
         ([sltk_write_other_provable_v]);
       - the reader kit is stated per event, for every handle;
       - the tags are the paper's dependency policy applied to the inlined
-        body of decision 1, written by hand ([RelaxedHoareSLTKProg.wnext],
+        body, the table of §[app:rlhl-lra-object]
+        ([RelaxedHoareSLTKProg.wnext],
         [RelaxedHoareSLTKProg.wnext_tags]).
-    - P: paper (the PLDI draft at
-      [async-ccal/POPL2027/relaxed linearizability/PLDI]; line numbers of
-      2026-11-10): Fig. 4 (figures/OverviewComposition.tex l.24-36), with
-      the ticket lock of implex.tex §6.3 (l.228-239) inlined; the
-      dependency policy, Appendix/implementation-details.tex l.99-111,
-      with κ per method body (l.298-303), and the tags are this policy
-      applied to the inlined body; LRA, trace.tex Ex. ex:local-ra
-      (l.248-255).  The paper's LRA is over the register specification of
-      Ex. ex:mem-cell (l.72-83), with [rd] and [wrt]; fetch-and-add is an
-      operation of RCMem (l.198-206).  This development adds fetch-and-add
-      to LRA as a [δS] case, with I_RA unchanged and mode [Local].  The
-      history presentation [EIhlv δS] restores the underlay projection of
-      the paper's proof state, as in [RelaxedHoareSL2InvLog]; the reader's
-      value kit reads its records ([KRd]).
-    - R: groundwork for reviewer W1 (the abstract claim that the RLHL
-      SeqLock admits LB), for the SeqLock of Fig. 4 itself (author
-      decision 2026-11-10). *)
+    - P: §[app:rlhl-lra-proof] of the TR: the derivations run over the
+      logged form [EIhlv] (§[app:rlhl-execution-records]), for the
+      program of §[app:rlhl-lra-object].  The history presentation
+      [EIhlv δS] restores the underlay projection of the paper's proof
+      state, as in [RelaxedHoareSL2InvLog]; the reader's value kit reads
+      its records ([KRd]).
+    - R: the history-presentation layer of the RLHL-verified SeqLocks of
+      Fig. [fig:overview-composition], which admit load buffering. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia Relations.Relation_Operators.
 Require Import models.EffectSignatures.
@@ -420,7 +412,7 @@ Module RelaxedHoareSLTKInvLog.
     Qed.
 
     (** (a) The read, over [EIhlv], on every thread: footprint [Osl],
-        postcondition the lifted [Qrd] (B-6) strengthened by any [X]. *)
+        postcondition the lifted [Qrd] strengthened by any [X]. *)
     Definition SLTKReadV : Prop :=
       forall t i, exists X : handle FS -> far (fR i) -> Assn V VF,
         MethodProvable IslV RslV GslV (M2w si tw) t (fR i) (fun h => Osl tw t (fR i) h)
@@ -694,7 +686,7 @@ Module RelaxedHoareSLTKInvLog.
         [Gsl k] does not constrain [k]'s own pool entry, records or ghost
         entries.  A record fact of [k] ([KRec], in [PkgAt]) on a final
         edge must survive the guarantees of [k]'s own response slots
-        ([bw_if]), and an ownership fact ([KOwns k (isRdSo i)], the B-6
+        ([bw_if]), and an ownership fact ([KOwns k (isRdSo i)], the
         escape) as well: the response slots keep the possibility and the
         ghost. *)
     Definition GslFix (k : CallKey FS) : PRel VB VF := fun s s' => Gsl si k s s' /\ ps_poss s' = ps_poss s.
@@ -843,7 +835,7 @@ Module RelaxedHoareSLTKInvLog.
     Lemma pkgT_stable_res k' k i κG κx κy κT : Stable IV (liftGL (GslRes k')) (PkgT k i κG κx κy κT).
     Proof. apply stable_res_of_fix. apply pkgT_stable_fix. Qed.
 
-    (** The B-6 escape on the final edge: [k] still owns an entry. *)
+    (** The escape on the final edge: [k] still owns an entry. *)
     Lemma notnoownV_stable_r k : Stable IV (RslV si k) (fun s => ~ NoOwn k (ps_ghost s)).
     Proof. exact (stable_liftL (LogOK (E := ES) δS) IB (Rsl si k) _ (notnoown_stable_r k)). Qed.
 
@@ -1034,7 +1026,7 @@ Module RelaxedHoareSLTKInvLog.
       exact (qsl_of_krec k i (a, c) (dropS s) (islV_base si tw s HI) Hrec).
     Qed.
 
-    (** With the B-6 escape: on a path that validates before the ghost's
+    (** With the escape: on a path that validates before the ghost's
         last iteration (no LP on this path), the [fin] of [κT]'s response
         carries "[k] still owns an entry" instead of [PkgT]; either way
         the read postcondition [Qrd] holds. *)
@@ -1150,7 +1142,7 @@ Module RelaxedHoareSLTKInvLog.
         [rd owner_i] afterwards ([isl_read_lp]; [Qlp] is what the derivation
         concludes from the LP transition, e.g. [PkgT] by [pkgT_lp_ex]),
         otherwise no abstract step and the read still owns an [rd owner_i]
-        (the B-6 escape).  [k] is at [ls_inv] here because it owns the
+        (the escape).  [k] is at [ls_inv] here because it owns the
         emitted [rd owner_i] ([Coup]).  [Pc]/[Qc] is a part of the
         assertion that does not depend on the abstract state (e.g.
         [EdgeG], established by the emission itself). *)

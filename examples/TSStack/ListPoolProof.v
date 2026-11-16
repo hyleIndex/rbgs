@@ -1971,8 +1971,8 @@ Module ListPoolProof.
 
     (** The causal fact used when a saved [TSTop] is later replaced by an
         interval.  It talks about the abstract outgoing edges, not about a
-        candidate's current concrete timestamp, so it remains valid across
-        the stale-observation execution identified in the plan. *)
+        candidate's current concrete timestamp, so it remains valid when
+        that timestamp is later replaced by an interval. *)
     Lemma start_push_outgoing_before
         (a : @SPListArrayState A) (p : @ListPoolState A)
         (tss : TimestampState) (actor : tid) (loc : Addr) (v : A) :

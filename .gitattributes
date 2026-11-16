@@ -1,0 +1,9 @@
+# Release archives (git archive, GitHub source downloads) leave these out:
+# development notes, review tooling and local files.
+/.rocq-review export-ignore
+/CLAUDE.md export-ignore
+/docs/plans export-ignore
+/rbgs-src.tgz export-ignore
+.DS_Store export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore

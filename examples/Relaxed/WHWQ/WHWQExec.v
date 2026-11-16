@@ -1,26 +1,24 @@
 (** * WHWQExec: concrete executions of the WHW queue module (T7)
 
-    Task WHWQ (.rocq-review/tasks/WHWQ.md), phase P5, target T7; review
-    gate 3 (.rocq-review/latest-review.md).  Module executions of
+    Module executions of
     [WHWQProg.Mwhw] over [EI δRC] from the zero memory, built event by
     event in the tagged module semantics ([RelaxedHoareCompLin.MTraces]).
     The trace-level facts are proved directly, independently of the RLHL
-    proof (phases P6–P7) and of T6.
+    proof ([WHWQInv], [WHWQProof], [WHWQDeq]) and of T6.
 
     Every execution below has an atomic underlay word ([ul_atomic]: each
     underlay invocation is immediately followed by its own response;
     [MTracesAtomic], with [mtraces_atomic] to [MTraces]).  Over [EI δRC]
     the underlay word is then a run of the sequential register file, a
-    globally atomic execution of the register model of
-    Appendix/WHWQueue.tex (with decision D2′).  The weak steps are
+    globally atomic execution of the register model [app:reg-rmw] of
+    the TR (with choice D2′).  The weak steps are
     reorderings of same-thread calls that [rc_si] allows at the module
     frontier, not effects of [EI].
 
     ** T7(c): the code needs [I(enq, deq)] ([whw_needs_qsi],
        [whw_not_rel_lin_empty_all])
 
-    The four-thread example of the commented-out spec.tex:89–110 (values
-    1–4, threads t1–t4):
+    A four-thread example (values 1–4, threads t1–t4):
 
     - t1: [enq(1); enq(2)];
     - t2: [deq() -> 2; enq(3)];
@@ -49,11 +47,11 @@
     (over [EI δRC]) with the empty relation in place of [I(enq, deq)] is
     false.
 
-    Scope (review gate 3, WHWQ-g3-1):
+    Scope:
     - The execution [Tw_atomic] is over [EI δRC], with an atomic
       underlay word: a run of the sequential register file.
     - Its exchange overtakes an older store, a step that uses both
-      decisions D2′ and D3′: the plain-only relation of D2 orders the pair
+      choices D2′ and D3′: the plain-only relation D2 orders the pair
       ([WHWQProg.store_xchg_D2_ordered]), and so does a release write
       part in the exchange, as in (rlx, rel) or (acq, rel)
       ([WHWQProg.store_xchg_rel_ordered]).
@@ -87,7 +85,7 @@
       [POQueueRExample.future_dependent], every witness of [Tf 1] orders
       [enq(1)] first, although in [Tf1_atomic] the store of [enq(2)] is
       emitted first: no witness of [Tf 1] orders the two enqueues by their
-      stores (review WHWQ-M-2).
+      stores.
     - [whw_future_dependent_module]: two executions with a common prefix
       (the same module configuration), after which [enq(2)] has returned
       and [enq(1)] is pending with its slot below; a dequeue's exchange at
@@ -97,12 +95,12 @@
       both are relaxed-linearizable ([Sr1_atomic], [Sr2_atomic]: both are
       executions with atomic underlay words).  So the common
       configuration, where [enq(2)] has returned, leaves the relative
-      order of the two enqueues undecided, and the future decides it
-      (review WHWQ-M-2).  The global simulation of T4 over [POQueueRD]
+      order of the two enqueues undecided, and the future decides it.
+      The global simulation of T4 over [POQueueRD]
       ([WHWQTop.whw_rsim]) covers both continuations: in [POQueueR] and
       [POQueueRD] the two vertices stay unordered.
 
-    No axiom is used ([Print Assumptions]; task log). *)
+    No axiom is used ([Print Assumptions]). *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia.
 Require Import models.EffectSignatures.
@@ -152,8 +150,8 @@ Module WHWQExec.
       response occurs anywhere else.  Over [EI δRC] such a response
       returns the value [δRC] gives at that point, so the underlay word is
       a run of the sequential register file, i.e. a globally atomic
-      register execution in the sense of the target of
-      Appendix/2Counter.tex:13 (with the signature of decision D2′). *)
+      execution of the register model [app:reg-rmw] of the TR (with the
+      signature of choice D2′). *)
   Fixpoint ul_atomic (evs : list (ModuleEvent ERC FP)) : Prop :=
     match evs with
     | [] => True
@@ -779,7 +777,7 @@ Module WHWQExec.
       witness of [Sr2] orders [enq(1)] first, and both traces are
       relaxed-linearizable.  So at [c0], where [enq(2)] has returned, the
       relative order of the two enqueues is undecided, and the
-      continuation decides it (review WHWQ-M-2).  (The module semantics fixes a
+      continuation decides it.  (The module semantics fixes a
       method's whole trace at its invocation, so the common point is
       before t3's invocation.)  Every segment has an atomic underlay
       word. *)

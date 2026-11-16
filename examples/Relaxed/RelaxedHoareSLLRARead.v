@@ -1,17 +1,15 @@
 (** * RelaxedHoareSLLRARead: the RLHL derivation of the SeqLock reader over
       per-instance LRA memory, the main theorem and its corollaries
 
-    Plan: [.rocq-review/tasks/RLHL-seqlock-lra.md] §2 (proof design),
-    §3 (targets) and §4 steps 5-6 (the read half, the main theorem, the
-    negatives).  This file ports [RelaxedHoareSL2Read] ("RLHL in full":
-    every method is a [MethodProvable] derivation through
+    This file ports [RelaxedHoareSL2Read] (every method is a
+    [MethodProvable] derivation through
     [run_method_provable]/[rp_run]; no direct [MethodSem] proof, no
     renaming shortcut) to the program of [RelaxedHoareSLLRAProg].  The
-    frozen [Isl]/[Rsl]/[Gsl]/[Osl]/[Qrd] ([RelaxedHoareSLLRAInv]), their
+    [Isl]/[Rsl]/[Gsl]/[Osl]/[Qrd] ([RelaxedHoareSLLRAInv]), their
     lifts [IslV]/[RslV]/[GslV]/[QrdV] and the reader kit (Parts 5-6 of
     [RelaxedHoareSLLRAInvLog]), the write derivation
     ([RelaxedHoareSLLRAWrite]) and the LB execution
-    ([RelaxedHoareSLLRAExec]) are used unchanged.  This file only adds.
+    ([RelaxedHoareSLLRAExec]) are used unchanged.
 
     The reader [rnext i] (no call is tagged):
     [s <- rd Sq_i; a <- rd Sx_i; c <- rd Sy_i; s' <- rd Sq_i;
@@ -182,10 +180,10 @@
       read's ([rd_G_update_weak], [rd_T_update], through
       [RelaxedHoareSLLRAInv.isl_read_lp]) and the write's
       ([RelaxedHoareSLLRAWrite.write_provable]).  No irreflexivity of
-      [si] is assumed (the plan's class "[si ⊇ slx], irreflexive on each
-      instance" is a subclass).  [sllra_complin] is [RCompLin] over the
+      [si] is assumed.  [sllra_complin] is [RCompLin] over the
       plain [EI δS] (every trace, complete or not); [sllra_rel_lin] is
-      relaxed linearizability of every complete trace.  The negatives hold for every [si ⊆ slRA] and
+      relaxed linearizability of every complete trace.  The negatives
+      hold for every [si ⊆ slRA] and
       every [tw] with [tw 1 ≠ tw 2]; they negate the [RLHL2Hyps] over
       [EIhlv δS] from [((((regs0, []), []), []))], for all [I], [R], [G].
       Scope, as stated in [RelaxedHoareSLLRAProg]:
@@ -200,32 +198,32 @@
         increment (cached [v]).
       The derivations are over the history presentation [EIhlv]; the
       conclusions are over [EI δS] ([RelaxedHoareLog.loglift_ei]).
-    - P: the technical report, App. app:rlhl-lra-proof
-      (Appendix/rlhl-lra-seqlock.tex), which states [sllra_main],
-      [sllra_complin] and [sllra_rel_lin] for every overlay relation
-      containing I_× ([slx]), and the negative
-      [RelaxedHoareSLLRAMP.sllra_no_rlhl2v_slRA_any]; App.
-      app:rlhl-lra-litmus for load buffering.  The design is the proposal
-      [Claude outputs/lra-seqlock-proposal-2026-11-10.md] of the paper
-      repository.  The rules are the mechanized RLHL of [RelaxedHoare] in
-      the run-interpreter form of [RelaxedHoareRun]; the history
-      presentation restores the underlay projection of the paper's proof
-      state (as in SL2Read).
-    - R: reviewer W1 (the abstract claim that the RLHL SeqLock allows LB).
-      [sllra_lb_trace_rel_lin] and [sllra_slx_vs_slRA] are the
-      RLHL-verified form of that claim for this object, with the scope
-      above: LB is a complete trace of the module, RLHL proves the module
-      relaxed-linearizable at [slx], and no RLHL proof exists at any
-      [si ⊆ slRA] when [tw 1 ≠ tw 2] ([sllra_no_rlhl2v_slRA]); for every
+    - P: the counterpart, without barriers, of the reader proof of
+      §[sec:rlhl-seqlock-reader] of the TR; §[app:rlhl-lra-proof]
+      states the same results for the ticket-lock SeqLock
+      ([RelaxedHoareSLTKRead.sltk_main], [sltk_complin], [sltk_rel_lin]).
+      The rules are the
+      mechanized RLHL of [RelaxedHoare] in the run-interpreter form of
+      [RelaxedHoareRun]; the history presentation restores the underlay
+      projection of the paper's proof state (as in SL2Read).
+    - R: the RLHL-verified SeqLock admits LB.
+      [sllra_lb_trace_rel_lin] and [sllra_slx_vs_slRA] prove it for this
+      object, with the scope above: LB is a complete trace of the module,
+      RLHL proves the module relaxed-linearizable at [slx], and no [I],
+      [R], [G] satisfy [RLHL2Hyps] over [EIhlv δS] at any [si ⊆ slRA]
+      when [tw 1 ≠ tw 2] ([sllra_no_rlhl2v_slRA]); for every
       [tw], see [RelaxedHoareSLLRAMP.sllra_no_rlhl2v_slRA_any].  The
       object is verified directly, as one module over one signature,
-      independently of the composition theorem (paper Prop. 5.7).
+      independently of the composition theorem (Prop. [prop:locality]
+      of the paper).
 
     ** Design
     - The read's linearization point is chosen through the ghost (the
       final [rd Sq_i] after which the read owns no [rd Sq_i]): the
-      single-possibility, ghost-prophetic linearization point of SL2Read
-      (future-dependent; sound by run-to-completion).
+      single-possibility, ghost-prophetic linearization point of SL2Read:
+      the ghost's remaining invocations, committed at invocation,
+      determine the outcome of the call's own future validation, so one
+      possibility covers this future-dependent linearization point.
     - The run-context order facts ([bef_inv], [bef_pos], [res_bef],
       [hat_pair], [fe_kin_edge]) are proved for the reader's call
       pattern, for any number of iterations.
@@ -1188,7 +1186,7 @@ Module RelaxedHoareSLLRARead.
         else if d =? b + 7 then ka (RKFR (hat L b) (hat L (b + 2)) (hat L (b + 4)) (hat L (b + 7)) (vat L (b + 7)))
         else fun _ => True.
 
-      (** The return: [Close] with the B-6 postcondition [QrdV]
+      (** The return: [Close] with the read postcondition [QrdV]
           ([sl_read_close_rd]: the logged values of the four reads and the
           package of the linearization point, or the read owns an
           [rd Sq_i]), and the footprint. *)
@@ -1505,7 +1503,7 @@ Module RelaxedHoareSLLRARead.
              (rlhl_eihlv_rel_lin (E := E_L) (F := F2 si) δS δF A0 I R G (M2w si tw) (regs0, []) HH _ Hm Hc)).
   Qed.
 
-  (** Its two instances named in the plan: the empty relation and
+  (** Its two main instances: the empty relation and
       [slRA] itself. *)
   Corollary sllra_no_rlhl2v_empty tw :
     tw 1 <> tw 2 ->

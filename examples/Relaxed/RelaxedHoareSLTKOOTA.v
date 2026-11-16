@@ -1,8 +1,8 @@
 (** * RelaxedHoareSLTKOOTA: load buffering is allowed and out-of-thin-air
-      is excluded at the interface of the SeqLock of Fig. 4 (ticket lock
-      inlined) over per-instance LRA memory with fetch-and-add
+      is excluded at the interface of the SeqLock of
+      Fig. [fig:overview-composition] (ticket lock inlined) over
+      per-instance LRA memory with fetch-and-add
 
-    Plan: [.rocq-review/tasks/RLHL-seqlock-ticket-lra.md] §3, Phase B.
     This file is the TK (ticket lock) counterpart of
     [RelaxedHoareSLLRAOOTA] and of the composition part of
     [RelaxedHoareWSLRAComp], for the module [M2w si tw] of
@@ -16,8 +16,7 @@
     TK module ([lb_under_tk], with 14-event writes, and [u00_tk]) and
     instantiates the generic results with the TK main theorems
     [RelaxedHoareSLTKRead.sltk_rel_lin] and
-    [RelaxedHoareSLTKRead.sltk_complin].  It changes no definition of
-    those files.
+    [RelaxedHoareSLTKRead.sltk_complin].
 
     ** Main results
     - Trace level.  [LO.oota_shaped s]: the events of [s] are those of
@@ -118,17 +117,13 @@
     calls, threads and instances.
 
     ** Scope
-    - Underlay: [RelaxedHoareSLTKProg]'s LRA of trace.tex Ex.
-      ex:local-ra with fetch-and-add, a sequential, multi-copy-atomic
-      register file with the relation [sindep]; it is the tensor
+    - Underlay: [RelaxedHoareSLTKProg]'s LRA (Ex. [ex:local-ra]) with
+      fetch-and-add (§[app:rlhl-lra-object] of the TR), a sequential,
+      multi-copy-atomic register file with the relation [sindep]; it is
+      the tensor
       ⊗_i LRA[{next_i, owner_i, x_i, y_i}] with [Local] modes, encoded as
       one signature.  Module traces are taken over the plain [EI δS] from
       [(regs0, [])]; the overlay is [EI δF].
-    - The paper's LRA is over the register specification of trace.tex
-      Ex. ex:mem-cell (l.72-83), with [rd] and [wrt]; fetch-and-add is an
-      operation of RCMem (l.198-206).  This development adds
-      fetch-and-add to LRA as a [δS] case, with I_RA unchanged and mode
-      [Local].
     - Each SeqLock has one writer thread (P1, the guard of [M2w]).  The
       exclusion results hold for every writer map [tw] ([sltk_no_oota]
       and [sltk_oota_not_trace] also for every [si ⊇ slx]); the LB
@@ -136,20 +131,23 @@
       for [tw = twn] ([WSP.twn i = Pos.of_nat i]).
     - The trace-level results are for instances 1 and 2 and the value
       (1,1); the client-level exclusion holds for every [i] and [j].
-    - The client interface [LO.FC] has the empty relation.  The client
-      tags are written by hand ([LO.lb_write_untagged],
-      [LO.oota_write_tagged], [LO.cond_write_untagged]), following the
-      paper's dependency policy (writes are control-ordered, reads are
-      not).  The TK module's tags are those of [RelaxedHoareSLTKProg]:
-      the policy applied to the inlined body of decision 1, with κ per
-      method body.
+    - The client interface [LO.FC] has the empty relation.  The tags of
+      [LO.lb_client] and [LO.oota_client] are those of the paper's
+      dependency policy (writes are control-ordered, reads are not;
+      [LO.lb_write_untagged], [LO.oota_write_tagged]); [LO.cond_client]
+      is [LO.oota_client] with the write's tag removed
+      ([LO.cond_write_untagged]).  The TK module's tags are those of
+      [RelaxedHoareSLTKProg]: the policy applied to the inlined body,
+      with κ per method body.
     - The client-level exclusion is proved on client executions
       ([LO.oota_client_never_11]).
     - Layering is semantic: a client runs over the LTS
       [RelaxedHoareLayer.ModLTS (EI δS) (M2w slx tw)], whose states are
-      configurations of the SeqLock module.  For the WS client this is an
-      instance of the paper's vertical composition (Prop
-      prop:vertical-composition), in copy-cat form.
+      configurations of the SeqLock module.  For the WS client this is the
+      analogue of the paper's vertical composition
+      (Prop. [prop:vertical-composition]) for this module, in copy-cat
+      form, under
+      the inclusion [WSC.absorb_hyp].
 
     ** K / S / P / R
     - K ([Print Assumptions], Rocq 9.2.0, 2026-11-10): the 13
@@ -172,31 +170,23 @@
       [LO.lbc_trace_complete], [LO.oota_prod11],
       [WSC.absorb_hyp_of_absorb] and [WSC.ws_write_guard] are closed.
     - S: as listed above.
-    - P: paper (the PLDI draft at
-      [async-ccal/POPL2027/relaxed linearizability/PLDI]; line numbers of
-      2026-11-10): Fig. fig:decompose-po-variants (figures/LBOOTA.tex) and
-      intro.tex (in the guarded variant each write's invocation follows
-      its read's response, which rules out OOTA); implex.tex l.303 (LB
-      at the SeqLock level); Appendix Lemma lem:wsc-dep
-      (Appendix/implementation-details.tex l.515), whose frontier
-      constraint (F3) the invariant of [LO] applies directly;
-      Fig. 4 (figures/OverviewComposition.tex l.24-36), with the ticket
-      lock of implex.tex §6.3 (l.228-239) inlined; the dependency policy,
-      Appendix/implementation-details.tex l.99-111 ([ctrlops_Mem = {wrt}]),
-      with κ per method body (l.298-303), and the tags are this policy
-      applied to the inlined body; LRA, trace.tex Ex. ex:local-ra
-      (l.248-255), over the register specification with [rd] and [wrt],
-      to which this development adds fetch-and-add (above); Thm.
-      thm:ei-absorb (Appendix/relaxedlin.tex l.1630): the first inclusion
-      in its proof, ν;cc_E;⟦N⟧ ⊆ OT(N, EI(ν)), is the paper counterpart
-      of the hypothesis [WSC.absorb_hyp] for [ν = δF] from [A0] and
-      [N = Mws slx si n], whose copy-cat runs over [EI δF]; Prop
-      prop:vertical-composition (relaxedlin.tex l.51) and
-      Ex. ex:write-snapshot (trace.tex l.85, the WS client).
-    - R: reviewer W1 (the composed SeqLocks exhibit LB), for the SeqLock of
-      Fig. 4 itself (author decision 2026-11-10): over the TK module, LB
-      is allowed ([lb_not_oota_tk], [lb_client_lb_tk]) and a client with
-      the dependency excludes OOTA ([oota_client_no_oota_tk]). *)
+    - P: §[app:rlhl-lra-litmus] of the TR, the paragraph on
+      out-of-thin-air ([lb_client_lb_tk], [oota_client_no_11_tk],
+      [oota_client_no_oota_tk], [cond_client_oota_tk], [tk_no_thin_air],
+      [lb_under_tk], [oota_client_nonvac_tk], [sltk_no_oota]), with
+      Fig. [fig:decompose-po-variants] and Lemma [lem:wsc-dep], whose
+      frontier constraint (F3) the invariant of [LO] applies directly;
+      §[app:rlhl-lra-ws] for [ws_over_sltk_of_absorb]: the first
+      inclusion in the proof of Thm. [thm:ei-absorb],
+      ν;cc_E;⟦N⟧ ⊆ OT(N, EI(ν)), taken for [ν = δF] from [A0] and
+      [N = Mws slx si n], is the paper counterpart of the hypothesis
+      [WSC.absorb_hyp], proved there without renaming; the WS client of
+      Fig. [fig:overview-composition] and its specifications
+      (Ex. [ex:write-snapshot]); the program of §[app:rlhl-lra-object].
+    - R: over the SeqLocks of Fig. [fig:overview-composition], LB is
+      allowed ([lb_not_oota_tk],
+      [lb_client_lb_tk]) and a client with the dependency excludes OOTA
+      ([oota_client_no_oota_tk]). *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia.
 Require Import models.EffectSignatures.

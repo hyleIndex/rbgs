@@ -1,26 +1,18 @@
 (** * Re-signature transport: overlay traces across overlay relations
-      (task RLHL-latch L.8)
-
-    Plan: .rocq-review/tasks/RLHL-latch.md, §3 row L.8, §5 item 4, §7
-    check 5; used by the [lbw] datum of §2.6 (task L.9) and by the
-    [si := ∅] corollaries of §2.5 (RD-4).
 
     ** Uses
-    RLHL-seqlock (.rocq-review/tasks/RLHL-seqlock.md §3, "Dependency on
-    RLHL-latch wave 1"; Addendum, [lb2_not_trace_rd]: "via
-    [mtraces_rel_lin_resig] if needed") moves trace-level results of the
-    SeqLock module between overlay relations ([slRA], ∅, ...) with this
-    file.  Print Assumptions (Rocq 9.3.0, RLHL-seqlock task .0): 66 of
-    the 70 results are closed; the 4 others are listed under K.
+    The SeqLock development moves trace-level results of the SeqLock
+    module between overlay relations ([slRA], ∅, ...) with this file.
+    66 of the 70 results are closed; the 4 others are listed under K.
 
-    ** Plan check (RLHL-seqlock .0, against RLHL-latch.md §3 L.8)
-    All L.8 items are present: [resig F si]; [ev_resig] (with the
-    [event_]/[op_]/[mev_] versions and inverses); the configuration
-    transport ([cfg_resig]/[cfg_unresig], [step_resig_iff],
-    [exec_resig_iff]); [mtraces_resig] in both directions
-    ([mtraces_resig_iff], [mtraces_unresig_iff]); [rel_lin_resig]
-    (and [rel_lin_resig_seq], [mtraces_rel_lin_resig]); a test instance
-    (Part 6, [CounterXYResig]).
+    ** Contents
+    [resig F si]; [ev_resig] (with the [event_]/[op_]/[mev_] versions
+    and inverses); the configuration transport
+    ([cfg_resig]/[cfg_unresig], [step_resig_iff], [exec_resig_iff]);
+    [mtraces_resig] in both directions ([mtraces_resig_iff],
+    [mtraces_unresig_iff]); [rel_lin_resig] (and [rel_lin_resig_seq],
+    [mtraces_rel_lin_resig]); a test instance (Part 6,
+    [CounterXYResig]).
 
     ** Why this file exists
 
@@ -29,7 +21,7 @@
     by the whole relaxed signature [F], including its
     [semi_independent] and [mode] fields.  So a trace
     [s : list (ThreadEvent (F_Lsi si1))] is not a trace at [F_Lsi si2]:
-    the conversion fails (plan §7 check 5).  Comparing the traces of one
+    the conversion fails.  Comparing the traces of one
     module body under two overlay relations needs an explicit transport.
 
     ** What the module semantics reads of the overlay signature
@@ -46,9 +38,11 @@
     below: for every [si], the transport is a bijection on
     configurations and module events that preserves and reflects every
     [module_step_tagged] step.  This is the mechanized counterpart of
-    the paper's notation [⟦M⟧_E] (impl.tex:357: the denotation is
-    parameterized by the underlay relation [E.I] only; impl.tex:81 and
-    :213 name [E.I] as the only relation the Step rule reads).
+    the paper's notation [⟦M⟧_E] (§ sec:imp): the open denotation is
+    indexed by the underlay interface, and the rule Step of the module
+    semantics (Fig. fig:impl-module-core of the TR) reads the underlay
+    relation [E.I], through the dependency frontier, and no relation of
+    the overlay.
 
     ** Definitions
     - [resig F si]: [F] with [semi_independent := si]; same [effect],
@@ -79,8 +73,8 @@
       (map (ev_resig si) s)], every execution (complete or not), every
       underlay [VE], every [si]; [mtraces_unresig_iff] the same from the
       re-signed side; [mtraces_resig_impl] for [M' := resig_impl si M].
-    - [in_ev_resig]: membership is reflected (for trace predicates such
-      as the plan's [P1]/[P2]); [complete_resig]: [PrefixView.complete]
+    - [in_ev_resig]: membership is reflected (for trace predicates);
+      [complete_resig]: [PrefixView.complete]
       is invariant.
     - [rel_lin_resig_sel] (any selector) and [rel_lin_resig] (overlay
       traces): [rel_lin sel s indep nu <-> rel_lin sel' (map ev_resig s)
@@ -100,8 +94,8 @@
     - [lb_not_trace_mgen] ([eq_rect_eq], [classic]), new: the LB trace is
       a trace of [Mgen si_mb si] for *no* overlay relation [si]
       (CounterXY has it only at [si_cb], [lb_not_trace_b]).
-    - [lb_admitted_not_exhibited] ([eq_rect_eq], [classic]): the pattern
-      of the LatchSet [lbw] datum of the plan (RD-4): [Mgen si_mb
+    - [lb_admitted_not_exhibited] ([eq_rect_eq], [classic]): a contract
+      that admits LB for a module that does not exhibit it: [Mgen si_mb
       by_counter] is verified with contract [by_counter]
       ([cxybcnt_rlhl2]), the contract admits LB ([lb_rel_lin_direct]),
       the module does not exhibit it.
@@ -128,13 +122,16 @@
       relations, for every execution (prefixes included), every
       underlay, every [M]; [rel_lin] transport for complete traces
       (as [rel_lin] itself).
-    - P: it mechanizes the fact implicit in impl.tex:357 ([⟦M⟧_E]
-      depends on the underlay relation [E.I] alone); the overlay
+    - P: it mechanizes the fact implicit in the module semantics of
+      § sec:imp of the paper: [⟦M⟧_E] depends on the underlay relation
+      [E.I] alone; the overlay
       relation [F.I] enters the correctness criterion alone (relaxed
       linearizability / the copy-cat over [ν_F]).
-    - R: infrastructure.  It supports the LatchSet claims of plan §1
-      ("the proof is uniform in [si], including ∅", RD-4) at the level of
-      traces, and the SeqLock's moves between overlay relations.
+    - R: the overlay traces of a module ([mtraces_resig_iff]) and the
+      relaxed linearizability of its complete traces under a fixed
+      [indep] ([mtraces_rel_lin_resig]) transfer to every overlay relation
+      [si], ∅ included; the SeqLock development moves its results between
+      overlay relations with it.
 
     ** Scope
     - Overlay relations.  The transport is across overlay relations; the
@@ -151,22 +148,15 @@
       [RLHL2Hyps] distinguish relations
       ([RelaxedHoareCounterXY.cxy_discriminates_rlhl2]: same bodies,
       [RLHL2Hyps] at [FC], none at [F0]).
-    - [resig] replaces [semi_independent] and keeps [mode], as the task
-      asks (the module semantics reads neither field of the overlay
-      signature).
+    - [resig] replaces [semi_independent] and keeps [mode] (the module
+      semantics reads neither field of the overlay signature).
     - For an abstract [F], [F] and [resig F (semi_independent F)] are not
       convertible ([RelaxedSig.t] has no definitional eta), hence the
       separate [unresig] direction.
     - Part 6 imports [examples.Relaxed.RelaxedHoareCounterXY], so that
-      the test instance sits beside the transport (task brief); coqdep
+      the test instance sits beside the transport; coqdep
       orders the build ([_CoqProject] lists this file before
-      [RelaxedHoareCounterXY.v]).  Parts 1-5 are independent of Part 6.
-
-    ** Decisions relied on
-    Parts 1-5 rely on no provisional decision.  The file serves RD-4
-    (export I_L and state the ∅ corollary; the [lbw] datum) and the
-    plan's §5 item 4 correction; Part 6's [lb_admitted_not_exhibited]
-    shows the RD-4 pattern on Counter_xy. *)
+      [RelaxedHoareCounterXY.v]).  Parts 1-5 are independent of Part 6. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Relations.Relation_Definitions.
@@ -540,7 +530,7 @@ Module RelaxedHoareResig.
       - rewrite overlay_events_unresig, Hov. reflexivity.
     Qed.
 
-    (** L.8 target: the overlay traces of a module are the same for every
+    (** The overlay traces of a module are the same for every
         overlay relation, up to the re-typing [ev_resig]. *)
     Theorem mtraces_resig_iff σ0 s :
       MTraces VE M σ0 s <-> MTraces VE M' σ0 (map (ev_resig si) s).
@@ -561,9 +551,8 @@ Module RelaxedHoareResig.
     MTraces VE M σ0 s <-> MTraces VE (resig_impl si M) σ0 (map (ev_resig si) s).
   Proof. exact (mtraces_resig_iff si VE M (resig_impl si M) (fun _ _ => eq_refl) σ0 s). Qed.
 
-  (** Membership is reflected, so trace predicates such as the plan's
-      [P1]/[P2] (stated with [In (Build_ThreadEvent t (InvEv h op)) s])
-      transfer. *)
+  (** Membership is reflected, so trace predicates stated with
+      [In (Build_ThreadEvent t (InvEv h op)) s] transfer. *)
   Lemma in_ev_resig {F : RelaxedSig.t} si (s : list (ThreadEvent F)) e :
     In (ev_resig si e) (map (ev_resig si) s) <-> In e s.
   Proof.
@@ -679,7 +668,7 @@ Module RelaxedHoareResig.
     Qed.
   End RelLinSel.
 
-  (** L.8 target, for overlay traces: [rel_lin] of [map ev_resig s] is
+  (** For overlay traces: [rel_lin] of [map ev_resig s] is
       [rel_lin] of [s], with the same [indep]. *)
   Theorem rel_lin_resig {F : RelaxedSig.t} si (s : list (ThreadEvent F)) indep (nu : list (Op F) -> Prop) :
     rel_lin (@PrefixView.sel F) s indep nu <->
@@ -844,8 +833,8 @@ Module RelaxedHoareResig.
                       (lb_trace si)) H).
     Qed.
 
-    (** (3) The pattern of the LatchSet datum [lbw] of the plan (§2.6,
-        RD-4), on Counter_xy: the module [Mgen si_mb by_counter] is
+    (** (3) A contract that admits LB for a module that does not
+        exhibit it, on Counter_xy: the module [Mgen si_mb by_counter] is
         verified with the exported relation [by_counter]
         ([cxybcnt_rlhl2]); that contract admits the load-buffering trace
         ([lb_rel_lin_direct]); the module does not exhibit it (2). *)

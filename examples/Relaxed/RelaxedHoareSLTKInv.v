@@ -1,15 +1,13 @@
 (** * RelaxedHoareSLTKInv: invariant, rely, guarantee and side fields of
-      the RLHL SeqLock of Fig. 4 (ticket lock inlined) over per-instance
-      LRA memory with fetch-and-add
+      the RLHL SeqLock of Fig. [fig:overview-composition] (ticket lock
+      inlined) over per-instance LRA memory with fetch-and-add
 
-    Plan: [.rocq-review/tasks/RLHL-seqlock-ticket-lra.md] §0, §1.9 (the
-    Inv rows), §2.1-§2.8 and §4 step 4.  This file is the TK (ticket
-    lock) counterpart of [RelaxedHoareSLLRAInv] for the program of
+    This file is the TK (ticket lock) counterpart of [RelaxedHoareSLLRAInv] for the program of
     [RelaxedHoareSLTKProg]: the guarded module [M2w si tw] over the
     underlay [E_L] (registers [Sn i] = [next_i], [So i] = [owner_i] (the
     version), [Sx i], [Sy i]; reads, writes and fetch-and-add), overlay
     [F2 si].  The structure and the names are those of SLLRAInv, with the
-    renaming of plan §0 ([Sq] → [So], [sq] → [so], [sllra] → [sltk]), so
+    renaming [Sq] → [So], [sq] → [so], [sllra] → [sltk], so
     the two files can be diffed.  Its method-level results are the
     entry points of Parts 8 and 9 and the [div] case of a write
     ([sltk_write_other_provable]); the write derivation on these
@@ -43,7 +41,7 @@
       This covers its spins and its release read, which are reads of
       [owner_i] (SLLRA keyed the holder on its [rd Sq_i], which the TK
       holder now issues itself).
-    - The invariant has no clause on [next_i] (plan §2.4): the acquire's
+    - The invariant has no clause on [next_i]: the acquire's
       value comes from the last spin.  The acquire writes [k+1] for the
       value [k] that spin read, which is
       [owner_i] at that spin's emission ([eihl_mine_res]); [owner_i] is
@@ -62,7 +60,8 @@
       [x_i] and [y_i].
     - [Osl tw t op h evs] (the footprint [Ω]): for [fR i], [RdShape t i
       evs]: zero or more iterations, each a skipped one ([RI1]: one
-      [rd owner_i], Fig. 4's early [continue]) or a full one ([RI4]:
+      [rd owner_i], the early [continue] of
+      Fig. [fig:overview-composition]) or a full one ([RI4]:
       [rd owner_i; rd x_i; rd y_i; rd owner_i]), then a final full
       iteration, distinct handles; for [fW i vx vy], [t = tw i ∧ WrShape
       t i vx vy evs]: [faa next_i 2], one or more spins [rd owner_i],
@@ -74,14 +73,14 @@
     - [Qsl si k op r] (the write postcondition) and [Qrd] (Part 9) are
       SLLRA's.
 
-    Linearization points (plan §2.3):
+    Linearization points:
     - a read: the emission of an [rd owner_i] after which [k] owns no
       pending [rd owner_i] ([isl_read_lp]).  On the ghost's path this is
       the final iteration's last read: a skipped iteration's read leaves
       later [rd owner_i] entries pending.
     - a write: the emission of the acquire [wr owner_i (τ+1)], which makes
-      [owner_i] odd and sets [A i := (vx, vy)] ([isl_wr_lp]).  (VLHL takes
-      the release instead, implex.tex l.212.)  The fetch-and-add is no
+      [owner_i] odd and sets [A i := (vx, vy)] ([isl_wr_lp]).  (In
+      §[sec:logic-cases], VLHL takes the release instead.)  The fetch-and-add is no
       LP and needs no readiness argument.
 
     ** Readiness (Part 5)
@@ -107,7 +106,7 @@
       owns its faa and its acquire.
     - "Writes no register" is now [is_rd o = true]: [deltaS_noreg],
       [step_ie_regs] and [isl_inv_noreg] took [∀ l v, o ≠ sWr l v], which
-      holds for [sFaa l n], whose step moves [l] (plan §1.9).
+      holds for [sFaa l n], whose step moves [l].
       [isl_read_lp] passes [eq_refl].
     - New: [deltaS_faa], [step_ie_faa], [isl_faa] (the emission of the
       writer's faa: no register other than [next_i] moves, no abstract
@@ -119,7 +118,7 @@
     - Part 10 (new): copies of [RelaxedHoareSLLRARead] Part 0 (the [dlia]
       tactic) and Part 1 (the accessors [sval], with the faa case, [evh],
       [evv], [hat], [vat], [ghat], [gvat] and their lemmas), for the TK
-      writer and reader, which do not import the SLLRA files (plan §0).
+      writer and reader, which do not import the SLLRA files.
 
     ** Contents
     - Part 2-3: ownership, pool and order facts; [holder_unique] (at most
@@ -147,7 +146,7 @@
       [m2w_write_div], [pinit_facts], [rprovable_div],
       [sltk_write_other_provable], [sltk_write_run_provable] (over the TK
       [wnext]/[W0]).
-    - Part 9: [owns_rdso_not_qsl] (B-6), [Qrd], [Qop], [qrd_ret],
+    - Part 9: [owns_rdso_not_qsl] (early validation), [Qrd], [Qop], [qrd_ret],
       [qop_ret], [qrd_of_owns], [sltk_method_provable_op],
       [sltk_read_run_provable_rd], [sltk_rlhl2_of_provable_rd],
       [sltk_provable_op_of_methods_rd], [sltk_rlhl2_of_methods_rd].
@@ -161,9 +160,10 @@
       no axiom.
     - S: every statement is for every [si] and [tw]; [ready_lp],
       [ready_read], [ready_write], [isl_read_lp] and [isl_wr_lp] for every
-      [si ⊇ slx].  Over [EIhl δS], as in SLLRAInv.  Scope (plan §3):
-      - underlay: LRA of trace.tex Ex. ex:local-ra with fetch-and-add, a
-        sequential, multi-copy-atomic register file with the relation
+      [si ⊇ slx].  Over [EIhl δS], as in SLLRAInv.  Scope:
+      - underlay: LRA (Ex. [ex:local-ra]) with fetch-and-add
+        (§[app:rlhl-lra-object] of the TR), a sequential,
+        multi-copy-atomic register file with the relation
         [sindep]; it is the tensor ⊗_i LRA[{next_i, owner_i, x_i, y_i}]
         with [Local] modes, encoded as one signature;
       - overlay: [EI δF];
@@ -173,25 +173,20 @@
         of spins; [RelaxedHoareSLTKProg.wr_prod2] produces two spins at
         the program level;
       - the tags are the paper's dependency policy applied to the inlined
-        body of decision 1, written by hand ([RelaxedHoareSLTKProg.wnext],
+        body, the table of §[app:rlhl-lra-object]
+        ([RelaxedHoareSLTKProg.wnext],
         [RelaxedHoareSLTKProg.wnext_tags]).
-    - P: paper (the PLDI draft at
-      [async-ccal/POPL2027/relaxed linearizability/PLDI]; line numbers of
-      2026-11-10): Fig. 4 (figures/OverviewComposition.tex l.24-36), with
-      the ticket lock of implex.tex §6.3 (l.228-239) inlined; the RLHL
-      write takes effect at the acquire, VLHL's at the release (l.212);
-      the dependency policy, Appendix/implementation-details.tex l.99-111,
-      with κ per method body (l.298-303), and the tags are this policy
-      applied to the inlined body; LRA, trace.tex Ex. ex:local-ra
-      (l.248-255).  The paper's LRA is over the register specification of
-      Ex. ex:mem-cell (l.72-83), with [rd] and [wrt]; fetch-and-add is an
-      operation of RCMem (l.198-206).  This development adds fetch-and-add
-      to LRA as a [δS] case, with I_RA unchanged and mode [Local].  The
-      proof pattern is RLHL's rely/guarantee with the ghost frontier, in
-      the mechanized RLHL of [RelaxedHoare].
-    - R: groundwork for reviewer W1 (the abstract claim that the RLHL
-      SeqLock admits LB), now for the SeqLock of Fig. 4 itself (author
-      decision 2026-11-10). *)
+    - P: §[app:rlhl-lra-proof] of the TR: the two
+      clauses of the invariant on each instance, the holder from its
+      fetch-and-add to its release write ([holder_unique]), the rely that
+      freezes [owner_i], [x_i], [y_i] and the abstract pair of a held
+      instance, and readiness without a recorded block ([ready_lp]); the
+      write takes effect at its acquire (in §[sec:logic-cases], VLHL
+      takes the release), over the program of §[app:rlhl-lra-object].
+      The proof pattern is RLHL's rely/guarantee with the ghost frontier,
+      in the mechanized RLHL of [RelaxedHoare].
+    - R: the invariant, rely and guarantee of the RLHL-verified SeqLocks
+      of Fig. [fig:overview-composition], which admit load buffering. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia Relations.Relation_Operators.
 Require Import models.EffectSignatures.
@@ -273,7 +268,7 @@ Module RelaxedHoareSLTKInv.
     Definition atSo (i : nat) (o : SOp) : Prop := oloc o = So i.
     Definition isRdSo (i : nat) (o : SOp) : Prop := o = sRd (So i).
     Definition isWrSo (i : nat) (o : SOp) : Prop := exists v, o = sWr (So i) v.
-    (** A fetch-and-add on [next_i] (NEW). *)
+    (** A fetch-and-add on [next_i]. *)
     Definition isFaa (i : nat) (o : SOp) : Prop := exists n, o = sFaa (Sn i) n.
 
     (** [k] holds instance [i]: a write of [i] that has emitted its
@@ -342,7 +337,7 @@ Module RelaxedHoareSLTKInv.
         IslC (regs s) A Pf P (ps_ghost s).
 
     (** Instance [i] ([owner_i], [x_i], [y_i] and its abstract pair) does
-        not change.  [next_i] is deliberately not frozen (plan §2.4). *)
+        not change.  [next_i] is deliberately not frozen. *)
     Definition InstFrozen (i : nat) (m m' : Regs) (A A' : AS) : Prop :=
       m' (So i) = m (So i) /\ m' (Sx i) = m (Sx i) /\ m' (Sy i) = m (Sy i) /\ A' i = A i.
 
@@ -380,10 +375,8 @@ Module RelaxedHoareSLTKInv.
 
     Definition IE (t : tid) (h : nat) (o : SOp) : ThreadEvent ES := Build_ThreadEvent t (@InvEv ES h o).
 
-    (** The iterations of a reader footprint (plan §2.2): a skipped one
-        (its [G] handle) or a full one ([G], [X], [Y], [T] handles).
-        [RIt] and [it_hs] are those of the spike
-        [.rocq-review/scripts/RLHLtk_spike_qpos.v]. *)
+    (** The iterations of a reader footprint: a skipped one
+        (its [G] handle) or a full one ([G], [X], [Y], [T] handles). *)
     Inductive RIt : Type := RI1 (hG : nat) | RI4 (hG hX hY hT : nat).
     Definition it_hs (it : RIt) : list nat := match it with RI1 hG => [hG] | RI4 hG hX hY hT => [hG; hX; hY; hT] end.
 
@@ -497,7 +490,7 @@ Module RelaxedHoareSLTKInv.
       destruct (SLoc_eq_dec l (So i)) as [-> | Hl]; [left; reflexivity | right; congruence].
     Qed.
 
-    (** NEW: [isFaa] is decidable (as [isRdSo_dec]). *)
+    (** [isFaa] is decidable (as [isRdSo_dec]). *)
     Lemma isFaa_dec i o : {isFaa i o} + {~ isFaa i o}.
     Proof.
       unfold isFaa. destruct o as [l | l v | l n].
@@ -792,7 +785,7 @@ Module RelaxedHoareSLTKInv.
       cbn [flat_map]. rewrite map_app, IH. destruct it; reflexivity.
     Qed.
 
-    (** NEW: the handles of the spins of a write footprint. *)
+    (** The handles of the spins of a write footprint. *)
     Lemma spin_handles t i hss : map ie_handle (map (fun hs => IE t hs (sRd (So i))) hss) = hss.
     Proof. induction hss as [| hs hss IH]; [reflexivity |]. cbn [map]. rewrite IH. reflexivity. Qed.
 
@@ -993,7 +986,7 @@ Module RelaxedHoareSLTKInv.
     (** A derivation of the body gives [MethodProvable] with the footprint
         [Osl] and postcondition [Qsl] ([mp_PI], [mp_ret] are
         [isl_postinvoke], [qsl_ret]).  Used for writes; for reads, see
-        [sltk_method_provable_op] (Part 9, B-6). *)
+        [sltk_method_provable_op] (Part 9). *)
     Theorem sltk_method_provable t op :
       (forall h, RProvable Isl Rsl Gsl (t, h) (PostInvoke Isl (t, h) op (Osl t op h))
          (fun a Γ H => Close Isl Rsl Gsl (t, h) (PostInvoke Isl (t, h) op (Osl t op h)) (fun r => Qsl (t, h) op r) a Γ H /\
@@ -1276,7 +1269,7 @@ Module RelaxedHoareSLTKInv.
 
     (** A plain read writes no register.  (SLLRA's hypothesis
         [∀ l v, o ≠ sWr l v] holds for a fetch-and-add, which does move a
-        register; plan §1.9.) *)
+        register.) *)
     Lemma deltaS_noreg (m : Regs) (o : SOp) (r : sar o) (m' : Regs) : is_rd o = true -> δS m o r m' -> m' = m.
     Proof.
       destruct o as [l | l v | l n]; cbn; intros Hn Hd.
@@ -1295,7 +1288,7 @@ Module RelaxedHoareSLTKInv.
       Step VE (IE t hu (sWr l w)) σ σ' -> fst (fst σ') = upd (fst (fst σ)) l w.
     Proof. intros Hs. destruct (step_ie _ _ _ _ _ Hs) as (_ & r & m' & Hd & ->). exact Hd. Qed.
 
-    (** NEW: a fetch-and-add adds its argument to its location. *)
+    (** A fetch-and-add adds its argument to its location. *)
     Lemma deltaS_faa (m : Regs) l n (r : sar (sFaa l n)) (m' : Regs) : δS m (sFaa l n) r m' -> m' = upd m l (m l + n).
     Proof. intros Hd. exact (proj2 Hd). Qed.
 
@@ -1480,7 +1473,7 @@ Module RelaxedHoareSLTKInv.
     (** A plain-read invocation by [k] (no register is written, no
         abstract step): every read of the reader other than its LP, every
         spin and the release read of the writer; [k] re-establishes its
-        coupling.  (Hypothesis [is_rd o = true]: plan §1.9.) *)
+        coupling.  (Hypothesis [is_rd o = true].) *)
     Theorem isl_inv_noreg k t hu o (σ σ' : State VE) A Pf P (γ γ' : Ghost ES FS) :
       Isl (σ, POk (A, Pf) P, γ) -> ghost_emit k (IE t hu o) γ γ' -> Step VE (IE t hu o) σ σ' ->
       is_rd o = true ->
@@ -1502,7 +1495,7 @@ Module RelaxedHoareSLTKInv.
         + rewrite Hregs. apply seqmono_refl.
     Qed.
 
-    (** NEW: the writer's fetch-and-add on [next_i] by [k]: only [next_i]
+    (** The writer's fetch-and-add on [next_i] by [k]: only [next_i]
         moves (no [owner], data register or abstract value changes), no
         abstract step; [k] re-establishes its coupling ([Hk]).  [WOrd] is
         kept by [word_emit] (its faa case), and [InstFrozen] and
@@ -1904,8 +1897,8 @@ Module RelaxedHoareSLTKInv.
       - exact Hstep.
     Qed.
 
-    (** ** Part 9. The read postcondition [Qrd] (B-6) and per-operation
-        postconditions (m-51)
+    (** ** Part 9. The read postcondition [Qrd] and per-operation
+        postconditions
 
         As in SLLRA.  [RunCallOK] asks the derivation to cover every
         response value, so it must reach [Close] on a machine path that
@@ -1919,8 +1912,8 @@ Module RelaxedHoareSLTKInv.
     Lemma owns_not_noown k Q (γ : Ghost ES FS) : Owns k Q γ -> ~ NoOwn k γ.
     Proof. intros (e & He & Ho & _) Hno. exact (Hno e He Ho). Qed.
 
-    (** B-6, the cause: [Qsl] of a read is false while the read owns an
-        [rd owner_i]. *)
+    (** Early validation, the cause: [Qsl] of a read is false while the
+        read owns an [rd owner_i]. *)
     Lemma owns_rdso_not_qsl k i r s : Isl s -> Owns k (isRdSo i) (ps_ghost s) -> ~ Qsl k (fR i) r s.
     Proof.
       intros (A & Pf & P & Hp & _ & HC) Hown (A' & Pf' & P' & Hp' & Hq).
@@ -2048,10 +2041,9 @@ Module RelaxedHoareSLTKInv.
 
   (** ** Part 10. Shared helpers for the TK writer and reader
 
-      Copies (plan §0) of [RelaxedHoareSLLRARead] Part 0 ([dm1],
-      [divmod], [dlia], l.294-306) and Part 1 (the accessors, l.315-363),
-      kept here because the TK writer imports only [RelaxedHoareSLTKProg]
-      and this file.  The SLLRA originals are untouched.  [sval] gains
+      Copies of [RelaxedHoareSLLRARead] Part 0 ([dm1],
+      [divmod], [dlia]) and Part 1 (the accessors), kept here because the
+      TK writer imports only [RelaxedHoareSLTKProg] and this file.  [sval] gains
       the fetch-and-add case (its result is the old value). *)
 
   (** [lia] does not reason about [x mod c] and [x / c]; [dlia] first

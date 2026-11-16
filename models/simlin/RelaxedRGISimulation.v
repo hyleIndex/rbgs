@@ -4,7 +4,7 @@
     [examples/Relaxed/SemanticsExamples.v] and the comparison in
     [examples/Relaxed/RelaxedHoareChecks.v]).  The current RLHL
     ([RelaxedHoare*]) does not import this file; its semantic target is
-    [RelaxedGSim.GSimRel] (task RLHL-2), not the existential simulation
+    [RelaxedGSim.GSimRel], not the existential simulation
     defined here. *)
 
 Require Import Stdlib.Relations.Relation_Definitions.
@@ -32,9 +32,8 @@ Module RelaxedRGISimulation.
     Definition ConcreteState : Type :=
       @ModuleConfig E F VE.
 
-    (** We deliberately use one possibility here.  Thus the liftings over
-        sets of possibilities in the paper reduce to relations and
-        reflexive-transitive closures on [Poss VF]. *)
+    (** The abstract state is one possibility; the liftings are relations
+        and reflexive-transitive closures on [Poss VF]. *)
     Definition AbstractState : Type := Poss VF.
 
     Definition JointState : Type :=
@@ -55,9 +54,9 @@ Module RelaxedRGISimulation.
     Definition ActiveThreads : Type :=
       tid -> Prop.
 
-    (** The paper writes [R = (R_alpha, R_sys)].  Both components are
-        indexed by the active thread whose simulation obligation is being
-        checked. *)
+    (** A rely is a pair [(R_alpha, R_sys)] of a thread rely and a system
+        rely.  Both components are indexed by the active thread whose
+        simulation obligation is being checked. *)
     Record ConcreteRely : Type := {
       concrete_thread_rely : tid -> ConcreteRelation;
       concrete_system_rely : tid -> ConcreteRelation;
@@ -68,7 +67,7 @@ Module RelaxedRGISimulation.
       abstract_system_rely : tid -> AbstractRelation;
     }.
 
-    (** [(G, AG)_I] from the paper.  Both the concrete and abstract
+    (** [(G, AG)_I].  Both the concrete and abstract
         transition must be admitted, and the invariant contains both ends
         of the transition. *)
     Definition invariant_lift
@@ -119,8 +118,8 @@ Module RelaxedRGISimulation.
           G owner source target.
 
     (** A concrete underlay step [s --alpha:e--> s'].  Its owner handle is
-        existential because the original simulation is indexed by active
-        threads, not by one distinguished future handle. *)
+        existential because the simulation is indexed by active threads,
+        not by one distinguished future handle. *)
     Definition underlay_step
         (alpha : tid)
         (source target : ConcreteState) : Prop :=
@@ -128,7 +127,7 @@ Module RelaxedRGISimulation.
         module_step_at VE M (alpha, h)
           (UnderlayEvent ev) source target.
 
-    (** The [invoke_alpha] relation in the paper: the concrete overlay
+    (** The relation [invoke_alpha]: the concrete overlay
         invocation and its abstract bookkeeping insertion happen together. *)
     Inductive invoke_transition
         (alpha : tid) :
@@ -142,7 +141,7 @@ Module RelaxedRGISimulation.
         (Habstract : poss_invoke VF alpha h op p p') :
         invoke_transition alpha c p c' p'.
 
-    (** The [return_alpha] relation in the paper.  The abstract call must
+    (** The relation [return_alpha].  The abstract call must
         already be in its linearized-return phase; [overlay_step] below
         performs the preceding abstract specification steps. *)
     Inductive return_transition
@@ -173,9 +172,8 @@ Module RelaxedRGISimulation.
         (Hreturn : return_transition alpha c middle c' p') :
         overlay_step alpha c p c' p'.
 
-    (** This is Definition C.3 specialized from a set of possibilities to
-        one [Poss].  The three premises deliberately retain the original
-        quantifier directions:
+    (** The rely-guarantee simulation over one [Poss].  Its three
+        premises have these quantifier directions:
 
         - [UStep] is universal over concrete underlay steps;
         - [OStep] is existential for every active thread;

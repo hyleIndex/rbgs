@@ -64,11 +64,9 @@
       [mbad_err_trace] in [RTracesClosed (EIe δG bad_go) (tt, [])].
     - P: the error clause follows CompLin's ([CompLin.v], Def. 4.1,
       [ImplTracesClosed]), as in [RelaxedHoareErrSpec] (see its P).
-    - R: review concern m-8: a specification-side licence alone does
-      not suffice for layering (the module acquire; release; release
-      over a lower lock that does not block on misuse).  [m8_gap_neg]
-      shows that [RCompLinErr], with its implementation-side obligation,
-      rejects that module. *)
+    - R: with its implementation-side obligation, [RCompLinErr] rejects
+      the module acquire; release; release over a lower lock that does
+      not block on misuse ([m8_gap_neg]). *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.PArith.PArith.

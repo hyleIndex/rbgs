@@ -1,8 +1,8 @@
 (** * The ARMv8 declarative model in the shape of (D1)/(D2)
 
-    On the common fragment of [ARM.v], the shape (D1)/(D2) of OMCA
-    consistency captures ARMv8 exactly.  Replace [ppo_pre] in (D2) by
-    ARM's own intra-thread generators,
+    On the common fragment of [ARM.v], ARMv8 consistency is exactly an
+    instance of the shape (D1)/(D2) of OMCA consistency.  Replace
+    [ppo_pre] in (D2) by ARM's own intra-thread generators,
 
       ppo_ARM = dob ∪ bob
               = addr ∪ data ∪ ctrl;[W] ∪ addr;po;[W] ∪ (ctrl ∪ data);moi
@@ -27,14 +27,17 @@
     shows [Dc_ARM ⊆ (Dc_pre ∪ S)⁺] under the wait placement of [ARM.v], so
     (D1) and acyclic(Dc_pre ∪ S) give [consistent_ARM]
     ([Dc_S_consistent_ARM]).  The two axioms differ in their
-    intra-thread part: [ppo_pre] is [[rd];pre⁺], a transitive closure that
-    chains through same-location program order and through every
+    intra-thread part: [ppo_pre] is [[rd];pre⁺ ∪ (pre_0 ∩ W×W)]
+    (Def. mem:def:ppo), whose part [[rd];pre⁺] is a transitive closure
+    that chains through same-location program order and through every
     wait-induced edge, whereas [ob]'s intra-thread generators are single
     [po] pairs ([Litmus.RSW], Ex. mem:ex:rsw).
 
-    The dependency relations are parameters, as in [ARM.v]; the one
-    hypothesis on them is that [data] targets writes, true of ARM's
-    syntactic dependencies. *)
+    The dependency relations are parameters, as in [ARM.v].
+    [arm_declarative] assumes of them that [data] targets writes, as for
+    the dependencies of Sec. sec:mem:compare, and [Dc_ARM_Dc_S] assumes
+    the hypotheses of [ARM.arm_containment]: every dependency starts at a
+    read, [pre] is admissible, and [dep ; po? ⊆ pre]. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Relations.Relation_Definitions.
@@ -384,7 +387,7 @@ Module ARMDecl.
       apply (arm_declarative_D1 Loc dec X HX w Hw HD1 addr data ctrl Hdata_write). exact H.
   Qed.
 
-  (** ** Relation to (D2): [Dc_ARM ⊆ (Dc_pre ∪ S)⁺] under (W) *)
+  (** ** Relation to (D2): [Dc_ARM ⊆ (Dc_pre ∪ S)⁺] under the wait placement of [ARM.v] *)
 
   Section Containment.
     Context (Loc : Type) (dec : forall x y : Loc, {x = y} + {x <> y}).

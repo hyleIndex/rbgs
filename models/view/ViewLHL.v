@@ -17,8 +17,9 @@
     trace and [π] gives each pending overlay call its phase
     [inv f | lin (f, h) | lin (f, r, h)].  VT-Invoke chooses a stamp [h]
     and extends [t] with the invocation; VT-Return extends it with the
-    response.  This is the global simulation of [RelaxedGSim] (S1) with
-    one particular choice of abstract LTS on each side:
+    response.  Its semantic counterpart is the global simulation of
+    [RelaxedGSim] (S1) with one particular choice of abstract LTS on each
+    side:
 
     - [VT nu] (Part 2) is the LTS of stamped traces.  Its state is a trace
       with a stamp per call key; a step appends one event and must keep
@@ -34,8 +35,9 @@
       [GSimRel] range over the steps of [VT nuE].
 
     Calls are keyed by (thread, handle), so a thread may have several
-    pending calls (futures), and every step of the simulation is
-    universal.
+    pending calls (futures), and the simulation quantifies universally
+    over every concrete step: overlay invocations, underlay steps and
+    overlay returns ([RelaxedGSim.gsim_step]).
 
     Part 1 defines what it means for an abstract LTS to be a presentation
     of a relaxed specification [(ν, I)]:
@@ -151,7 +153,7 @@ Module ViewLHL.
     Qed.
   End Presentations.
 
-  (** ** Part 2: the LTS of view traces *)
+  (** ** Part 2: the LTS of stamped traces *)
 
   Lemma firstn_app_len {A : Type} (l1 l2 : list A) : firstn (length l1) (l1 ++ l2) = l1.
   Proof. induction l1 as [|x l1 IH]; simpl; [reflexivity | f_equal; exact IH]. Qed.
@@ -170,8 +172,8 @@ Module ViewLHL.
       forall i k m, inv L i k m -> H' k = H k.
 
     (** VT-Invoke and VT-Return in one rule: append the event, keeping
-        the trace a real-time-respecting view trace.  For an invocation
-        the stamp of the new key is chosen here. *)
+        the trace a real-time-respecting stamped trace ([view_rt]).  For
+        an invocation the stamp of the new key is chosen here. *)
     Inductive vt_step : ThreadEvent E -> vstate -> vstate -> Prop :=
     | vt_step_intro ev L H H' :
         stable L H H' -> PrefixView.view_rt indep nu H' (L ++ [ev]) ->
@@ -179,7 +181,7 @@ Module ViewLHL.
 
     Definition VT : LTS E := {| State := vstate; Step := vt_step; Error := fun _ _ => False |}.
 
-    (** *** Prefixes of view traces *)
+    (** *** Prefixes of stamped traces *)
 
     Lemma view_rt_firstn H L n : PrefixView.view_rt indep nu H L -> PrefixView.view_rt indep nu H (firstn n L).
     Proof.

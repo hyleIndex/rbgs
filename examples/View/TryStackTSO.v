@@ -5,7 +5,7 @@
     and the owned memory [OwnedMemTSOSpec.VMemTSO] for the nodes,
     implements the try-stack specification [VTryStack].
 
-    Ported from CSL-Lin [examples/TryStackTSO.v] (hyleIndex/CSL-Lin, master 3f7baaa).
+    Ported from XXXXXXX [examples/TryStackTSO.v].
     View-based (timestamped) specification / proof, kept as close to the
     original as possible; changes are limited to the Rocq 9.2 / rbgs
     adaptation listed in [examples/View/README.md]. *)

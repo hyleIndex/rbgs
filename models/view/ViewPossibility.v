@@ -34,8 +34,9 @@
     Part 2 ([Timeline]): when [ν] is the sequential specification of a
     [ViewLift] parameter set, the [ViewLift] timeline rule discharges the
     side condition (the last clause of Thm. thm:poss-sound).  The rule is:
-    an operation is appended above every existing timestamp, unless it
-    leaves the state unchanged.
+    an operation is appended above every existing timestamp, unless it is
+    retroactive ([vl_retro]), and a retroactive operation leaves the state
+    unchanged.
 
     - [TValid]: the local conditions hold, and the abstract responses of
       the run, in order and with the possibility's stamps, form a
@@ -48,7 +49,10 @@
       [s0].
 
     [examples/View/ViewLiftMultiWriter.v] gives a run satisfying [TValid]
-    whose concrete trace is a non-SC TSO behaviour ([poss_run_rel_lin]). *)
+    whose abstract responses form the run [reorder_R] of [VL TP], in which
+    the read of [x] returns 0 after the write of [x] has responded; its
+    concrete trace is the overlapping canonical trace of that run
+    ([poss_run_rel_lin]). *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Sorting.Sorted.

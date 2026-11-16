@@ -27,7 +27,8 @@
     returned.
 
     The instrumented semantics of [RelaxedModuleFacts] provides the
-    scheduling facts; [RelaxedTraceLin] provides Def. 3.14 on traces. *)
+    scheduling facts; [RelaxedTraceLin] provides Def. [def:rlxlin-po]
+    (relaxed linearizability) on traces. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Sorting.Sorted.
@@ -320,7 +321,8 @@ Module BracketedLink.
     Definition proj_F (c : Comp) (w : list (Op F)) : list (Op F) :=
       filter (fun o => if comp_dec (compF (op_op o)) c then true else false) w.
 
-    (** The tensor of the component specifications (Def. 3.22). *)
+    (** The tensor of the component specifications (Def. [def:tensor-spec]
+        of the TR). *)
     Definition nuE_all (w : list (Op E)) : Prop := forall c, nuEc c (proj_E c w).
     Definition nuF_all (w : list (Op F)) : Prop := forall c, nuFc c (proj_F c w).
 

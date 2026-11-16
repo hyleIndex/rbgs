@@ -12,11 +12,15 @@
     The view-based proof is [EBStackTSO.components_correct]: the
     components run on the derived shared-clock underlay
     [Pall = (Ptop ⊗ Pmem) ⊗ Pex], lifted with [ViewLift] ([EShared]): one
-    clock and one atomic phase for the three objects.  The transfer from
+    clock and one atomic phase for the three objects.  XXXXXXX's
+    [VComboTSO], the target of the 980-line bridge, let calls on different
+    objects overlap and raised an error for a write racing another
+    thread's pending write (§[app:vlhl-eb-stack] of the TR).  The
+    transfer from
     the tensor of the per-object view specifications is a composition of
     generic simulations (T1 twice, the per-object simulations, [us_tens],
     [us_trans], [cal_refine]), about 50 lines, in place of the
-    hand-written bridge of about 980 lines from CSL-Lin's global view
+    hand-written bridge of about 980 lines from XXXXXXX's global view
     [VComboTSO]. *)
 
 Require Import Stdlib.PArith.PArith.

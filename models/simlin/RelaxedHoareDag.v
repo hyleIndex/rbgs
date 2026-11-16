@@ -26,16 +26,11 @@
     ([ns_if_new_start], [ns_if_new_in], [ns_if_old_start],
     [ns_if_old_in]); final edges (from an event to the return) are checked
     in [BarrierWith].  Every assertion is also stable under the rely
-    [R k] ([ns_R_start], [ns_R_in], [bw_R]).  This is the mechanism that
-    the paper describes in words: implex.tex:3, "the rely relation admits
-    not only the environment but also the verifying thread's own
-    independent futures", and Appendix/programlogic.tex:302--308 (lines
-    as in async-ccal commit 4a2db8e1, the same as in 01484091; Lemma
-    "Overtaking is independent" and the remark after it, which treats
-    "the events a method emits out of program order as interference by
-    the thread's own independent operations"); here the call's own
-    events are *not* put into [R k], they are checked pairwise against
-    the edges they can interfere with.
+    [R k] ([ns_R_start], [ns_R_in], [bw_R]).  A call's own events overtake
+    each other only where the dag allows it (Lemma lem:wsc-indep of the
+    paper, Overtaking is independent); here the call's own events are
+    *not* put into [R k], they are checked pairwise against the edges
+    they can interfere with.
 
     The per-slot update [ns_update] is an [EvUpdate] for the call [k]: it
     receives the ghost transition [ghost_emit k] of its event

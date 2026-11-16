@@ -1,7 +1,7 @@
 (** * WHWQProof: the RLHL derivation of the enqueue of the weak
       Herlihy–Wing queue
 
-    Task WHWQ (.rocq-review/tasks/WHWQ.md), phase P7.  The invariant,
+    The invariant,
     rely, guarantee, footprints and postcondition are those of
     [WHWQInv]; nothing there is changed.  The method is derived through
     [RelaxedHoareRun.run_method_provable] (hence [rp_run] and
@@ -35,11 +35,10 @@
       scope of [WHWQInv]).
     - The derivation uses the hand-written address tag of the store: the
       edge [1 → 2], from the [FAA]'s response to the store, carries [EA1]
-      and with it the slot [i] (tag policy in [WHWQProg]; review gate 4,
-      WHWQ-g4-2).
+      and with it the slot [i] (tag policy in [WHWQProg]).
 
     No axiom is used: [enq_provable] is closed under the global context
-    ([Print Assumptions]; task log). *)
+    ([Print Assumptions]). *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia Relations.Relation_Operators.
 Require Import Stdlib.FSets.FMapPositive.

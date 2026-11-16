@@ -1,12 +1,16 @@
 (** * WHWQProg: the weak Herlihy–Wing queue module over RCMem
 
-    Task WHWQ (.rocq-review/tasks/WHWQ.md), phase P5.  The module [Mwhw],
+    The module [Mwhw],
     its method executions, and tactics for concrete module executions.
     The module is the program of the RLHL proof ([WHWQInv], [WHWQProof],
     [WHWQDeq]) and of the concrete executions of T7 ([WHWQExec]).
 
-    ** The code (Fig. "WHW Queue Implementation" of Appendix/WHWQueue.tex;
-       decision D3′ for the exchange)
+    ** The code (Fig. [fig:WHW Queue Implementation] of the TR; choice
+       D3′ for the exchange)
+
+    The code below is that of the figure, with [FAA], [store], [ld] for
+    its [faa], [wrt], [rd], [t] for its bound [b], [i] for its dequeue
+    index [j], and [null] for its [0].
 
     - [enq v]: [i := FAA(q, 1, (rlx, rel)); store(q + i + 1, v, rel)], i.e.
       [op_faa], then [op_store i v] (slot [i], location [i + 1]; see the
@@ -14,9 +18,9 @@
     - [deq]: [while (true) { t := ld(q, acq); for i := 1 to t do
       { x := xchg(q + i, null, (acq, rlx)); if (x != null) return x } }],
       i.e. [op_ld], then [op_xchg s] for the slots [s = 0 .. t - 1]
-      (the paper's index [i] is slot [i - 1]); [null] is [0].  A run that
+      (the dequeue index [i] is slot [i - 1]).  A run that
       reads [t = 0], or finds every slot empty, reads the counter again.
-    - Values (decision D4): [enq v] stores [Pos.to_nat v]; a successful
+    - Values (choice D4): [enq v] stores [Pos.to_nat v]; a successful
       [deq] returns [Pos.of_nat x] for the non-zero [x] it swapped out.
     - Both methods are state machines under [RelaxedHoareRun.run]: every
       call is waited before the next one is issued, so all reordering
@@ -24,10 +28,11 @@
 
     ** Dependency tags
 
-    The tags are written by hand in the shallow embedding ([dix] of each
-    [SCall]).  They follow the paper's dependency policy for memory cells
-    (Appendix/implementation-details.tex, the dependency policy and the
-    invocation rule of the frontend): the tag of a call is the set of
+    The tags are the [dix] lists of the [SCall]s of the shallow
+    embedding.  They follow the paper's dependency policy for memory cells
+    (the dependency policy of §[app:impl-sources] of the TR and the
+    invocation rule of the frontend, §[app:impl-frontend]): the tag of a
+    call is the set of
     handles its arguments depend on, plus, for a control-ordered
     operation (every operation except a plain read), the handles the
     enclosing branches depend on (κ).  Hence:
@@ -45,7 +50,7 @@
     store after the [FAA] (the store releases).  So on complete
     executions the tags decide only how late a response event may be
     emitted, not which effects may be reordered.  On executions that are
-    not complete the tags take effect (review gate 4, WHWQ-g4-2).  A call
+    not complete the tags take effect.  A call
     whose committed response differs from its record never receives that
     response.  The tags keep its later tagged invocations from being
     emitted: without the address tag, such an enqueue could store into a
@@ -75,14 +80,14 @@
       [FAA] waits for the invocation of every older call of its thread
       ([faa_after_older_inv]).
     - The pair through which a dequeue's exchange overtakes an older store
-      rests on both decisions D2′ and D3′: with a release write part in the
+      rests on both choices D2′ and D3′: with a release write part in the
       exchange, the pair is ordered ([store_xchg_rel_ordered]), and so it
-      is under the plain-only relation of decision D2 ([rc_si_D2],
+      is under the plain-only relation D2 ([rc_si_D2],
       [store_xchg_D2_ordered]).
     - Tactics for module executions over [EI δRC] (ports of
       [RelaxedHoareSL2Prog] Part 5, with [cross_ok] for [rc_si]).
 
-    No axiom is used ([Print Assumptions]; task log). *)
+    No axiom is used ([Print Assumptions]). *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia.
 Require Import models.EffectSignatures.
@@ -369,7 +374,7 @@ Module WHWQProg.
   Lemma store_xchg_rel_ordered s v l x mr : ~ rc_si (op_store s v) (RCXchg l x mr WRel).
   Proof. intros (_ & _ & H). destruct mr; exact H. Qed.
 
-  (** The relation of decision D2 (before D2′): [rc_si] restricted to plain
+  (** The relation D2: [rc_si] restricted to plain
       reads and writes, so that no RMW takes part. *)
   Definition rc_si_D2 (o1 o2 : RCOp) : Prop := rc_plain o1 /\ rc_plain o2 /\ rc_si o1 o2.
 

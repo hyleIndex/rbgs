@@ -1,20 +1,17 @@
 (** * RelaxedHoareSLTKExec: module executions of the RLHL SeqLock of
-      Fig. 4 (ticket lock inlined) over per-instance LRA memory with
-      fetch-and-add
+      Fig. [fig:overview-composition] (ticket lock inlined) over
+      per-instance LRA memory with fetch-and-add
 
-    Plan: [.rocq-review/tasks/RLHL-seqlock-ticket-lra.md] §1.8 (module
-    executions) and §3; the GO/NO-GO items of Checkpoint 1 (§4) in this
-    file are [lbx_exec_mtraces], [lbx_exec] and [skip_exec].  This file is
-    the TK (ticket lock) counterpart of [RelaxedHoareSLLRAExec]: the same
+    This file is the TK (ticket lock) counterpart of [RelaxedHoareSLLRAExec]: the same
     LB execution, with 14-event writes (faa, one spin, acquire, [wr x],
     [wr y], release read, release write) in place of SLLRA's 10-event
-    writes, and two new executions of the reader's loop ([skip_exec],
+    writes, and two executions of the reader's loop ([skip_exec],
     [retry_exec]).  It uses [RelaxedHoareSLTKProg] (the module
     [M2w si tw], [δS], [regs0], the productions [rd_prod], [rd_skip_prod],
     [rd_retry_prod_gen], [wr_guard_prod], and the execution tactics) and
     [RelaxedHoareSL2Exec] (alias [SX]: the traces [lb2_trace] and
     [retry_trace], the projection [underlay_of_thread], and the
-    trace-level results); neither file is edited.
+    trace-level results).
 
     ** Main results
     - [lbx_exec_mtraces si tw t1 t2]: for every overlay relation [si],
@@ -46,7 +43,8 @@
       in which [t1]'s underlay events are one write
       ([wr_evs t1 1 0 0 1 1 1]: ticket 0, one spin reading 0, release
       read 1) and [t2]'s are a skipped iteration (the first read of
-      [owner_1] returns 1, odd: Fig. 4's early [continue]) followed by a
+      [owner_1] returns 1, odd: the early [continue] of
+      Fig. [fig:overview-composition]) followed by a
       validating iteration (2, 1, 1, 2).  The schedule: both calls are
       invoked; the write emits its faa, its spin and its acquire
       ([owner_1 := 1]); the reader's skipped read and its response each
@@ -56,12 +54,13 @@
       of a run without the skip, so the statement exposes the underlay
       events of both threads.  [skip_exec_mtraces]: its [MTraces] form,
       with completeness.
-    - [retry_exec] (the optional item of §1.8), same shape and overlay
+    - [retry_exec], same shape and overlay
       trace: [t2]'s first iteration reads [owner_1 = 0] (even),
       [x_1 = 0] and [y_1 = 0], each event crossing all 14 queued events of
       the write (other thread); the write then runs to completion and
       responds; the iteration's last read of [owner_1] returns 2 ≠ 0, so
-      its validation fails (Fig. 4's path "q1 even, q1 ≠ q2"); the second
+      its validation fails (the path "q1 even, q1 ≠ q2" of
+      Fig. [fig:overview-composition]); the second
       iteration reads 2, 1, 1, 2 and returns (1,1).
       [retry_exec_mtraces]: its [MTraces] form, with completeness.
 
@@ -71,22 +70,18 @@
       two distinct threads.  Module traces are taken over the plain
       [EI δS] from [(regs0, [])], as in [MTraces]; the overlay is
       [EI δF].
-    - Underlay: [RelaxedHoareSLTKProg]'s LRA of trace.tex
-      Ex. ex:local-ra with fetch-and-add, a sequential, multi-copy-atomic
-      register file with the relation [sindep]; it is the tensor
+    - Underlay: [RelaxedHoareSLTKProg]'s LRA (Ex. [ex:local-ra]) with
+      fetch-and-add (§[app:rlhl-lra-object] of the TR), a sequential,
+      multi-copy-atomic register file with the relation [sindep]; it is
+      the tensor
       ⊗_i LRA[{next_i, owner_i, x_i, y_i}] with [Local] modes, encoded as
       one signature.
-    - The paper's LRA is over the register specification of
-      trace.tex Ex. ex:mem-cell (l.72-83), with [rd] and [wrt];
-      fetch-and-add is an operation of RCMem (l.198-206).  This
-      development adds fetch-and-add to LRA as a [δS] case, with I_RA
-      unchanged and mode [Local].
     - Each SeqLock has one writer thread (P1, the guard of [M2w]).  In
       each execution here every write spins once, and its spin reads its
       ticket ([wr_evs]).  The back edge of the spin loop is produced at
       the program level by [RelaxedHoareSLTKProg.wr_prod2].
     - The tags are those of [RelaxedHoareSLTKProg]: the policy applied to
-      the inlined body of decision 1, with κ per method body.  The
+      the inlined body, with κ per method body.  The
       same-thread crossings in this file are those of the LB execution,
       between calls of different instances; there the write's tags name
       the write's own handles (its faa, spin and release read), so no tag
@@ -105,22 +100,17 @@
     - S: as listed above: module executions (LB with 14-event writes; the
       reader's early [continue]; the reader's failed validation) and the
       trace-level LB facts.
-    - P: paper (the PLDI draft at
-      [async-ccal/POPL2027/relaxed linearizability/PLDI]; line numbers of
-      2026-11-10): Fig. 4 (figures/OverviewComposition.tex l.24-36), whose
-      reader's early [continue] (l.30) occurs in [skip_exec], with the
-      ticket lock of implex.tex §6.3 (l.228-239) inlined; the dependency
-      policy, Appendix/implementation-details.tex l.99-111, with κ per
-      method body (l.298-303), and the tags are this policy applied to the
-      inlined body; LRA, trace.tex Ex. ex:local-ra (l.248-255), over the
-      register specification with [rd] and [wrt], to which this
-      development adds fetch-and-add (above).  The LB execution is the
-      proposal's LB example (two SeqLocks over separate LRA memories,
-      composed side by side).
-    - R: reviewer W1 (the abstract claim that the RLHL SeqLock admits LB),
-      now for the SeqLock of Fig. 4 itself (author decision 2026-11-10);
-      plan §6 point 3 (coverage of the new reader code by module traces:
-      [skip_exec], [retry_exec]). *)
+    - P: §[app:rlhl-lra-litmus] of the TR: load buffering
+      (Fig. [fig:decompose-po-variants]) between two SeqLocks over
+      separate LRA memories, composed side by side ([lbx_exec],
+      [lbx_rel_lin_slx]), and both retry paths of the reader of
+      Fig. [fig:overview-composition], whose early [continue] occurs in
+      [skip_exec] ([skip_exec], [retry_exec]); the program and its tags
+      are those of §[app:rlhl-lra-object].
+    - R: the SeqLocks of Fig. [fig:overview-composition] admit load
+      buffering in a complete module execution, and both retry paths of
+      the reader occur in complete executions ([skip_exec],
+      [retry_exec]). *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia.
 Require Import models.EffectSignatures.

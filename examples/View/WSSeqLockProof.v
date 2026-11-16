@@ -37,8 +37,8 @@ Require Import examples.View.WSSeqLock.
     of [WSSeqLockImpl] over one view-based SeqLock record per thread
     implements [WeakWriteSnapshotSpec], for every thread domain [D]: the
     response contains the caller's own value and only written values.
-    [WSSeqLockNotStrong] shows that this module separates the weak
-    specification from the strong one.
+    [WSSeqLockNotStrong] shows, for the two-thread domain [D2], that this
+    module separates the weak specification from the strong one.
 
     The proof follows the skeleton of [WriteSnapshotProof] on upstream
     master: the set-of-possibilities logic ([RGILogicSet]), the same

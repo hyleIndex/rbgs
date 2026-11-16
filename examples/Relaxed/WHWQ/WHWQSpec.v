@@ -1,20 +1,20 @@
 (** * WHWQSpec: the signatures of the weak Herlihy–Wing queue case study
 
-    Task WHWQ (.rocq-review/tasks/WHWQ.md), phase P1.  Two relaxed
-    signatures with their sequential specifications: the queue and its
-    register model, as in Appendix/WHWQueue.tex, "The Queue and Its
-    Memory Model".  Both are independent of the implementation.
+    Two relaxed signatures with their sequential specifications: the queue and its
+    register model, as in App. [app:whwqueue] of the TR (its subsection
+    "The Queue and Its Memory Model").  Both are independent of the
+    implementation.
 
     ** Overlay: the queue [FQ A]
 
     - Operations [enq (v : A) : unit] and [deq : A].  The case study uses
-      [A := positive] (author decision D4), so that the implementation
+      [A := positive] (choice D4), so that the implementation
       uses [0] as null; the queue itself is generic in [A].
     - Semi-independence [qsi]: [qsi o1 o2] holds exactly when [o1] is an
       enqueue and [o2] is a dequeue.  So a dequeue may be linearized before
       an older pending enqueue of its own thread; every other same-thread
       pair keeps its invocation order.  This is I_Q = {(enq(v), deq)} of
-      Appendix/WHWQueue.tex.
+      App. [app:whwqueue] of the TR.
     - Modes: [enq ↦ LFence], [deq ↦ RFence], the modes the technical
       report exports for the queue.  These are the largest modes that
       [RelaxedSig.well_formed] allows together with [qsi] (the left
@@ -23,13 +23,13 @@
       other objects; no result of this case study depends on them.
     - [δQ]: the FIFO queue with a blocking dequeue, ν_Q of the technical
       report.  [deq] has no transition on the empty queue, so no completed
-      dequeue returns "empty" (the blocking specification of author
-      response B6).  [νQ := seq_legal δQ []] is the set of legal
-      sequential traces.  [POQueueRExample.b6_enq_deq] proves the
-      consequence for the single-thread example [enq(v); deq()] of
-      Review B.
+      dequeue returns "empty" (the blocking specification).
+      [νQ := seq_legal δQ []] is the set of legal sequential traces.
+      [POQueueRExample.b6_enq_deq] proves the consequence for the
+      single-thread example [enq(v); deq()].
 
-    ** Underlay: the register file [ERC] (E_Q of Appendix/WHWQueue.tex)
+    ** Underlay: the register file [ERC] (E_Q, the register model
+       [app:reg-rmw] of the TR)
 
     - Locations and values are [nat].  The operations are those of
       [Mem_Access[Locs]] extended with the RMWs: [RCRd l mR], [RCWr l v mW],
@@ -37,18 +37,17 @@
       modes [RRlx | RAcq] and write modes [WRlx | WRel].
     - Modes: a read is [Local] ([rlx]) or [RFence] ([acq]); a write is
       [Local] ([rlx]) or [LFence] ([rel]); an RMW gets the join of its read
-      and write modes, as in Ex. rc-cell of trace.tex.
-    - Semi-independence [rc_si] (author decision D2′; option (b) of
-      review WHWQ-M-1): [ERC] is read as the tensor of per-location
+      and write modes, as in Ex. [ex:rc-cell] of the paper.
+    - Semi-independence [rc_si] (choice D2′): [ERC] is read as the tensor of per-location
       cells, each with empty internal I, so [rc_si] is the cross-component
-      rule of Def. tensor-sig (trace.tex) applied to every operation with
+      rule of Def. [def:tensor-sig] applied to every operation with
       its exported mode: the two operations are at different locations,
       the older one has mode at most [LFence] and the younger one at most
       [RFence].  RMWs take part with their join modes.  Equivalently
       ([rc_si_iff]): different locations, the older operation has no
       acquire read part and the younger one no release write part.  This
-      is I_RCMem of Ex. rc-cell (trace.tex), RMWs included, and I_{E_Q} of
-      Appendix/WHWQueue.tex.  On plain reads and writes it is I_RC, whose
+      is I_RCMem of Ex. [ex:rc-cell], RMWs included, and I_{E_Q} of
+      [app:reg-rmw].  On plain reads and writes it is I_RC, whose
       preserved order is [po_loc ∪ [acq];po ∪ po;[rel]]
       ([rc_si_plain_iff]).  An acquire keeps later operations after it,
       and a release keeps earlier operations before it.
@@ -65,11 +64,11 @@
       which is the case [I(enq, deq)] is for, and a thread's [faa] waits
       for all of its older operations (the per-thread condition of
       [POQueueR]).
-    - Decision D3′: the exchange is [(acq, rlx)], as in the code of
-      Appendix/WHWQueue.tex (Review B's minor comment); its mode is
+    - Choice D3′: the exchange is [(acq, rlx)], as in the code of
+      Fig. [fig:WHW Queue Implementation] of the TR; its mode is
       [RFence].
     - [δRC]: the sequential register file, the transition system δ_E of
-      Appendix/WHWQueue.tex.  [RCRd] returns the value; [RCWr] writes;
+      [app:reg-rmw].  [RCRd] returns the value; [RCWr] writes;
       [RCFaa] returns the old value and adds; [RCXchg] returns the old
       value and replaces it; [RCCas] reports whether the expected value
       matched and updates on success.  Memory is a function [nat -> nat];
@@ -117,7 +116,7 @@ Module WHWQSpec.
 
     Canonical Structure QEff : Sig.t := {| Sig.op := QOp; Sig.ar := q_ar |}.
 
-    (** I_WkQueue = {(enq, deq)}: an older enqueue and a younger dequeue of
+    (** I_Q = {(enq v, deq)}: an older enqueue and a younger dequeue of
         the same thread may be reordered. *)
     Definition qsi (o1 o2 : QOp) : Prop :=
       match o1, o2 with
@@ -244,7 +243,7 @@ Module WHWQSpec.
     end.
 
   (** The tensor rule over per-location cells with empty internal I
-      (decision D2′; see the header). *)
+      (choice D2′; see the header). *)
   Definition rc_si (o1 o2 : RCOp) : Prop :=
     rc_loc o1 <> rc_loc o2 /\ rc_mode o1 ≤f LFence /\ rc_mode o2 ≤f RFence.
 
@@ -295,11 +294,11 @@ Module WHWQSpec.
     rc_si o1 o2 <-> rc_loc o1 <> rc_loc o2 /\ ~ rc_acq o1 /\ ~ rc_rel o2.
   Proof. unfold rc_si. rewrite rc_mode_le_lfence, rc_mode_le_rfence. reflexivity. Qed.
 
-  (** Ex. rc-cell (trace.tex, I_RC): on plain reads and writes the
+  (** Ex. [ex:rc-cell] (I_RC): on plain reads and writes the
       preserved order [po \ I_RC] is [po_loc ∪ [acq];po ∪ po;[rel]], i.e. a
       pair may be reordered exactly when the locations differ, the older
       operation is not an acquire read and the younger one is not a release
-      write.  This part is unchanged by decision D2′. *)
+      write.  This part is the same under choice D2′. *)
   Definition rc_acq_read (o : RCOp) : Prop :=
     match o with RCRd _ RAcq => True | _ => False end.
 
@@ -363,16 +362,16 @@ Module WHWQSpec.
     - intros [(He & -> & ->) | (He & -> & ->)] [(He' & -> & ->) | (He' & -> & ->)]; auto; contradiction.
   Qed.
 
-  (** ** The operations of the WHW code (Fig. "WHW Queue Implementation"
-      of Appendix/WHWQueue.tex), with author decision D3′ for the
-      exchange: [FAA(q, 1, (rlx, rel))], [store(q + i + 1, v, rel)],
-      [ld(q, acq)], [atomic-xchg(q + i, null, (acq, rlx))].
+  (** ** The operations of the WHW code (Fig. [fig:WHW Queue Implementation]
+      of the TR), with choice D3′ for the exchange:
+      [faa(q, 1, (rlx, rel))], [wrt(q + i + 1, v, rel)], [rd(q, acq)],
+      [xchg(q + j, 0, (acq, rlx))].
 
       Slot convention: location 0 is the counter [q]; slot [s] is location
-      [S s].  An enqueue whose [FAA] returns [i] owns slot [i] and stores
-      at location [i + 1], as in the paper.  The paper's dequeue loop index
-      [i ∈ 1..t] is location [i], i.e. slot [i - 1]: [op_xchg s] is the
-      paper's exchange at [q + (s + 1)].  The FAA's mode pair is
+      [S s].  An enqueue whose [faa] returns [i] owns slot [i] and stores
+      at location [i + 1], as in the figure.  The figure's dequeue loop
+      index [j ∈ 1..b] is location [j], i.e. slot [j - 1]: [op_xchg s] is
+      the figure's exchange at [q + (s + 1)].  The faa's mode pair is
       (rlx, rel). *)
 
   Definition op_faa : RCOp := RCFaa 0 1 RRlx WRel.

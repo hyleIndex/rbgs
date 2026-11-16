@@ -23,12 +23,12 @@
     and its linearization point is its [trel], like the writer's.  The
     proof uses the plain dependency table of [TLCp] and no probe.
 
-    Presentation B is the one that orders the ticker's data reads after
-    its [tacq], which gives [tick_read]: over [TLC] a holder can read
-    data from before the last release, even a torn state
-    ([TicketTowerRMW.tlc_torn_holder_read]), and presentation A orders a
-    data read after the probe of the acquire, which may be earlier than
-    the acquire.  [ViewLiftGhost.cal_ghost_to_plain] removes the ghost
+    Presentation B orders the ticker's data reads after its [tacq], which
+    gives [tick_read].  Over [TLC] a holder can read data from before the
+    last release, even a torn state
+    ([TicketTowerRMW.tlc_torn_holder_read]); presentation A orders a data
+    read after the probe of the acquire, and the read may lie below the
+    acquire ([TicketTowerRMW.vlp_read_below_acquire]).  [ViewLiftGhost.cal_ghost_to_plain] removes the ghost
     ([M_SLT_B]), and [TicketTowerRMW.M_SLT_A] obtains the result over A
     from this proof, through the bridge [lock_A_sim_by_B].
 

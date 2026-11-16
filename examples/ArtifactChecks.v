@@ -1,9 +1,10 @@
 (** * Artifact checks for "Relaxed Linearizability"
 
-    This file loads every development behind a mechanized result of the
-    paper and of its technical report (TR) and prints the axioms of each
-    result, in paper order: 242 results, 281 checks (a result cited in the
-    main text and in an appendix is checked at both places).
+    This file loads the files of every result in the claim map of
+    [ARTIFACT.md], which follows the paper and its technical report (TR).
+    It prints the axioms of each result, in paper order: 258
+    results in 300 checks.  A result cited in several places in the
+    paper and the TR is checked at each of them.
 
     Build:  make examples/ArtifactChecks.vo
 
@@ -12,14 +13,14 @@
     gives the line [Constant <fully qualified name>] (from [Locate]) and
     then the result of [Print Assumptions]: either [Closed under the global
     context] or the list of axioms.  [ARTIFACT.md], at the root of the
-    repository, maps each paper result to its file and theorem names, with
-    these axioms.
+    repository, maps the paper results checked here to their files and
+    theorem names, with these axioms.
 
     Axiom baseline: [Classical_Prop.classic] and
-    [Eqdep.Eq_rect_eq.eq_rect_eq].  130 of the 242 results are closed.
+    [Eqdep.Eq_rect_eq.eq_rect_eq].  141 of the 258 results are closed.
     Two further groups of results list more:
-    - the exchanger, the try-stack and the EB stack are proved for every
-      element type, given as the module parameter [A]
+    - the exchanger, the try-stack and the EB stack are proved over an
+      abstract element type [A : Type], declared as a [Parameter]
       ([ExchangerTSO.ExchangerImplParam.A], [TryStackTSO.TryStackTSOImplParam.A],
       [EBStackTSO.EBStackTSOImpl.A]);
     - [WSSeqLockTower.ws_over_tso_CompLin], the composed write-snapshot
@@ -44,6 +45,8 @@ Require models.simlin.RelaxedHoareLayer.
 Require models.simlin.RelaxedHoareAbsorb.
 Require models.simlin.RelaxedHoareLog.
 Require models.simlin.RGILogic.
+Require models.simlin.RGILogicSet.
+Require models.simlin.RelaxedHoareInherit.
 (* Views, ViewLift and stamped possibilities *)
 Require models.view.PrefixView.
 Require models.view.ViewLift.
@@ -62,6 +65,7 @@ Require examples.Relaxed.SeqLockModule.
 (* RLHL case studies: counter, seqcount SeqLock, WHW queue *)
 Require examples.Relaxed.RelaxedHoareCounterXY.
 Require examples.Relaxed.RelaxedHoareClientSB.
+Require examples.Relaxed.RelaxedHoareChecks.
 Require examples.Relaxed.RelaxedHoareSL2Exec.
 Require examples.Relaxed.RelaxedHoareSL2Write.
 Require examples.Relaxed.RelaxedHoareSL2Read.
@@ -119,43 +123,48 @@ Require memory.Litmus.
 (** ** Main paper *)
 (* ===================================================================== *)
 
-(* §2.4 [sec:overview:composition], SeqLocks over local memories: the
-   SeqLocks of Fig. 4, each over its own LRA memory, verified as one RLHL
-   module; every complete trace is relaxed-linearizable (§6.5). *)
+(* §2.3 [sec:overview:composition], SeqLocks over local memories: the
+   SeqLocks of Fig. 4, verified as one RLHL module, each over its own LRA
+   memory; every complete trace is relaxed-linearizable under every
+   I_F ⊇ I_× (§6.5). *)
 Locate examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.sltk_main.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.sltk_main.
 Locate examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.sltk_rel_lin.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.sltk_rel_lin.
-(* §2.4: two SeqLocks side by side admit LB (Fig. 1) as a complete module execution. *)
+(* §2.3: two SeqLocks side by side admit LB (Fig. 1) as a complete module execution. *)
 Locate examples.Relaxed.RelaxedHoareSLTKExec.RelaxedHoareSLTKExec.lbx_exec.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKExec.RelaxedHoareSLTKExec.lbx_exec.
-(* §2.4: the guarded LB client never yields the OOTA outcome over the SeqLock module. *)
+(* §2.3: the guarded LB client never yields the OOTA outcome over the SeqLock module. *)
 Locate examples.Relaxed.RelaxedHoareSLTKOOTA.RelaxedHoareSLTKOOTA.oota_client_no_oota_tk.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKOOTA.RelaxedHoareSLTKOOTA.oota_client_no_oota_tk.
-(* §2.4: the write-snapshot client of Fig. 4 composes vertically with the
-   SeqLock module, with Thm. B.34 of the TR. *)
+(* §2.3: the write-snapshot client of Fig. 4 composes vertically with the
+   SeqLock module; the composition takes as hypothesis one inclusion,
+   which matches the first inclusion in the proof of Thm. B.34 of the TR. *)
 Locate examples.Relaxed.RelaxedHoareSLTKOOTA.RelaxedHoareSLTKOOTA.ws_over_sltk_of_absorb.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKOOTA.RelaxedHoareSLTKOOTA.ws_over_sltk_of_absorb.
-(* §2.4: the VLHL layers of Fig. 4 (ticket lock, SeqLock, write-snapshot) compose (§6.2-§6.3). *)
+(* §2.3: the VLHL layers of Fig. 4 (ticket lock, SeqLock, write-snapshot)
+   compose over timeline memory (§6.2-§6.3). *)
 Locate examples.View.TicketTower.TicketTower.tower_CompLin.
 Print Assumptions examples.View.TicketTower.TicketTower.tower_CompLin.
 Locate examples.View.WSSeqLockTower.WSSeqLockTower.ws_over_tso_CompLin.
 Print Assumptions examples.View.WSSeqLockTower.WSSeqLockTower.ws_over_tso_CompLin.
 
-(* §3, Ex. 3.9 [example:weaker-queue-spec]: every complete trace of the
+(* §3, Ex. 3.12 [example:weaker-queue-spec]: every complete trace of the
    WHW queue over RC registers has a FIFO witness under I_Q (Thm. I.1). *)
 Locate examples.Relaxed.WHWQ.WHWQTop.WHWQTop.whw_rel_lin.
 Print Assumptions examples.Relaxed.WHWQ.WHWQTop.WHWQTop.whw_rel_lin.
 
-(* §3, Ex. 3.12 [ex:local-ra]: the tensor of LRA memories, one per SeqLock,
-   with fetch-and-add, as one signature (§K.1). *)
+(* §3, Ex. 3.15 [ex:local-ra]: the tensor of LRA memories, one per SeqLock,
+   extended with fetch-and-add (§K.1) and encoded as one signature: its
+   relation. *)
 Locate examples.Relaxed.RelaxedHoareSLTKProg.RelaxedHoareSLTKProg.sindep_lra_tensor.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKProg.RelaxedHoareSLTKProg.sindep_lra_tensor.
 
-(* §3.7 [sec:trace:general-memory], Thms. 3.17 and 3.18, proved in App. F:
-   Rocq checks the declarative characterization (Thm. F.32), the x86-TSO
-   correspondence (Prop. F.16), and the ARMv8 and RC11 containments
-   (Props. F.40, F.41). *)
+(* §3.6 [sec:trace:general-memory]: the declarative characterization of
+   buffered memory (Thm. F.32), the trace equality with the read/write
+   x86-TSO machine (Prop. F.16), the containment in ARMv8 under the
+   strengthened global test (Prop. F.40) and the containment in RC11's
+   coherence axiom (Prop. F.41). *)
 Locate memory.Equivalence.Equivalence.declarative_characterization.
 Print Assumptions memory.Equivalence.Equivalence.declarative_characterization.
 Locate memory.TSO.TSO.tso_traces.
@@ -172,8 +181,8 @@ Print Assumptions models.simlin.RelaxedModuleSemantics.RelaxedModuleSemantics.mo
 Locate models.simlin.RelaxedModuleSemantics.RelaxedModuleSemantics.select_frontier_tagged_split.
 Print Assumptions models.simlin.RelaxedModuleSemantics.RelaxedModuleSemantics.select_frontier_tagged_split.
 
-(* §5 [sec:rlx-lin], horizontal composition: the window-composition
-   theorem (Thm. C.4). *)
+(* §5 [sec:rlx-lin]: horizontal composition by windows, for components
+   with sequential specifications (Thm. C.4). *)
 Locate examples.Relaxed.WindowLink.WindowLink.window_link.
 Print Assumptions examples.Relaxed.WindowLink.WindowLink.window_link.
 
@@ -186,9 +195,12 @@ Print Assumptions models.view.ViewLiftAdequacy.ViewLiftAdequacy.vl_exec_rel_lin.
 (* §6.2 [sec:vlhl-writesnapshot]: LHL soundness (Thm. N.1); the
    write-snapshot client is compositionally linearizable to the weak
    specification; over independent SeqLocks, Rocq separates it from the
-   strong specification. *)
+   strong specification.  The client proof uses LHL soundness over sets
+   of possibilities. *)
 Locate models.simlin.RGILogic.RGILogic.soundness.
 Print Assumptions models.simlin.RGILogic.RGILogic.soundness.
+Locate models.simlin.RGILogicSet.RGILogic.soundness.
+Print Assumptions models.simlin.RGILogicSet.RGILogic.soundness.
 Locate examples.View.WSSeqLockProof.WSSeqLockProof.MWSSeqLockLinearizable.
 Print Assumptions examples.View.WSSeqLockProof.WSSeqLockProof.MWSSeqLockLinearizable.
 Locate examples.View.WSSeqLockNotStrong.WSSeqLockNotStrong.ws_seqlock_not_strong.
@@ -204,8 +216,10 @@ Locate examples.View.TicketTower.TicketTower.tower_CompLin.
 Print Assumptions examples.View.TicketTower.TicketTower.tower_CompLin.
 
 (* §6.4 [sec:rlhl-summary]: the two-location counter has RLHL derivations,
-   every complete trace is relaxed-linearizable, and both reads return 1 in
-   a complete execution (Thm. H.2, Prop. H.1). *)
+   every complete trace is relaxed-linearizable under I_xy, and both reads
+   return 1 in a complete execution (Thm. H.2, Prop. H.1). *)
+Locate models.simlin.RelaxedHoareInherit.RelaxedHoareInherit.ren_provable.
+Print Assumptions models.simlin.RelaxedHoareInherit.RelaxedHoareInherit.ren_provable.
 Locate examples.Relaxed.RelaxedHoareCounterXY.RelaxedHoareCounterXY.cxy_rlhl2.
 Print Assumptions examples.Relaxed.RelaxedHoareCounterXY.RelaxedHoareCounterXY.cxy_rlhl2.
 Locate examples.Relaxed.RelaxedHoareCounterXY.RelaxedHoareCounterXY.cxy_rel_lin.
@@ -232,6 +246,8 @@ Locate examples.Relaxed.RelaxedHoareWSLRAProof.RelaxedHoareWSLRAProof.ws_main.
 Print Assumptions examples.Relaxed.RelaxedHoareWSLRAProof.RelaxedHoareWSLRAProof.ws_main.
 Locate examples.Relaxed.RelaxedHoareWSLRAProof.RelaxedHoareWSLRAProof.ws_complin.
 Print Assumptions examples.Relaxed.RelaxedHoareWSLRAProof.RelaxedHoareWSLRAProof.ws_complin.
+(* The write-snapshot client over the SeqLock module, given one inclusion,
+   which matches the first inclusion in the proof of Thm. B.34 of the TR. *)
 Locate examples.Relaxed.RelaxedHoareSLTKOOTA.RelaxedHoareSLTKOOTA.ws_over_sltk_of_absorb.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKOOTA.RelaxedHoareSLTKOOTA.ws_over_sltk_of_absorb.
 Locate examples.Relaxed.RelaxedHoareWSLRAComp.RelaxedHoareWSLRAComp.ws_not_strong.
@@ -293,6 +309,8 @@ Locate examples.Relaxed.BracketedComposition.BracketedComposition.SB.sb_hypothes
 Print Assumptions examples.Relaxed.BracketedComposition.BracketedComposition.SB.sb_hypotheses_satisfiable.
 Locate examples.Relaxed.BracketedComposition.BracketedComposition.bracketed_not_compatible.
 Print Assumptions examples.Relaxed.BracketedComposition.BracketedComposition.bracketed_not_compatible.
+Locate examples.Relaxed.BracketedComposition.BracketedComposition.lock_registers_not_compatible.
+Print Assumptions examples.Relaxed.BracketedComposition.BracketedComposition.lock_registers_not_compatible.
 (* §C.2: the COH SeqLock module, an instance of the ordering-table form. *)
 Locate examples.Relaxed.SeqLockModule.SeqLockModule.seqlock_module_rel_lin.
 Print Assumptions examples.Relaxed.SeqLockModule.SeqLockModule.seqlock_module_rel_lin.
@@ -435,7 +453,8 @@ Print Assumptions models.simlin.RelaxedHoareLog.RelaxedHoareLog.loglift_ei.
 Locate models.simlin.RelaxedHoareRun.RelaxedHoareRun.dprec_run.
 Print Assumptions models.simlin.RelaxedHoareRun.RelaxedHoareRun.dprec_run.
 (* Cor. G.4 [cor:rlhl-sound-ei] (a): from derivations to the thread-pool
-   simulation and to copycat inclusion over EI(nu_E), for every generated
+   simulation and to prefix inclusion into the forwarding implementation
+   over EI(nu_F), for the module over EI(nu_E), for every generated
    sequential nu_E. *)
 Locate models.simlin.RelaxedHoareSound.RelaxedHoareSound.method_sound.
 Print Assumptions models.simlin.RelaxedHoareSound.RelaxedHoareSound.method_sound.
@@ -458,15 +477,16 @@ Locate models.simlin.RelaxedHoareCompLinSpec.RelaxedHoareCompLinSpec.complin_ei_
 Print Assumptions models.simlin.RelaxedHoareCompLinSpec.RelaxedHoareCompLinSpec.complin_ei_rel_lin.
 Locate models.simlin.RelaxedHoareLog.RelaxedHoareLog.rlhl_sound_rel_lin_eihlv.
 Print Assumptions models.simlin.RelaxedHoareLog.RelaxedHoareLog.rlhl_sound_rel_lin_eihlv.
-(* §G.2.1 [sec:rlhl-seqlock]: the SB execution of the seqcount SeqLock
-   needs the semi-independence relation. *)
+(* §G.2 [sec:rlhl-seqlock]: the SB execution of the seqcount SeqLock
+   needs the semi-independence relation, for every two SeqLocks. *)
 Locate examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sb2_exec_rd_ij.
 Print Assumptions examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sb2_exec_rd_ij.
-Locate examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sb2_rel_lin_slRA.
-Print Assumptions examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sb2_rel_lin_slRA.
-Locate examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sb2_not_rel_lin0.
-Print Assumptions examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sb2_not_rel_lin0.
-(* §G.2.5 [sec:rlhl-seqlock-reader]: the writer derivation lifts to the logged underlay. *)
+Locate examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sb2_rel_lin_ij.
+Print Assumptions examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sb2_rel_lin_ij.
+Locate examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sb2_not_rel_lin_ij.
+Print Assumptions examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sb2_not_rel_lin_ij.
+(* §G.2.5 [sec:rlhl-seqlock-reader]: method derivations lift to the logged
+   underlay (the writer's among them). *)
 Locate models.simlin.RelaxedHoareLog.RelaxedHoareLog.methodprovable_lift.
 Print Assumptions models.simlin.RelaxedHoareLog.RelaxedHoareLog.methodprovable_lift.
 (* Thm. G.13 [thm:seqlock]: the seqcount SeqLock over COH^b. *)
@@ -485,8 +505,12 @@ Locate examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sl2rd_no_complin
 Print Assumptions examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sl2rd_no_complin_pair.
 Locate examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sw_exec_ij.
 Print Assumptions examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sw_exec_ij.
+Locate examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sw_not_rel_lin_ij.
+Print Assumptions examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sw_not_rel_lin_ij.
 Locate examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sl2rd_no_rlhl2_empty_any.
 Print Assumptions examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sl2rd_no_rlhl2_empty_any.
+Locate examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sl2rd_no_rlhl2v_empty.
+Print Assumptions examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sl2rd_no_rlhl2v_empty.
 (* §G.2, after Prop. G.14: the exclusions (message passing, LB, SB with own reads). *)
 Locate examples.Relaxed.RelaxedHoareSL2Read.RelaxedHoareSL2Read.lb2_not_trace_rd.
 Print Assumptions examples.Relaxed.RelaxedHoareSL2Read.RelaxedHoareSL2Read.lb2_not_trace_rd.
@@ -494,13 +518,10 @@ Locate examples.Relaxed.RelaxedHoareSL2Read.RelaxedHoareSL2Read.sl2_no_mp.
 Print Assumptions examples.Relaxed.RelaxedHoareSL2Read.RelaxedHoareSL2Read.sl2_no_mp.
 Locate examples.Relaxed.RelaxedHoareSL2Read.RelaxedHoareSL2Read.sbo_not_trace_rd.
 Print Assumptions examples.Relaxed.RelaxedHoareSL2Read.RelaxedHoareSL2Read.sbo_not_trace_rd.
-(* §G.2: the LB trace is relaxed-linearizable under the symmetric relation. *)
-Locate examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.lb2_rel_lin_slsi.
-Print Assumptions examples.Relaxed.RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.lb2_rel_lin_slsi.
 
 (* --- App. H [app:rlhl-details]: the two-location counter --- *)
 
-(* Prop. H.1 [prop:cxy-exec], Fig. 13 [fig:cxy-exec]. *)
+(* Prop. H.1 [prop:cxy-exec], Fig. 17 [fig:cxy-exec]. *)
 Locate examples.Relaxed.RelaxedHoareCounterXY.RelaxedHoareCounterXY.sb_exec.
 Print Assumptions examples.Relaxed.RelaxedHoareCounterXY.RelaxedHoareCounterXY.sb_exec.
 Locate examples.Relaxed.RelaxedHoareCounterXY.RelaxedHoareCounterXY.lb_exec.
@@ -512,6 +533,8 @@ Print Assumptions examples.Relaxed.RelaxedHoareCounterXY.RelaxedHoareCounterXY.l
 Locate examples.Relaxed.RelaxedHoareCounterXY.RelaxedHoareCounterXY.sb_rel_lin_cb.
 Print Assumptions examples.Relaxed.RelaxedHoareCounterXY.RelaxedHoareCounterXY.sb_rel_lin_cb.
 (* Thm. H.2 [thm:cxy] (1). *)
+Locate models.simlin.RelaxedHoareInherit.RelaxedHoareInherit.ren_provable.
+Print Assumptions models.simlin.RelaxedHoareInherit.RelaxedHoareInherit.ren_provable.
 Locate examples.Relaxed.RelaxedHoareCounterXY.RelaxedHoareCounterXY.cxy_rlhl2.
 Print Assumptions examples.Relaxed.RelaxedHoareCounterXY.RelaxedHoareCounterXY.cxy_rlhl2.
 Locate examples.Relaxed.RelaxedHoareCounterXY.RelaxedHoareCounterXY.cxy_complin_ei.
@@ -555,9 +578,29 @@ Locate examples.Relaxed.RelaxedHoareCounterXY.RelaxedHoareCounterXY.CounterXYZ.z
 Print Assumptions examples.Relaxed.RelaxedHoareCounterXY.RelaxedHoareCounterXY.CounterXYZ.z_reorder_exec.
 Locate examples.Relaxed.RelaxedHoareCounterXY.RelaxedHoareCounterXY.CounterXYZ.Gz_breaks_KInv.
 Print Assumptions examples.Relaxed.RelaxedHoareCounterXY.RelaxedHoareCounterXY.CounterXYZ.Gz_breaks_KInv.
+(* §H.3 [app:rlhl-proof-state-checks]: why the proof state records order and
+   freshness: no triple without the ghost; with it, RLHL verifies the counter;
+   an obligation that also covers overwriting has no invariant, rely and
+   guarantee. *)
+Locate examples.Relaxed.RelaxedHoareChecks.RelaxedHoareChecks.Counter.counter_methodsem_unsat.
+Print Assumptions examples.Relaxed.RelaxedHoareChecks.RelaxedHoareChecks.Counter.counter_methodsem_unsat.
+Locate examples.Relaxed.RelaxedHoareChecks.RelaxedHoareChecks.CounterHL.counter_hl_rlhl2.
+Print Assumptions examples.Relaxed.RelaxedHoareChecks.RelaxedHoareChecks.CounterHL.counter_hl_rlhl2.
+Locate examples.Relaxed.RelaxedHoareChecks.RelaxedHoareChecks.CounterHL.counter_ow_unsat.
+Print Assumptions examples.Relaxed.RelaxedHoareChecks.RelaxedHoareChecks.CounterHL.counter_ow_unsat.
 
 (* --- App. I [app:whwqueue]: the weak Herlihy-Wing queue --- *)
 
+(* App. I, with the calls of Ex. 3.12 [example:weaker-queue-spec]: Thm. I.1
+   fails with the empty relation in place of I_Q. *)
+Locate examples.Relaxed.WHWQ.WHWQExec.WHWQExec.whw_needs_qsi.
+Print Assumptions examples.Relaxed.WHWQ.WHWQExec.WHWQExec.whw_needs_qsi.
+Locate examples.Relaxed.WHWQ.WHWQExec.WHWQExec.whw_not_rel_lin_empty_all.
+Print Assumptions examples.Relaxed.WHWQ.WHWQExec.WHWQExec.whw_not_rel_lin_empty_all.
+Locate examples.Relaxed.WHWQ.WHWQExec.WHWQExec.rel_lin_no_self_overlap.
+Print Assumptions examples.Relaxed.WHWQ.WHWQExec.WHWQExec.rel_lin_no_self_overlap.
+Locate examples.Relaxed.WHWQ.WHWQTop.WHWQTop.whw_rel_lin_sharp.
+Print Assumptions examples.Relaxed.WHWQ.WHWQTop.WHWQTop.whw_rel_lin_sharp.
 (* Thm. I.1 [thm:whw-checked]. *)
 Locate examples.Relaxed.WHWQ.WHWQProof.WHWQProof.enq_provable.
 Print Assumptions examples.Relaxed.WHWQ.WHWQProof.WHWQProof.enq_provable.
@@ -569,28 +612,30 @@ Locate examples.Relaxed.WHWQ.POQueueRD.POQueueRD.poqrd_sound.
 Print Assumptions examples.Relaxed.WHWQ.POQueueRD.POQueueRD.poqrd_sound.
 Locate examples.Relaxed.WHWQ.WHWQTop.WHWQTop.whw_rel_lin.
 Print Assumptions examples.Relaxed.WHWQ.WHWQTop.WHWQTop.whw_rel_lin.
-(* §I.2 [sec:whwqueue-rlhl]: copycat inclusion over the POQueueRD presentation. *)
+
+(* --- App. J [app:rlhl-case-paper]: RLHL case studies over every underlay --- *)
+
+(* The weak Herlihy-Wing queue: prefix inclusion, with POQueueRD as the
+   abstract transition system. *)
 Locate examples.Relaxed.WHWQ.WHWQTop.WHWQTop.whw_complin.
 Print Assumptions examples.Relaxed.WHWQ.WHWQTop.WHWQTop.whw_complin.
-(* §I.2: the contract I_Q is necessary and sharp. *)
-Locate examples.Relaxed.WHWQ.WHWQExec.WHWQExec.whw_needs_qsi.
-Print Assumptions examples.Relaxed.WHWQ.WHWQExec.WHWQExec.whw_needs_qsi.
-Locate examples.Relaxed.WHWQ.WHWQExec.WHWQExec.whw_not_rel_lin_empty_all.
-Print Assumptions examples.Relaxed.WHWQ.WHWQExec.WHWQExec.whw_not_rel_lin_empty_all.
-Locate examples.Relaxed.WHWQ.WHWQExec.WHWQExec.rel_lin_no_self_overlap.
-Print Assumptions examples.Relaxed.WHWQ.WHWQExec.WHWQExec.rel_lin_no_self_overlap.
-Locate examples.Relaxed.WHWQ.WHWQTop.WHWQTop.whw_rel_lin_sharp.
-Print Assumptions examples.Relaxed.WHWQ.WHWQTop.WHWQTop.whw_rel_lin_sharp.
 
 (* --- App. K [app:rlhl-lra]: SeqLocks over local release-acquire memory --- *)
 
-(* §K.1 [app:rlhl-lra-object]: the memory relation and the writer's tags. *)
+(* §K.1 [app:rlhl-lra-object]: the memory relation, the guarded module and
+   the writer's tags. *)
 Locate examples.Relaxed.RelaxedHoareSLTKProg.RelaxedHoareSLTKProg.sindep_lra_tensor.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKProg.RelaxedHoareSLTKProg.sindep_lra_tensor.
 Locate examples.Relaxed.RelaxedHoareSLTKProg.RelaxedHoareSLTKProg.faa_not_sindep_l.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKProg.RelaxedHoareSLTKProg.faa_not_sindep_l.
 Locate examples.Relaxed.RelaxedHoareSLTKProg.RelaxedHoareSLTKProg.faa_not_sindep_r.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKProg.RelaxedHoareSLTKProg.faa_not_sindep_r.
+Locate examples.Relaxed.RelaxedHoareSLTKProg.RelaxedHoareSLTKProg.mtraces_guard.
+Print Assumptions examples.Relaxed.RelaxedHoareSLTKProg.RelaxedHoareSLTKProg.mtraces_guard.
+Locate examples.Relaxed.RelaxedHoareSLTKProg.RelaxedHoareSLTKProg.mtraces_unguard.
+Print Assumptions examples.Relaxed.RelaxedHoareSLTKProg.RelaxedHoareSLTKProg.mtraces_unguard.
+Locate examples.Relaxed.RelaxedHoareSLTKProg.RelaxedHoareSLTKProg.mtraces_guard_P1.
+Print Assumptions examples.Relaxed.RelaxedHoareSLTKProg.RelaxedHoareSLTKProg.mtraces_guard_P1.
 Locate examples.Relaxed.RelaxedHoareSLTKProg.RelaxedHoareSLTKProg.wnext_tags.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKProg.RelaxedHoareSLTKProg.wnext_tags.
 (* §K.2 [app:rlhl-lra-proof]: the invariant, the derivations and the main theorems. *)
@@ -604,6 +649,16 @@ Locate examples.Relaxed.RelaxedHoareSLTKWrite.RelaxedHoareSLTKWrite.write_provab
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKWrite.RelaxedHoareSLTKWrite.write_provable_v.
 Locate examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.read_provable_v.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.read_provable_v.
+(* §K.2: both retry paths of the reader occur. *)
+Locate examples.Relaxed.RelaxedHoareSLTKExec.RelaxedHoareSLTKExec.skip_exec.
+Print Assumptions examples.Relaxed.RelaxedHoareSLTKExec.RelaxedHoareSLTKExec.skip_exec.
+Locate examples.Relaxed.RelaxedHoareSLTKExec.RelaxedHoareSLTKExec.skip_exec_mtraces.
+Print Assumptions examples.Relaxed.RelaxedHoareSLTKExec.RelaxedHoareSLTKExec.skip_exec_mtraces.
+Locate examples.Relaxed.RelaxedHoareSLTKExec.RelaxedHoareSLTKExec.retry_exec.
+Print Assumptions examples.Relaxed.RelaxedHoareSLTKExec.RelaxedHoareSLTKExec.retry_exec.
+Locate examples.Relaxed.RelaxedHoareSLTKExec.RelaxedHoareSLTKExec.retry_exec_mtraces.
+Print Assumptions examples.Relaxed.RelaxedHoareSLTKExec.RelaxedHoareSLTKExec.retry_exec_mtraces.
+(* §K.2, main theorem. *)
 Locate examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.sltk_main.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.sltk_main.
 Locate examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.sltk_complin.
@@ -614,22 +669,24 @@ Locate examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.sltk_complin_u
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.sltk_complin_unguarded.
 Locate examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.sltk_rel_lin_unguarded.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.sltk_rel_lin_unguarded.
-(* §K.2: overlay relations within I_SL admit no derivation. *)
+(* §K.2: the family uses reorderings outside I_SL; the contrast between
+   I_× and I_SL in one theorem. *)
 Locate examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.sltk_no_rlhl2v_slRA.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.sltk_no_rlhl2v_slRA.
 Locate examples.Relaxed.RelaxedHoareSLTKMP.RelaxedHoareSLTKMP.sltk_no_rlhl2v_slRA_any.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKMP.RelaxedHoareSLTKMP.sltk_no_rlhl2v_slRA_any.
-(* §K.3 [app:rlhl-lra-litmus]: load buffering; both retry paths of the reader. *)
+Locate examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.sltk_slx_vs_slRA.
+Print Assumptions examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.sltk_slx_vs_slRA.
+(* §K.3 [app:rlhl-lra-litmus]: load buffering, and the same trace over the
+   shared COH^b memory of §G.2. *)
 Locate examples.Relaxed.RelaxedHoareSLTKExec.RelaxedHoareSLTKExec.lbx_exec.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKExec.RelaxedHoareSLTKExec.lbx_exec.
 Locate examples.Relaxed.RelaxedHoareSLTKExec.RelaxedHoareSLTKExec.lbx_rel_lin_slx.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKExec.RelaxedHoareSLTKExec.lbx_rel_lin_slx.
 Locate examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.sltk_lb_trace_rel_lin.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKRead.RelaxedHoareSLTKRead.sltk_lb_trace_rel_lin.
-Locate examples.Relaxed.RelaxedHoareSLTKExec.RelaxedHoareSLTKExec.skip_exec.
-Print Assumptions examples.Relaxed.RelaxedHoareSLTKExec.RelaxedHoareSLTKExec.skip_exec.
-Locate examples.Relaxed.RelaxedHoareSLTKExec.RelaxedHoareSLTKExec.retry_exec.
-Print Assumptions examples.Relaxed.RelaxedHoareSLTKExec.RelaxedHoareSLTKExec.retry_exec.
+Locate examples.Relaxed.RelaxedHoareSL2Read.RelaxedHoareSL2Read.lb2_not_trace_rd.
+Print Assumptions examples.Relaxed.RelaxedHoareSL2Read.RelaxedHoareSL2Read.lb2_not_trace_rd.
 (* §K.3: message passing for overlapping calls. *)
 Locate examples.Relaxed.RelaxedHoareSLTKMP.RelaxedHoareSLTKMP.mpx_exec.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKMP.RelaxedHoareSLTKMP.mpx_exec.
@@ -646,12 +703,16 @@ Print Assumptions examples.Relaxed.RelaxedHoareSLTKMP.RelaxedHoareSLTKMP.sltk_no
 (* §K.3: out-of-thin-air, over the SeqLock specification and over the module. *)
 Locate examples.Relaxed.RelaxedHoareSLLRAOOTA.RelaxedHoareSLLRAOOTA.lb_client_lb.
 Print Assumptions examples.Relaxed.RelaxedHoareSLLRAOOTA.RelaxedHoareSLLRAOOTA.lb_client_lb.
+Locate examples.Relaxed.RelaxedHoareSLLRAOOTA.RelaxedHoareSLLRAOOTA.oota_client_no_11.
+Print Assumptions examples.Relaxed.RelaxedHoareSLLRAOOTA.RelaxedHoareSLLRAOOTA.oota_client_no_11.
 Locate examples.Relaxed.RelaxedHoareSLLRAOOTA.RelaxedHoareSLLRAOOTA.oota_client_no_oota.
 Print Assumptions examples.Relaxed.RelaxedHoareSLLRAOOTA.RelaxedHoareSLLRAOOTA.oota_client_no_oota.
 Locate examples.Relaxed.RelaxedHoareSLLRAOOTA.RelaxedHoareSLLRAOOTA.cond_client_oota.
 Print Assumptions examples.Relaxed.RelaxedHoareSLLRAOOTA.RelaxedHoareSLLRAOOTA.cond_client_oota.
 Locate examples.Relaxed.RelaxedHoareSLTKOOTA.RelaxedHoareSLTKOOTA.lb_client_lb_tk.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKOOTA.RelaxedHoareSLTKOOTA.lb_client_lb_tk.
+Locate examples.Relaxed.RelaxedHoareSLTKOOTA.RelaxedHoareSLTKOOTA.oota_client_no_11_tk.
+Print Assumptions examples.Relaxed.RelaxedHoareSLTKOOTA.RelaxedHoareSLTKOOTA.oota_client_no_11_tk.
 Locate examples.Relaxed.RelaxedHoareSLTKOOTA.RelaxedHoareSLTKOOTA.oota_client_no_oota_tk.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKOOTA.RelaxedHoareSLTKOOTA.oota_client_no_oota_tk.
 Locate examples.Relaxed.RelaxedHoareSLTKOOTA.RelaxedHoareSLTKOOTA.cond_client_oota_tk.
@@ -673,6 +734,9 @@ Locate examples.Relaxed.RelaxedHoareWSLRAProof.RelaxedHoareWSLRAProof.ws_complin
 Print Assumptions examples.Relaxed.RelaxedHoareWSLRAProof.RelaxedHoareWSLRAProof.ws_complin.
 Locate examples.Relaxed.RelaxedHoareWSLRAComp.RelaxedHoareWSLRAComp.ws_not_strong.
 Print Assumptions examples.Relaxed.RelaxedHoareWSLRAComp.RelaxedHoareWSLRAComp.ws_not_strong.
+(* §K.4: the same conclusion over the SeqLock module, by semantic layering,
+   given one inclusion, which matches the first inclusion in the proof of
+   Thm. B.34 of the TR. *)
 Locate examples.Relaxed.RelaxedHoareSLTKOOTA.RelaxedHoareSLTKOOTA.ws_over_sltk_of_absorb.
 Print Assumptions examples.Relaxed.RelaxedHoareSLTKOOTA.RelaxedHoareSLTKOOTA.ws_over_sltk_of_absorb.
 
@@ -689,7 +753,8 @@ Locate examples.View.TicketTowerSeqLock.TicketTowerSeqLock.M_SL_plain.
 Print Assumptions examples.View.TicketTowerSeqLock.TicketTowerSeqLock.M_SL_plain.
 Locate examples.View.TicketTower.TicketTower.tower_CompLin.
 Print Assumptions examples.View.TicketTower.TicketTower.tower_CompLin.
-(* §N.8 [sec:vlhl-presentations]: two presentations of the lock. *)
+(* §N.8 [sec:vlhl-presentations]: the two lock presentations simulate each
+   other; the tower with the incrementing SeqLock; the torn holder read. *)
 Locate examples.View.TicketTowerProbeSpecs.TicketTowerProbeSpecs.lock_A_sim_by_B.
 Print Assumptions examples.View.TicketTowerProbeSpecs.TicketTowerProbeSpecs.lock_A_sim_by_B.
 Locate examples.View.TicketTowerProbeSpecs.TicketTowerProbeSpecs.lock_B_sim_by_A.
@@ -698,7 +763,10 @@ Locate examples.View.TicketTowerRMW.TicketTowerRMW.tower_RMW_CompLin.
 Print Assumptions examples.View.TicketTowerRMW.TicketTowerRMW.tower_RMW_CompLin.
 Locate examples.View.TicketTowerRMW.TicketTowerRMW.torn_TLC.
 Print Assumptions examples.View.TicketTowerRMW.TicketTowerRMW.torn_TLC.
-(* §N.9 [app:vlhl-presentation:writesnapshot]: the weak write-snapshot. *)
+(* §N.9 [app:vlhl-presentation:writesnapshot]: the weak write-snapshot, with
+   LHL soundness over sets of possibilities. *)
+Locate models.simlin.RGILogicSet.RGILogic.soundness.
+Print Assumptions models.simlin.RGILogicSet.RGILogic.soundness.
 Locate examples.View.WSSeqLockProof.WSSeqLockProof.MWSSeqLockLinearizable.
 Print Assumptions examples.View.WSSeqLockProof.WSSeqLockProof.MWSSeqLockLinearizable.
 Locate examples.View.WSSeqLockTower.WSSeqLockTower.ws_over_tso_CompLin.
@@ -719,7 +787,7 @@ Locate models.view.PrefixView.PrefixView.s0_no_view_rt.
 Print Assumptions models.view.PrefixView.PrefixView.s0_no_view_rt.
 Locate models.view.PrefixView.PrefixView.rel_lin_view_rt_chain.
 Print Assumptions models.view.PrefixView.PrefixView.rel_lin_view_rt_chain.
-(* Fig. 18 [fig:viewlift-stale]: a stale read in VL(Pi_tkt). *)
+(* Fig. 22 [fig:viewlift-stale]: a stale read in VL(Pi_tkt). *)
 Locate examples.View.ViewLiftSeqLock.ViewLiftSeqLock.vl_stale_read.
 Print Assumptions examples.View.ViewLiftSeqLock.ViewLiftSeqLock.vl_stale_read.
 Locate examples.View.ViewLiftSeqLock.ViewLiftSeqLock.sc_no_stale_read.
@@ -730,7 +798,11 @@ Locate examples.View.ViewLiftSeqLock.ViewLiftSeqLock.stale_canon.
 Print Assumptions examples.View.ViewLiftSeqLock.ViewLiftSeqLock.stale_canon.
 Locate examples.View.ViewLiftSeqLock.ViewLiftSeqLock.stale_rel_lin.
 Print Assumptions examples.View.ViewLiftSeqLock.ViewLiftSeqLock.stale_rel_lin.
-(* Thm. O.3 [thm:viewlift-adequacy], for every ViewLift instance. *)
+(* Thm. O.3 [thm:viewlift-adequacy], for every ViewLift instance: every
+   execution determines a run with its stamps, and the canonical trace of
+   the run is relaxed-linearizable. *)
+Locate models.view.ViewLiftAdequacy.ViewLiftAdequacy.exec_run.
+Print Assumptions models.view.ViewLiftAdequacy.ViewLiftAdequacy.exec_run.
 Locate models.view.ViewLiftAdequacy.ViewLiftAdequacy.vl_exec_rel_lin.
 Print Assumptions models.view.ViewLiftAdequacy.ViewLiftAdequacy.vl_exec_rel_lin.
 Locate models.view.ViewLiftAdequacy.ViewLiftAdequacy.canon_rel_lin.
@@ -760,7 +832,8 @@ Locate examples.View.ExchangerTSO.ExchangerImpl.Mexchanger.
 Print Assumptions examples.View.ExchangerTSO.ExchangerImpl.Mexchanger.
 Locate examples.View.ViewLiftCAS.ViewLiftCAS.cas_tso_to_sc.
 Print Assumptions examples.View.ViewLiftCAS.ViewLiftCAS.cas_tso_to_sc.
-(* §O.4 [app:vlhl-eb-stack]: the try-stack and the EB stack. *)
+(* §O.4 [app:vlhl-eb-stack]: the try-stack and both certified layers of the
+   EB stack. *)
 Locate examples.View.TryStackTSO.TryStackTSOImpl.Mtrystack.
 Print Assumptions examples.View.TryStackTSO.TryStackTSOImpl.Mtrystack.
 Locate examples.View.ViewLiftMem.ViewLiftMem.mem_tso_to_sc.
@@ -780,7 +853,8 @@ Locate examples.View.ViewLiftSeqLock.ViewLiftSeqLock.seqlock_tso_to_vl.
 Print Assumptions examples.View.ViewLiftSeqLock.ViewLiftSeqLock.seqlock_tso_to_vl.
 Locate examples.View.ViewLiftSeqLock.ViewLiftSeqLock.Mseqlock_vl.
 Print Assumptions examples.View.ViewLiftSeqLock.ViewLiftSeqLock.Mseqlock_vl.
-(* §§O.3-O.5: the ViewLift instances. *)
+(* §O.1 [app:view-models], §O.2 [app:view-collapse], §O.8 [sec:view-limits]:
+   the ViewLift instances. *)
 Locate examples.View.ViewLiftCAS.ViewLiftCAS.CASP.
 Print Assumptions examples.View.ViewLiftCAS.ViewLiftCAS.CASP.
 Locate examples.View.ViewLiftMem.ViewLiftMem.MemP.

@@ -12,9 +12,9 @@
     timestamped in the past.
 
     The behaviour: thread 1 writes [x := 1], thread 2 writes [y := 1],
-    thread 3 reads [y = 1] and then [x = 0].  On x86-TSO this happens even
-    when thread 1's store is issued before thread 2's: thread 2's store
-    buffer drains first.
+    thread 3 reads [y = 1] and then [x = 0].  On x86-TSO (Owens, Sarkar,
+    Sewell, TPHOLs 2009) this happens even when thread 1's store is
+    issued before thread 2's: thread 2's store buffer drains first.
 
     - [no_issue_order_run]: [VL TP] has no run in issue order (thread 1's
       write, thread 2's write, then the two reads), whatever the
@@ -398,7 +398,7 @@ Module ViewLiftMultiWriter.
                intros ? ? k' ? ? _ Hj _; apply ViewPossibility.res_In in Hj; simpl in Hj; split_or Hj;
                first [discriminate Hj | (destruct k' as [? ?]; injection Hj; intros; subst;
                                          unfold ViewPossibility.HT, hkT; simpl; lia)]]
-      | (* VT-Invoke, Def. I.2(3): earlier dependent same-thread invocations *)
+      | (* VT-Invoke, premise PO of Fig. [fig:vlhl-stamps]: earlier dependent same-thread invocations *)
         solve [let k' := fresh "k'" in let Hi := fresh "Hi" in let Hj := fresh "Hj" in
                let Hth := fresh "Hth" in let Hn := fresh "Hn" in
                intros ? ? k' ? Hi Hj ? Hth Hn; apply inv_nth in Hi; apply inv_nth in Hj;

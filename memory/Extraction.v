@@ -6,9 +6,9 @@
 
     Throughout, [I] is a semi-independence relation on invocations that
     relates no two invocations at the same location (Lemma mem:lem:shape
-    for [RC.I]; also true of [TSO.I] and [PSO.I]).  This is the one
-    property of [RC.I] that the proofs of Sec. sec:mem:decl use, so the
-    extraction holds for every such [I]. *)
+    for [RC.I]; also true of [TSO.I] and [PSO.I]).  The extraction holds
+    for every such [I], in particular for the mode-induced relation of
+    every instance ([Cell.mode_indep_cross]). *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Arith.Arith.

@@ -1,9 +1,8 @@
 (** * RelaxedHoareSLTKWrite: the RLHL derivation of the SeqLock writer of
-      Fig. 4 (ticket lock inlined) over per-instance LRA memory with
-      fetch-and-add
+      Fig. [fig:overview-composition] (ticket lock inlined) over
+      per-instance LRA memory with fetch-and-add
 
-    Plan: [.rocq-review/tasks/RLHL-seqlock-ticket-lra.md] §2.10, §4 steps
-    6a and 6b.  The machine of the writer [wnext i vx vy] of
+    The machine of the writer [wnext i vx vy] of
     [RelaxedHoareSLTKProg] (faa; spin [rd owner_i] until it returns the
     ticket; acquire [wr owner_i (k+1)]; [wr x_i vx]; [wr y_i vy]; release
     read [rd owner_i]; release write [wr owner_i (v+1)]) and its method
@@ -31,7 +30,8 @@
       [∃ Ω Q] shape of the [Hprov] premise of
       [RelaxedHoareLog.rlhl2_eihlv_of_provable]).
     - [rlhl2_v_of_reads si tw Hsi]: given lifted read derivations on every
-      thread (the premise, for the TK Read port), [write_fits_eihlv] and
+      thread (the premise, discharged by
+      [RelaxedHoareSLTKRead.rlhl2_v_of_reads_inst]), [write_fits_eihlv] and
       the side fields of [RelaxedHoareSLTKInv] ([gsl_rsl], [invoke_rely],
       [return_rely], [isl_ok], [isl_init]) instantiate
       [rlhl2_eihlv_of_provable]: [RLHL2Hyps] over [EIhlv δS] for
@@ -42,7 +42,7 @@
       the two slot updates ([SUpd]) and the machine invariant after the
       call; the invocation slot's [NewSlotOK] is checked in a run context
       completed by a dummy response ([sar_inh]), both by the kit's [wnew].
-    - [winv] (plan §2.10): [W0]: no call; [WS kt n]: [n ≥ 1] calls (the
+    - [winv]: [W0]: no call; [WS kt n]: [n ≥ 1] calls (the
       faa and [n - 1] spins), slots canonical for [a := n]; [WA kt a] ..
       [WR kt a]: [a ≥ 2], [a] .. [a + 3] calls, slots canonical for [a],
       the last spin's response (position [2a - 1]) holds the ticket [kt];
@@ -57,8 +57,8 @@
       [vat (2 (S n) - 1) = kt]; otherwise to [WS kt (S n)].
     - [wcallT_A] (the acquire, the linearization point, premise [Hsi]),
       [wcallT_X], [wcallT_Y], [wcallT_RR] (its response becomes the release
-      value, [wcalls_v]), [wcallT_RW]: the five tail calls (plan [wcallT],
-      one lemma per call).
+      value, [wcalls_v]), [wcallT_RW]: the five tail calls (one lemma per
+      call).
     - [wrshape_calls]: the calls of a finished run are the faa, [a - 1]
       spins and the five tail calls, so their invocations are a [WrShape]
       with [τ := kt], [w := v] and the spins' handles as [hss]; [NoDup]
@@ -94,9 +94,10 @@
       its hypothesis and gives [RLHL2Hyps] over [EIhlv δS] from
       [((((regs0, []), []), []))], the premise of the soundness corollaries
       [RelaxedHoareLog.rlhl_complin_eihlv] and
-      [RelaxedHoareLog.rlhl_eihlv_rel_lin].  Scope (plan §3):
-      - underlay: LRA of trace.tex Ex. ex:local-ra with fetch-and-add, a
-        sequential, multi-copy-atomic register file with the relation
+      [RelaxedHoareLog.rlhl_eihlv_rel_lin].  Scope:
+      - underlay: LRA (Ex. [ex:local-ra]) with fetch-and-add
+        (§[app:rlhl-lra-object] of the TR), a sequential,
+        multi-copy-atomic register file with the relation
         [sindep]; it is the tensor ⊗_i LRA[{next_i, owner_i, x_i, y_i}]
         with [Local] modes, encoded as one signature;
       - overlay: [EI δF];
@@ -108,25 +109,16 @@
         [WS kt n] for every [n ≥ 1]); [RelaxedHoareSLTKProg.wr_prod2]
         produces two spins at the program level;
       - the tags are the paper's dependency policy applied to the inlined
-        body of decision 1, written by hand
-        ([RelaxedHoareSLTKWriteKit.wdixT], the table of plan §1.4).
-    - P: paper (the PLDI draft at
-      [async-ccal/POPL2027/relaxed linearizability/PLDI]; line numbers of
-      2026-11-10): Fig. 4 (figures/OverviewComposition.tex l.24-36), with
-      the ticket lock of implex.tex §6.3 (l.228-239) inlined; the RLHL
-      write takes effect at the acquire, VLHL's at the release (l.212);
-      the dependency policy, Appendix/implementation-details.tex l.99-111,
-      with κ per method body (l.298-303), and the tags are this policy
-      applied to the inlined body; LRA, trace.tex Ex. ex:local-ra
-      (l.248-255).  The paper's LRA is over the register specification of
-      Ex. ex:mem-cell (l.72-83), with [rd] and [wrt]; fetch-and-add is an
-      operation of RCMem (l.198-206).  This development adds fetch-and-add
-      to LRA as a [δS] case, with I_RA unchanged and mode [Local].  The
-      rules are the mechanized RLHL of [RelaxedHoare] in the
-      run-interpreter form of [RelaxedHoareRun].
-    - R: the writer half of the groundwork for reviewer W1 (the abstract
-      claim that the RLHL SeqLock admits LB), for the SeqLock of Fig. 4
-      itself (author decision 2026-11-10). *)
+        body, the table of §[app:rlhl-lra-object]
+        ([RelaxedHoareSLTKWriteKit.wdixT]).
+    - P: §[app:rlhl-lra-proof] of the TR: the write takes effect at its
+      acquire (in §[sec:logic-cases], VLHL takes the release), and the
+      writer's derivation covers every number of spins
+      ([write_provable]), for the program and the tags of
+      §[app:rlhl-lra-object].  The rules are the mechanized RLHL of
+      [RelaxedHoare] in the run-interpreter form of [RelaxedHoareRun].
+    - R: the writer half of the RLHL-verified SeqLocks of
+      Fig. [fig:overview-composition], for every number of spins. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia Relations.Relation_Operators.
 Require Import models.EffectSignatures.
@@ -556,7 +548,7 @@ Module RelaxedHoareSLTKWrite.
     (** The write of [fW i vx vy] by its writer [tw i]: a syntactic
         derivation through [sltk_write_run_provable] (hence
         [run_method_provable], [rp_run], [RProvable_coind]), over
-        [VE := EIhl δS], with the frozen [Isl], [Rsl], [Gsl], [Osl] and the
+        [VE := EIhl δS], with the [Isl], [Rsl], [Gsl], [Osl] and the
         postcondition [Qsl] of [RelaxedHoareSLTKInv], for any number of
         spins.  Premise: [Hsi] ([slx ⊆ si]). *)
     Theorem write_provable :
@@ -605,7 +597,7 @@ Module RelaxedHoareSLTKWrite.
     Qed.
   End Write.
 
-  (** The combination step for the Read port: given lifted derivations of
+  (** The combination step: given lifted derivations of
       the reads on every thread (the premise), the write derivations of
       this file and the side fields of [RelaxedHoareSLTKInv] (over
       [EIhl δS]) instantiate [RelaxedHoareLog.rlhl2_eihlv_of_provable] for

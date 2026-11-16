@@ -7,8 +7,10 @@
     Conventions (Sec. sec:mem of the paper, "Conventions"): a relation [R]
     is acyclic if its transitive closure is irreflexive.
 
-    This file works in classical logic ([Stdlib.Logic.Classical]), the
-    standard setting of memory-model formalizations. *)
+    This file works in classical logic ([Stdlib.Logic.Classical]): the
+    pigeonhole lemma, minimal elements and linear extensions of finite
+    acyclic relations, and finite maxima hold for every type, relation
+    and predicate. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Arith.Arith.

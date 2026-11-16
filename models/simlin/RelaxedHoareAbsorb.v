@@ -1,10 +1,8 @@
 (** * RLHL, part 11: copy-cat absorption over every underlay ([unabsorb])
 
-    Purpose.  The E-side copy-cat absorption that layering uses.  The
-    paper's saturation proposition
-    (Appendix/relaxedlin.tex:53-56) reads ⟦M⟧_E = cc_E;⟦M⟧_E;cc_F.  Its
-    E-side half, after composing with an underlay presentation [VF] of
-    the layer below, is
+    Purpose.  The E-side copy-cat absorption that layering uses: after
+    composing with an underlay presentation [VF] of the layer below, it
+    is the equation
 
         MTraces VF M v0  =  MTraces (ModLTS VF idF) M (initial_tagged_module VF v0)
 
@@ -17,7 +15,8 @@
     handle-sensitive [VF] for which it fails).  Over the
     effect-at-invocation presentation [EI(ν)] the equation is Thm.
     thm:ei-absorb of the paper (up to admissible renaming);
-    [RelaxedHoareWSLRAComp] composes layers with its first inclusion.
+    [RelaxedHoareWSLRAComp] composes layers under the first inclusion in
+    its proof ([RelaxedHoareWSLRAComp.absorb_hyp]).
 
     ** Results
 
@@ -79,10 +78,8 @@
       relation that is functional and injective within a thread, and
       under deleting responses; [absorb_needs_closure] exhibits a [VF]
       outside it.
-    - P: Appendix/relaxedlin.tex:53-56 (saturation) states the
-      equation for strategies, without an underlay; here it is stated
-      after composition with an underlay presentation [VF], one
-      inclusion at a time.  [unabsorb] is ν;⟦M⟧ ⊆ ν;cc;⟦M⟧ for every
+    - P: the equation is stated after composition with an underlay
+      presentation [VF], one inclusion at a time.  [unabsorb] is ν;⟦M⟧ ⊆ ν;cc;⟦M⟧ for every
       presentation ν = [VF].  [absorb_needs_closure] shows that the
       converse depends on the presentation: it fails for a
       handle-sensitive [VF].  The paper's Thm. thm:ei-absorb gives the
@@ -98,8 +95,8 @@
 
     - D1 (semantic layering): the composite cc;⟦M⟧ is [M] run over the
       LTS [ModLTS VF idF], not a syntactic inlining.
-    - D2 (E-side saturation over specification presentations): the
-      converse inclusion has [CCClosed] as its hypothesis
+    - D2 (E-side absorption over specification presentations): the
+      converse inclusion is stated with [CCClosed] as its hypothesis
       ([RelaxedHoareWSLRAComp.absorb_stmt]; instances: [EI], [EIhl] from
       an empty pending list), since it fails in general
       ([absorb_needs_closure]); [unabsorb] holds with no hypothesis.
@@ -954,8 +951,9 @@ Module RelaxedHoareAbsorb.
       The converse inclusion [MTraces (ModLTS VF idF) M ⊆ MTraces VF M]
       depends on [VF] ([absorb_needs_closure] below): the
       inner copy-cat picks its own underlay handles and commits results
-      that a response of [VF] may later contradict.  Its hypothesis
-      is [CCClosed VF v0]: the paths of [VF] from
+      that a response of [VF] may later contradict.  Its statement
+      [RelaxedHoareWSLRAComp.absorb_stmt] takes the hypothesis
+      [CCClosed VF v0]: the paths of [VF] from
       [v0] are closed under [ccimg Rk], which renames the handle of every
       event along a key relation [Rk] (functional, and injective within
       a thread) and may delete responses.  [ei_ccclosed] and

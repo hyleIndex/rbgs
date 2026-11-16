@@ -20,8 +20,9 @@ Require Import examples.View.TicketTowerSpecs.
 (** * The write-snapshot object over one view-based SeqLock per thread
 
     The program is the double collect of [WriteSnapshotImpl]
-    ([examples/WriteSnapshot/WriteSnapshot.v] on upstream master, the
-    paper's Figure 1); the cells are different.
+    ([examples/WriteSnapshot/WriteSnapshot.v] on upstream master), with
+    different cells; it is the write-snapshot client of
+    Fig. [fig:overview-composition] of the paper.
 
       write_snapshot(v):
         M[α].write(1, v);
@@ -59,9 +60,9 @@ Require Import examples.View.TicketTowerSpecs.
     the response contains the caller's own value and no unwritten value.
     The proof linearizes the response at the loop exit with the
     collected set, independently of the test [new = old].  The cells
-    separate the two specifications: the module is not linearizable
-    against the strong specification [F_strong], already on a sequential
-    history ([WSSeqLockNotStrong.ws_seqlock_not_strong],
+    separate the two specifications: for the two-thread domain [D2] and
+    two different values, the module is not linearizable against the
+    strong specification [F_strong], already on a sequential history ([WSSeqLockNotStrong.ws_seqlock_not_strong],
     [ws_seqlock_not_strong_seq]). *)
 Module WSSeqLockImpl.
   Import LinCCALBase.

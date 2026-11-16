@@ -15,7 +15,7 @@
     underlay needs.  [EBStackTSOImpl.components_correct] in
     [examples/View/EBStackTSO.v] uses it to run the EB stack components on
     one shared clock, by a composition of generic simulations in place of
-    a hand-written bridge of about 980 lines to CSL-Lin's global view
+    a hand-written bridge of about 980 lines to XXXXXXX's global view
     [VComboTSO]. *)
 
 Require Import Stdlib.PArith.PArith.

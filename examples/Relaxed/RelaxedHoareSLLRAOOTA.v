@@ -1,8 +1,8 @@
 (** * RelaxedHoareSLLRAOOTA: load buffering is allowed and out-of-thin-air
       is excluded at the SeqLock interface
 
-    Task [.rocq-review/tasks/RLHL-seqlock-lra.md].  The LB/OOTA contrast
-    of paper Fig. fig:decompose-po-variants (intro.tex), one level up:
+    The LB/OOTA contrast of Fig. [fig:decompose-po-variants] of the
+    paper, one level up:
     memory locations become SeqLock instances, and reads and writes
     become the SeqLock calls [fR] and [fW].
 
@@ -71,7 +71,7 @@
     frontier constraint (F3) of [select_frontier_tagged] (a response
     precedes every invocation tagged with it) blocks it.  This is the
     constraint behind [RelaxedModuleSemantics.module_dependency_soundness]
-    (paper Lemma lem:wsc-dep); the proof applies the constraint
+    (Lemma [lem:wsc-dep] of the TR); the proof applies the constraint
     directly.  The scheduler cannot emit the response (1,1)
     either, by [NoThinAir].  So no write is ever emitted, and no call
     returns (1,1).  This argument is about the first write, not the
@@ -82,9 +82,10 @@
     copy-cat over [EI δF] ([cc_no_thin_air]).
 
     ** Scope
-    - Tags are written by hand (the [dix] lists of the [run] machines),
-      as in [RelaxedHoareSLLRAProg], following the paper's dependency
-      policy (writes are control-ordered, reads are not).
+    - The tags of [lb_client] and [oota_client] are those of the paper's
+      dependency policy (writes are control-ordered, reads are not;
+      [lb_write_untagged], [oota_write_tagged]); [cond_client] is
+      [oota_client] with the write's tag removed ([cond_write_untagged]).
     - The client interface [FC] has the empty relation.
     - The client-level exclusion is proved directly on client
       executions, independently of the trace-level [oota_shaped]
@@ -105,14 +106,17 @@
       [oota_client_no_11_lra] and [oota_client_no_oota_lra] use
       [classic] (through [RelaxedHoareSLLRARead.sllra_complin]).
     - S: as above.
-    - P: paper Fig. fig:decompose-po-variants and intro.tex (in the
-      guarded variant each write's invocation follows its read's
-      response, which rules out OOTA); Appendix Lemma lem:wsc-dep; the
-      memory policy [K_Mem = {wrt}] (implementation-details.tex); the
-      technical report, App. app:rlhl-lra-litmus
-      (Appendix/rlhl-lra-seqlock.tex, the paragraph on out-of-thin-air).
-    - R: reviewer W1 (the composed SeqLocks admit LB; this file shows
-      that a client with the dependency excludes OOTA). *)
+    - P: Fig. [fig:decompose-po-variants] and Fig. [fig:po-inv-ret] of
+      the paper, in §[sec:intro] (in the guarded variant each write's
+      invocation follows its read's response, which rules out OOTA);
+      Lemma [lem:wsc-dep] of the TR; the memory policy
+      [ctrlops_Mem = {wrt}] (§[app:impl-sources] of the TR);
+      §[app:rlhl-lra-litmus] of the TR, the paragraph on
+      out-of-thin-air, which cites [lb_client_lb], [cond_client_oota],
+      [oota_client_no_11], [oota_client_no_oota] and [oota_not_rel_lin]
+      of this file.
+    - R: the composed SeqLocks admit LB, and a client with the
+      dependency excludes OOTA. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia.
 Require Import models.EffectSignatures.

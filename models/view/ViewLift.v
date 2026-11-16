@@ -2,7 +2,7 @@
 
     Given a sequential (SC) specification of an object and three pieces
     of per-operation information, [ViewLift] builds a timestamped LTS of
-    the shape that the CSL-Lin view specifications ([examples/View]) wrote
+    the shape that the XXXXXXX view specifications ([examples/View]) wrote
     by hand.  The pieces of information are:
 
     - [vl_retro m]: may [m] be timestamped in the past?  Such operations

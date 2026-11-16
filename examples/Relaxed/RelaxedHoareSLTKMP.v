@@ -1,10 +1,8 @@
 (** * RelaxedHoareSLTKMP: message passing (MP) between SeqLocks of
-      Fig. 4 (ticket lock inlined) over per-instance LRA memory with
-      fetch-and-add
+      Fig. [fig:overview-composition] (ticket lock inlined) over
+      per-instance LRA memory with fetch-and-add
 
-    Plan: [.rocq-review/tasks/RLHL-seqlock-ticket-lra.md] §3 (Phase B,
-    [RelaxedHoareSLTKMP.v]).  This file is the TK (ticket lock)
-    counterpart of [RelaxedHoareSLLRAMP]: the same two MP executions, with
+    This file is the TK (ticket lock) counterpart of [RelaxedHoareSLLRAMP]: the same two MP executions, with
     14-event writes (faa, one spin, acquire, [wr x], [wr y], release read,
     release write) in place of SLLRA's 10-event writes, and the same
     summaries and negatives, for the TK module [M2w si tw] over [EI δS]
@@ -16,8 +14,7 @@
     [MP.mpr_shaped]), the real-time MP shape [MP.mp_rt_shaped] with
     [MP.mp_rt_not_rel_lin], and [MP.mp2_trace_rt_shaped].  They are
     stated over the overlay [F2 si], which the TK module shares with
-    SLLRA.  The module executions are scripted here; no other file is
-    edited.
+    SLLRA.  The module executions are proved here.
 
     ** Main results
     - [mpx_exec si tw t1 t2] (writer side; [t1 ≠ t2], [tw 1 = tw 2 = t1]):
@@ -92,9 +89,10 @@
       as in [MTraces]; the overlay is [EI δF].  Overlay handles 0..3;
       underlay handle bases 0, 10, 20 and 30 (a write uses 7 handles, a
       read 4).
-    - Underlay: [RelaxedHoareSLTKProg]'s LRA of trace.tex
-      Ex. ex:local-ra with fetch-and-add, a sequential, multi-copy-atomic
-      register file with the relation [sindep]; it is the tensor
+    - Underlay: [RelaxedHoareSLTKProg]'s LRA (Ex. [ex:local-ra]) with
+      fetch-and-add (§[app:rlhl-lra-object] of the TR), a sequential,
+      multi-copy-atomic register file with the relation [sindep]; it is
+      the tensor
       ⊗_i LRA[{next_i, owner_i, x_i, y_i}] with [Local] modes, encoded as
       one signature.
     - Each SeqLock has one writer thread (P1, the guard of [M2w]).  The
@@ -107,7 +105,7 @@
       ([sltk_no_rlhl2v_slsi_one_writer]) or [si ⊆ slRA]
       ([sltk_no_rlhl2v_slRA_any]).
     - The tags are those of [RelaxedHoareSLTKProg]: the policy applied to
-      the inlined body of decision 1, with κ per method body.  The
+      the inlined body, with κ per method body.  The
       same-thread crossings in this file are between calls of different
       instances; there the overtaking write's tags name its own handles
       (its faa, spin and release read), and the reads are untagged, so no
@@ -136,24 +134,20 @@
     - S: as listed above: two module executions (MP with 14-event
       writes, writer side and reader side), their relaxed linearizability
       at every [si ⊇ slx] through the main theorem, and the negatives.
-    - P: paper (the PLDI draft at
-      [async-ccal/POPL2027/relaxed linearizability/PLDI]; line numbers of
-      2026-11-10): Fig. 4 (figures/OverviewComposition.tex l.24-36) with
-      the ticket lock of implex.tex §6.3 (l.228-239) inlined; the
-      dependency policy, Appendix/implementation-details.tex l.99-111,
-      with κ per method body (l.298-303), and the tags are this policy
-      applied to the inlined body; LRA, trace.tex Ex. ex:local-ra
-      (l.248-255), over the register specification with [rd] and [wrt],
-      to which this development adds fetch-and-add as a [δS] case, with
-      I_RA unchanged and mode [Local]; the locality of LRA under the
-      tensor, trace.tex l.278-281.  The two MP executions accompany the
+    - P: §[app:rlhl-lra-litmus] of the TR, the paragraph on message
+      passing ([mpx_exec], [mpr_exec], [mpx_summary], [mpr_summary],
+      [sltk_no_waiting_mp]), and §[app:rlhl-lra-proof] for
+      [sltk_no_rlhl2v_slRA_any]; the program of §[app:rlhl-lra-object],
+      and the locality of LRA under the tensor (§[sec:trace:tensor]).
+      The two MP executions accompany the
       LB execution [RelaxedHoareSLTKExec.lbx_exec] (two SeqLocks over
       separate LRA memories, composed side by side): the TK module admits
       both.
-    - R: reviewer W1 (the abstract claim that the RLHL SeqLock admits
-      LB), for the SeqLock of Fig. 4 itself (author decision 2026-11-10);
-      MP is review finding 1 of task RLHL-seqlock-lra
-      ([RelaxedHoareSLLRAMP]), here for the TK module. *)
+    - R: the RLHL-verified SeqLocks of Fig. [fig:overview-composition]
+      admit LB and MP for
+      overlapping calls, and real-time order excludes MP for a client
+      that waits; [RelaxedHoareSLLRAMP] proves the same for the SeqLocks
+      without the ticket lock. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia.
 Require Import models.EffectSignatures.

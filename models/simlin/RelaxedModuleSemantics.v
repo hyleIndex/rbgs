@@ -204,9 +204,10 @@ Module RelaxedModuleSemantics.
     NoDup (invocation_keys trace) /\
     forall key, In key (invocation_keys trace) -> ~ In key used.
 
-  (** ** The dependency frontier (WSC edit, 2026-09-28)
+  (** ** The dependency frontier
 
-      The scheduler of the paper's [Step] rule emits the events of the
+      The scheduler of the rule [Step] of the paper (§ sec:imp; Fig.
+      fig:impl-module-core of the TR) emits the events of the
       active continuations from a frontier that respects exactly three
       kinds of predecessor constraints between events of one thread:
 
@@ -218,7 +219,7 @@ Module RelaxedModuleSemantics.
       Every other pair is unconstrained.  In particular an invocation may
       overtake a response it does not depend on, and a response may be
       emitted as soon as its own invocation has been.  [select_frontier]
-      above is the previous, positional frontier: it is recovered by
+      above is the positional frontier: it is recovered by
       tagging every invocation with all handles resolved before it, and is
       strictly more restrictive ([select_frontier_tagged_of_positional]). *)
 
@@ -532,7 +533,7 @@ Module RelaxedModuleSemantics.
   End ModuleSemantics.
 
 
-  (** ** Module transitions over the dependency frontier (WSC edit) *)
+  (** ** Module transitions over the dependency frontier *)
 
   Record TaggedModuleConfig {E F}
       (VE : RelaxedLTSSpec.LTS E) : Type := {
@@ -572,7 +573,8 @@ Module RelaxedModuleSemantics.
     Context (VE : RelaxedLTSSpec.LTS E).
     Context (M : RelaxedModuleImpl E F).
 
-    (** [Inv], [Step] and [Ret] of the paper, with [Step] emitting from the
+    (** [Inv], [Step] and [Ret] of Fig. fig:impl-module-core of the TR,
+        with [Step] emitting from the
         dependency frontier and erasing the tag as the event enters the
         global trace. *)
     Inductive module_step_tagged :

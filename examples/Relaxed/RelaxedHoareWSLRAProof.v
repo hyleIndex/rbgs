@@ -2,10 +2,9 @@
       (WS) client over the LRA SeqLock specification, the main theorems,
       and their corollaries for the executions
 
-    Plan: [.rocq-review/tasks/RLHL-ws-lra.md], step 3.  The program
-    ([RelaxedHoareWSLRAProg]) and the invariant, relations, footprint,
-    postcondition and kit ([RelaxedHoareWSLRAInv]) are used unchanged;
-    this file only adds.  "RLHL in full": the method of every participant
+    The program ([RelaxedHoareWSLRAProg]) and the invariant, relations,
+    footprint, postcondition and kit ([RelaxedHoareWSLRAInv]) are used
+    unchanged.  The method of every participant
     is a [MethodProvable] derivation through [run_method_provable] (hence
     [rp_run] and [RProvable_coind]), entered by
     [RelaxedHoareWSLRAInv.ws_run_provable].  There is no direct
@@ -97,8 +96,7 @@
       ([chunks_ok]).
 
     ** Use of the Inv kit
-    - Every kit lemma is used as stated; no corrected variant is needed.
-      Every return goes through [Qws] directly, with no escape ([QwsO],
+    - Every kit lemma is used as stated.  Every return goes through [Qws] directly, with no escape ([QwsO],
       [qwso_ret]).  [ready_inst] and [no_other_prot] are used inside the
       kit ([ivs_write]).
     - The slot layout and guarantees are those of the Inv header ("For
@@ -130,13 +128,16 @@
         against the same [EI δF] at [si = slx], and
         [RelaxedHoareWSLRAComp.ws_over_sllra_of_absorb] composes the two
         by semantic layering ([RelaxedHoareLayer.ModLTS]), the analogue of
-        the paper's vertical composition (Prop
-        prop:vertical-composition), under the absorption inclusion for
-        [EI δF] (the first inclusion of the paper's Thm thm:ei-absorb).
+        the paper's vertical composition
+        (Prop. [prop:vertical-composition]), under the absorption
+        inclusion for [EI δF] (the first inclusion in the proof of
+        Thm. [thm:ei-absorb] of the TR).  The same composition with the
+        ticket-lock SeqLock module of §[app:rlhl-lra-ws] of the TR is
+        [RelaxedHoareSLTKOOTA.ws_over_sltk_of_absorb].
       - The conclusion is copy-cat inclusion ([RCompLin]) into the weak
         specification [VF_WS], a transition system that constrains each
-        response by the published values.  The weak specification is
-        tight: the module does not meet the strong one
+        response by the published values.  The module does not meet the
+        strong specification
         ([RelaxedHoareWSLRAComp.ws_not_strong]: [ws_exec_b] is not a
         copy-cat trace over [VF_WS_strong]).
       - The interface link is proved at the level of the step machine:
@@ -145,13 +146,15 @@
         [M2w slx twn]).
       - The order facts of Part 3 are proved for this call pattern, for
         any number of scans.
-    - P: paper Fig. fig:overview-composition (WS client), Sec. 6.2 (the
-      weak-not-strong outcome); the technical report, App. app:rlhl-lra-ws
-      (Appendix/rlhl-lra-seqlock.tex), which states [ws_main] and
+    - P: Fig. [fig:overview-composition] of the paper (WS client),
+      §[sec:vlhl-writesnapshot] (the weak-not-strong outcome);
+      §[app:rlhl-lra-ws] of the TR, which states [ws_main] and
       [ws_complin] for every number of threads and every overlay
       relation.  The rules are the mechanized RLHL of [RelaxedHoare], in
       the run-interpreter form of [RelaxedHoareRun].
-    - R: task RLHL-ws-lra (author request 2026-11-10). *)
+    - R: the write-snapshot client of Fig. [fig:overview-composition] is
+      RLHL-verified against the weak specification, for every number of
+      threads and every overlay relation. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia Relations.Relation_Operators.
 Require Import models.EffectSignatures.

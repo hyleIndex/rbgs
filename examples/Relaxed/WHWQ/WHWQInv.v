@@ -1,10 +1,10 @@
 (** * WHWQInv: invariant, rely, guarantee, footprints and the side fields of
       the RLHL proof of the weak Herlihy–Wing queue
 
-    Task WHWQ (.rocq-review/tasks/WHWQ.md), phase P6.  The program is
+    The program is
     [WHWQProg.Mwhw]; the underlay presentation is the handle-linear
     [VE := EIhl δRC]; the overlay presentation is [VF := POQueueRD positive]
-    (decision C7: [POQueueR] with abandoned dequeues).  This file states
+    ([POQueueR] with abandoned dequeues).  This file states
     the invariant [Iq], the rely [Rq], the guarantee [Gq], the footprints
     [Oq] and the postcondition [Qq], proves the fields of [RLHL2Hyps] other
     than [h_sem], and the per-event maintenance and stability lemmas that
@@ -50,7 +50,7 @@
       out, fixed by [EI] at the invocation) is non-zero takes [AInv] and
       [ARet] ([poq_mark_garbage] of that slot's vertex), whatever result
       the call committed; the emission of the last [xchg] of the call's
-      ghost entries with a zero record takes [poqrd_dead] (decision C7).
+      ghost entries with a zero record takes [poqrd_dead].
 
     ** Rely and guarantee
 
@@ -69,14 +69,14 @@
     handles, the last one an [xchg] (a dequeue returns after an
     [xchg]).  [Qq k op r]: [k] is at [ls_linr op r].
 
-    ** Scope (review gate 4, WHWQ-g4-3)
+    ** Scope
 
     - Underlay: the handle-linear [EIhl δRC].  The underlay word is a run
       of the sequential register file, with effects at invocation.  Every
       weak behaviour comes from the module frontier: the semi-independence
-      of [ERC], decisions D2′ and D3′ (review gate 3, WHWQ-g3-1).
+      of [ERC], choices D2′ and D3′ of [WHWQSpec].
     - Overlay: the presentation [POQueueRD], which also accepts dead
-      dequeues (decision C7).  A complete, well-formed path of
+      dequeues.  A complete, well-formed path of
       [POQueueRD] from [poqr_init] takes no dead step: it is a path of
       [POQueueR] ([POQueueRD.poqrd_complete_path]).
     - [I(enq, deq)] enters the proof in exactly two places.  One is the
@@ -89,7 +89,7 @@
       [POQueueRSound.poqr_sound]).
 
     No axiom is used: every result is closed under the global context
-    ([Print Assumptions]; task log). *)
+    ([Print Assumptions]). *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia Relations.Relation_Operators.
 Require Import Stdlib.FSets.FMapPositive.

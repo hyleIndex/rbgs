@@ -4,8 +4,9 @@
     each operation.  It must admit a witness that lists the operations in
     strictly increasing stamp order, is legal for the specification, and
     increases the stamp along every relaxed-happens-before edge
-    (Def. 2.1).  [rel_lin_iff_rhb_stamping] shows that such a stamping
-    exists exactly when the trace is relaxed linearizable in the sense of
+    (Def. def:relaxed-hb).  [rel_lin_iff_rhb_stamping] shows that such a
+    stamping exists exactly when the trace is relaxed linearizable in the
+    sense of
     [RelaxedTraceLin.rel_lin].
 
     Two further facts: only the order of stamps matters

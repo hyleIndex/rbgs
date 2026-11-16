@@ -58,7 +58,8 @@
     [k = (t, h)]: [G k] covers the steps of [k] itself (its underlay
     events and its return-time linearization steps), [R k] covers
     everything other calls do while [k] is active: calls of other threads
-    (the paper's [R_tau]) and other calls of the same thread ([R_alpha]).
+    and other calls of the same thread (one rely and one guarantee per
+    call, as in Thm. thm:rlhl-sound).
     The call's own events are never in [R k]; when the tagged scheduler
     reorders them, they are handled as interference inside the call (see
     [RelaxedHoareDag.v]).  [R] and [G] are kept abstract.
@@ -166,8 +167,9 @@
     same thread has already invoked.  Instances therefore use an
     underlay presentation that is handle-linear ([HandleLinear] below):
     an invocation of a key that is already invoked is disabled.  This is
-    the paper's condition on plays (Appendix/gamemodel.tex:19, "no two
-    moves with the same polarity and the same future handle"),
+    the paper's condition on plays (App. app:seq-games: a sequence
+    respects handles when no two of its moves have the same kind and the
+    same handle),
     [ViewLHL.VT] satisfies it ([RelaxedHoareSpec.vt_handle_linear]), and
     every [VE] has a handle-linear presentation with the same module
     traces ([RelaxedHoareCompLinSpec.HL], [RelaxedHoareCompLinSpec.hlift]).
@@ -221,13 +223,9 @@
     the cross-call constraint of the Coq scheduler ([tagged_can_cross]
     between events of different calls of one thread: (F2) between pending
     invocations), for every older call of the same thread in the module
-    queue.  The paper's cross-invocation clause
-    (Appendix/programlogic.tex:286) quantifies over [event^P(c(π'))], the
-    P-moves of the E-side play of an older active call; by the polarity
-    convention (Appendix/gamemodel.tex:171 and :346: [λ_E(e(a)) = O] and
-    [λ_{A⊸B} = dual(λ_A) + λ_B]) these are exactly the pending underlay
-    invocations, so the paper and the ghost constrain the same
-    events. *)
+    queue.  The paper presents this proof state, with the ghost frontier
+    of committed, unemitted underlay invocations ordered by the age of
+    the calls of each thread, in § sec:rlhl-model. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.PArith.PArith.
@@ -580,8 +578,9 @@ Module RelaxedHoareBase.
       The per-call triple over the proof state [State VE * Poss VF] (no
       ghost), as [RelaxedHoareBase.Iter1.MethodSem].
       [methodsem_of_iter1] below embeds it into [MethodSem];
-      [RelaxedHoareChecks.Counter.counter_methodsem_unsat] shows that the
-      ghost makes [MethodSem] strictly easier to satisfy. *)
+      [RelaxedHoareChecks.Counter.counter_methodsem_unsat] and
+      [counter_methodsem] show that the ghost makes [MethodSem] strictly
+      easier to satisfy. *)
 
   Module Iter1.
     Definition PState {E F : RelaxedSig.t} (VE : LTS E) (VF : LTS F) : Type :=
@@ -898,8 +897,9 @@ Module RelaxedHoareBase.
       ([hl_fresh]).  Along every path of a handle-linear [VE] each key is
       therefore invoked at most once
       ([RelaxedHoareSpec.hl_path_inv_unique]), which is the invocation half
-      of Appendix/gamemodel.tex:19 ("no two moves with the same polarity
-      and the same future handle") and of [PrefixView.wf].  [used] cannot
+      of the handle discipline of App. app:seq-games (a sequence respects
+      handles when no two of its moves have the same kind and the same
+      handle) and of [PrefixView.wf].  [used] cannot
       be chosen trivially: [fun _ _ => False] violates [hl_inv_used] and
       [fun _ _ => True] violates [hl_fresh] as soon as [VE] has an
       invocation step.  [ViewLHL.VT] is handle-linear with [used] = "the

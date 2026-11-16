@@ -2,20 +2,18 @@
       writer (WRd, cached [v]) over COH with barriers, for every instance
       and every written pair
 
-    Plan: .rocq-review/tasks/RLHL-seqlock.md, task .6, with its Addenda
-    (RS-1: WRd only; Addendum 2: "RLHL in full", every method a
-    [MethodProvable] derivation through [run_method_provable]/[rp_run];
-    Addendum 3: option B, the main theorem over [EIhlv := Log (EIhl δS)]).
-    The program and the frozen invariant, rely, guarantee, footprint and
-    postcondition are those of [RelaxedHoareSL2Prog] and
-    [RelaxedHoareSL2Inv]; nothing there is changed.
+    Every method is a [MethodProvable] derivation through
+    [run_method_provable]/[rp_run], and the main theorem is over
+    [EIhlv := Log (EIhl δS)].  The program and the invariant, rely,
+    guarantee, footprint and postcondition are those of
+    [RelaxedHoareSL2Prog] and [RelaxedHoareSL2Inv].
 
     The writer [wnext i vx vy] (call indices 0-6):
     [v <- rd Sq_i; wr Sq_i (v+1) [dix 0]; wmb; wr Sx_i vx; wr Sy_i vy;
      wmb; wr Sq_i (v+2) [dix 0]], run by [M2w rc si tw] on thread [tw i]
     (single writer per instance, P1).  It is the single-writer seqcount
-    whose closing increment reuses the opening read (author decision on
-    M-23, research-intent §8).  Its linearization point is the emission
+    whose closing increment reuses the opening read.  Its linearization
+    point is the emission
     of [wr Sq_i (v+1)] ([isl_wr_lp]).
 
     ** Main results
@@ -36,12 +34,12 @@
       [liftGLk Rsl], [liftGLk Gsl], postcondition [liftA Qsl], footprint
       [Osl].  These are exactly the [I], [R], [G] that the [Hprov]
       premise of [RelaxedHoareLog.rlhl2_eihlv_of_provable] expects for
-      [I := Isl], [R := Rsl], [G := Gsl]: no mismatch.
+      [I := Isl], [R := Rsl], [G := Gsl].
       [write_other_provable_v] (writes on [t <> tw i], [div]) and
       [write_fits_eihlv] (every write, every thread, in [Hprov]'s
       [∃ Ω Q] shape) complete the write half.
-    - [rlhl2_v_of_reads]: the combination step of task .7, checked by
-      type: lifted read derivations (its premise) together with
+    - [rlhl2_v_of_reads]: the combination step, checked by type: lifted
+      read derivations (its premise) together with
       [write_fits_eihlv] and the side fields of [RelaxedHoareSL2Inv]
       ([gsl_rsl], [invoke_rely], [return_rely], [isl_ok], [isl_init])
       instantiate [rlhl2_eihlv_of_provable]: [RLHL2Hyps] over [EIhlv δS]
@@ -50,7 +48,7 @@
       [RelaxedHoareSL2Read.read_provable_v]
       (whose [IslV]/[RslV]/[GslV] are by definition the [liftIV]/[liftGLk]
       combinators of the premise): kernel-checked as
-      [RelaxedHoareSL2Read.rlhl2_v_of_reads_inst] (review m-68).  The
+      [RelaxedHoareSL2Read.rlhl2_v_of_reads_inst].  The
       main theorem is [RelaxedHoareSL2Read.sl2_main], through
       [RelaxedHoareSL2InvLog.sl2rd_v_of_methods].
 
@@ -124,8 +122,8 @@
     of the responses of calls 1-5).
 
     ** [rp_run] on a multi-call body
-    This file is the first multi-call use of [rp_run] (plan §3).  The
-    derivation meets its premises as follows.
+    The derivation meets the premises of [rp_run] on this multi-call
+    body as follows.
     - [RunCallOK] asks [NewSlotOK] of the invocation slot in the half
       context [Γ ++ [si h]], which is not a [RunCtx]; [dprec_run] and the
       order facts are stated for run contexts.  The derivation builds the
@@ -152,18 +150,18 @@
 
     ** K / S / P / R
     - K: all 61 [Lemma]/[Theorem] results of this file are closed under
-      the global context (Print Assumptions, Rocq 9.3.0), among them
+      the global context (Print Assumptions, Rocq 9.2), among them
       [write_provable], [write_provable_v], [write_other_provable_v],
       [write_fits_eihlv] and [rlhl2_v_of_reads].  No axiom, no
       [vm_compute]/[native_compute].
     - S: [write_provable] is a derivation for the write on its writer
-      thread, for every [rc], [si], [tw], [i], [vx], [vy], with the frozen
+      thread, for every [rc], [si], [tw], [i], [vx], [vy], with the
       [Isl]/[Rsl]/[Gsl]/[Osl]/[Qsl]; [write_provable_v] is its lift
       (admissibility of the existing rules, no log fact used).  With the
-      read derivation (task .5, [RelaxedHoareSL2Read.read_provable_v])
+      read derivation ([RelaxedHoareSL2Read.read_provable_v])
       they give soundness, copy-cat inclusion and relaxed linearizability
       through [method_sound] and [RelaxedHoareLog.rlhl_complin_eihlv]
-      (task .7, [RelaxedHoareSL2Read.sl2_main], [sl2_complin],
+      ([RelaxedHoareSL2Read.sl2_main], [sl2_complin],
       [sl2_rel_lin]).  [rlhl2_v_of_reads] has the read derivations as a
       hypothesis, which [read_provable_v] discharges for every
       [si ⊇ slRA] ([RelaxedHoareSL2Read.rlhl2_v_of_reads_inst]).  Scope:
@@ -179,21 +177,14 @@
         lifted invariant [liftIV δS δF Isl] and the same lifted rely and
         guarantee, so this lift fits the same [RLHL2Hyps] (as used by
         [RelaxedHoareSL2Read.sl2_main]) with no re-derivation.
-    - P: the seqcount SeqLock over COH with barriers of the technical
-      report, App. sec:rlhl-seqlock (Appendix/rlhl-presentation.tex,
-      Building the Writer Proof; Thm. thm:seqlock).  The rules used are
-      the mechanized RLHL of [RelaxedHoare] (related to the printed rules
-      of Appendix/programlogic.tex by the table in the header of
-      [RelaxedHoare], M-21), in
-      the run-interpreter form of [RelaxedHoareRun] (review m-66); the
-      history presentation restores the underlay projection of the
-      paper's proof state (Appendix/programlogic.tex:530; :579, rule
-      EStep; lines as in async-ccal commit 4a2db8e1, 42 higher than in
-      01484091).
-    - R: the writer half of the COH-model example asked for at
-      popl2027-reviews.md:215; the reader (.5) and the assembly (.7) are
-      in [RelaxedHoareSL2Read], whose header gives the status against
-      that concern. *)
+    - P: the seqcount SeqLock over COH with barriers of
+      §[sec:rlhl-seqlock] of the TR (its subsection "Building the Writer
+      Proof"; Thm. [thm:seqlock]).  The rules used are the mechanized
+      RLHL of [RelaxedHoare], in the run-interpreter form of
+      [RelaxedHoareRun]; the history presentation [EIhlv] is the logged
+      variant of §[app:rlhl-execution-records].
+    - R: the writer half of the SeqLock verified over COH with barriers;
+      the reader and the assembly are in [RelaxedHoareSL2Read]. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia Relations.Relation_Operators.
 Require Import models.EffectSignatures.
@@ -1255,7 +1246,7 @@ Module RelaxedHoareSL2Write.
     (** The write of [fW i vx vy] by its writer [tw i]: a syntactic
         derivation through [sl2_write_run_provable] (hence
         [run_method_provable], [rp_run], [RProvable_coind]), over
-        [VE := EIhl δS], with the frozen [Isl], [Rsl], [Gsl], [Osl] and the
+        [VE := EIhl δS], with the [Isl], [Rsl], [Gsl], [Osl] and the
         postcondition [Qsl]. *)
     Theorem write_provable :
       MethodProvable IS RS GS (M2w rc si tw) (tw i) (fW i vx vy) (fun h => Osl rc tw (tw i) (fW i vx vy) h)
@@ -1307,8 +1298,8 @@ Module RelaxedHoareSL2Write.
     Qed.
   End Write.
 
-  (** The combination step of task .7, checked by type: given lifted
-      derivations of the reads (the premise, task .5), the write
+  (** The combination step, checked by type: given lifted
+      derivations of the reads (the premise), the write
       derivations of this file and the side fields of
       [RelaxedHoareSL2Inv] (over [EIhl δS]) instantiate
       [RelaxedHoareLog.rlhl2_eihlv_of_provable] for the guarded module

@@ -1,9 +1,10 @@
 (** * Load buffering as a futures trace, and the blocking runs of [ViewLift] over SC memory (x86-TSO, ARMv8)
 
-    [lb_rel_lin]: load buffering as a futures trace (thread 1 invokes the
-    write without waiting for the read) is relaxed linearizable, verified
-    by a timeline possibility run of [ViewPossibility] with all writes
-    appended.  The overlap does the work of a promise.  No blocking run
+    [lb_rel_lin]: for the instance [TPA], whose table [cdep] orders
+    exactly the same-location pairs and in which nothing synchronizes,
+    load buffering as a futures trace (thread 1 invokes the write without
+    waiting for the read) is relaxed linearizable, verified by a timeline
+    possibility run of [ViewPossibility] with all writes appended.  The overlap does the work of a promise.  No blocking run
     has this outcome, for any tables ([no_lb]).
 
     The blocking runs.  [ViewLift] over the SC memory with two locations
@@ -25,8 +26,9 @@
       is a run only if a read of [x] does not order a later read of [y]
       in the same thread.  Then message passing ([y = 1; x = 1 || r1 = x;
       r2 = y] with [r1 = 1], [r2 = 0]) is a run as well, which x86-TSO
-      forbids.  So no table makes [VL] both complete for n6 and precise
-      for message passing.  The cause is store forwarding: under TSO a
+      forbids.  So, when nothing synchronizes ([TPn d]), no dependency
+      table makes [VL] both complete for n6 and precise for message
+      passing.  The cause is store forwarding: under TSO a
       thread reads its own write before the write is visible to others,
       and the later read need not follow the write. *)
 

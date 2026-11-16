@@ -21,9 +21,10 @@
       transfer to the SC memory and to [VL MemP].
 
     The simulations run from the atomic memories to [VMemTSO].  [VMemTSO]
-    raises an error ([error_mwrite_racy]) while another thread's write to
-    the same location is pending; [SC MemP] and [VL MemP] are atomic
-    LTSs, with at most one pending call at a time. *)
+    raises an error ([error_mwrite_racy]) on an invocation of [mwrite]
+    while another thread's [mwrite] to the same location is pending; the
+    errors of [SC MemP] and [VL MemP] ([AtomicLTS.AError]) arise in idle
+    states. *)
 
 Require Import Stdlib.PArith.PArith.
 Require Import Stdlib.Lists.List.

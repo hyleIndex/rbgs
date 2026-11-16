@@ -1,7 +1,7 @@
 (** * WHWQDeq: the RLHL derivation of the dequeue of the weak
       Herlihy–Wing queue, and T4
 
-    Task WHWQ (.rocq-review/tasks/WHWQ.md), phase P7.  The invariant,
+    The invariant,
     rely, guarantee, footprints and postcondition are those of
     [WHWQInv]; nothing there is changed.  The derivation goes through
     [RelaxedHoareRun.run_method_provable], hence [rp_run].  Results:
@@ -76,7 +76,7 @@
       [iq_xchg_dead] itself does not require the [xchg] to be the last
       pending invocation.
     - The derivation uses the hand-written κ tags of the [xchg]s (tag
-      policy in [WHWQProg]; review gate 4, WHWQ-g4-2).  The edges from the
+      policy in [WHWQProg]).  The edges from the
       previous response and the status edge ([EkPrev], [EkStatus]) are
       tag edges. *)
 

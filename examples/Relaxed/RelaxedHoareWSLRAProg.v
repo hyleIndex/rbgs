@@ -1,9 +1,8 @@
 (** * RelaxedHoareWSLRAProg: the program layer of the write-snapshot (WS)
       client over the LRA SeqLock specification
 
-    Plan: [.rocq-review/tasks/RLHL-ws-lra.md], step 1 (author request
-    2026-11-10: the WS client of the paper, Fig. fig:overview-composition,
-    on top of the LRA SeqLock of [RelaxedHoareSLLRAProg]).  This file holds
+    The WS client of the paper, Fig. [fig:overview-composition], on top of
+    the LRA SeqLock of [RelaxedHoareSLLRAProg].  This file holds
     the definitions and the execution-level facts on which the RLHL
     derivation ([RelaxedHoareWSLRAProof.ws_main], [ws_complin]) and the
     refutation of the strong specification ([RelaxedHoareWSLRAComp]) are
@@ -74,7 +73,8 @@
       - [ws_exec_b]: [n = 2]; threads 1 and 2 call [ws a] and [ws b],
         overlapping; they return [[a]] and [[b]].  With [a <> b] the
         results are incomparable ([ws_b_incomparable]): the weak, not the
-        strong, outcome (paper Sec. 6.2; the trace is not a copy-cat trace
+        strong, outcome (§[sec:vlhl-writesnapshot] of the paper; the
+        trace is not a copy-cat trace
         over the strong specification,
         [RelaxedHoareWSLRAComp.ws_b_not_strong]).  Thread 1's read of
         instance 2 is emitted before its own write of instance 1 (an
@@ -99,21 +99,20 @@
       response returns exactly the published set) and the negative
       [ws_not_strong] are in [RelaxedHoareWSLRAComp], with the
       composition with the SeqLock module (under the absorption inclusion
-      of the paper's Thm thm:ei-absorb).
+      in the proof of Thm. [thm:ei-absorb] of the TR).
     - Dependency policy.  The step machine issues every call untagged
       ([wsnext_shape]): the source compiled under the dependency policy
       [ctrlops_SL ⊆ {fW}] of the SeqLock interface, in which no read is
       control-ordered.  This is the analogue of the paper's
-      [ctrlops_Mem = {wrt}] (Appendix app:impl-sources,
-      implementation-details.tex:106).  The write is the first call of a
-      method, so its control dependency is empty and it is untagged under
-      every policy.
+      [ctrlops_Mem = {wrt}] (§[app:impl-sources] of the TR).  The write
+      is the first call of a method, so its control dependency is empty
+      and it is untagged under every policy.
     - The underlay [EI δF] is one atomic pair register per instance, with
       the effect at the invocation: a read returns the pair that is
       current at its invocation.  In [ws_exec_b] the weak outcome arises
       from a read passing the caller's own write (a store-buffering
       reordering, [ws_exec_c]); in the paper's view-based SeqLock it
-      arises from stale reads (Sec. sec:vlhl-writesnapshot;
+      arises from stale reads (§[sec:vlhl-writesnapshot];
       [examples/View/WSSeqLockNotStrong]).
     - The executions fix [n] and the threads; values and [si] are
       generic.
@@ -127,10 +126,12 @@
       is closed under the global context ([Print Assumptions], Rocq
       9.2.0, 2026-11-10).
     - S: as listed above.
-    - P: paper Fig. fig:overview-composition (WS client), Sec. 6.2 (the
-      weak-not-strong outcome); the technical report, App. app:rlhl-lra-ws
-      (Appendix/rlhl-lra-seqlock.tex).
-    - R: task RLHL-ws-lra (author request). *)
+    - P: Fig. [fig:overview-composition] of the paper (WS client),
+      §[sec:vlhl-writesnapshot] (the weak-not-strong outcome);
+      §[app:rlhl-lra-ws] of the TR.
+    - R: the write-snapshot client of Fig. [fig:overview-composition]
+      runs over the SeqLock
+      interface, and its overlapping callers reach the weak outcome. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia.
 Require Import models.EffectSignatures.
@@ -647,7 +648,7 @@ Module RelaxedHoareWSLRAProg.
                         | RelaxedModuleSemantics.OverlayEvent _ => []
                         end) evs.
 
-  (** ** Part 7. Executions over [EI δF] (the go/no-go item) *)
+  (** ** Part 7. Executions over [EI δF] *)
 
   Local Abbreviation VE := (RelaxedHoareSpec.EI (F := F2 slx) δF).
 
@@ -697,7 +698,9 @@ Module RelaxedHoareWSLRAProg.
       before thread 1's write [w1].  In the execution, thread 1's read of
       instance 2 overtakes its own write of instance 1 (different
       instances: [slx]; the read is untagged), so [r12] precedes [w1]
-      against program order. *)
+      against program order.  The outcome needs such a pass: without one,
+      [w1 < r12 < w2 < r21 < w1] is a cycle (§[app:rlhl-lra-ws] of the
+      TR). *)
 
   Definition ws_b_trace (si : WSOp -> WSOp -> Prop) (a b : nat) : list (ThreadEvent (F_WS si)) :=
     [Build_ThreadEvent 1%positive (@InvEv (F_WS si) 0 (ws a));

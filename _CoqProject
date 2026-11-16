@@ -198,7 +198,7 @@ examples/Relaxed/RelaxedHoareSL2Inv.v
 examples/Relaxed/RelaxedHoareSL2InvLog.v
 examples/Relaxed/RelaxedHoareSL2Write.v
 examples/Relaxed/RelaxedHoareSL2Read.v
-# RLHL SeqLock over per-instance LRA memory (task RLHL-seqlock-lra, .rocq-review/tasks/RLHL-seqlock-lra.md)
+# RLHL seqcount SeqLock over per-instance LRA memory; the cross-instance relation, the writer guard and the trace-level message-passing result of App. K
 examples/Relaxed/RelaxedHoareSLLRAProg.v
 examples/Relaxed/RelaxedHoareSLLRAExec.v
 examples/Relaxed/RelaxedHoareSLLRAInv.v
@@ -206,13 +206,13 @@ examples/Relaxed/RelaxedHoareSLLRAInvLog.v
 examples/Relaxed/RelaxedHoareSLLRAWrite.v
 examples/Relaxed/RelaxedHoareSLLRARead.v
 examples/Relaxed/RelaxedHoareSLLRAMP.v
-# Write-snapshot over the LRA SeqLock specification (task RLHL-ws-lra, .rocq-review/tasks/RLHL-ws-lra.md)
+# Write-snapshot, LB and OOTA clients over the LRA SeqLock specification (App. K)
 examples/Relaxed/RelaxedHoareWSLRAProg.v
 examples/Relaxed/RelaxedHoareWSLRAInv.v
 examples/Relaxed/RelaxedHoareWSLRAProof.v
 examples/Relaxed/RelaxedHoareWSLRAComp.v
 examples/Relaxed/RelaxedHoareSLLRAOOTA.v
-# RLHL SeqLock of Fig. 4 over per-instance LRA memory with fetch-and-add, ticket lock inlined (task RLHL-seqlock-ticket-lra, .rocq-review/tasks/RLHL-seqlock-ticket-lra.md)
+# RLHL SeqLock of Fig. 4 over per-instance LRA memory with fetch-and-add, ticket lock inlined (App. K)
 examples/Relaxed/RelaxedHoareSLTKProg.v
 examples/Relaxed/RelaxedHoareSLTKExec.v
 examples/Relaxed/RelaxedHoareSLTKInv.v
@@ -222,7 +222,7 @@ examples/Relaxed/RelaxedHoareSLTKInvLog.v
 examples/Relaxed/RelaxedHoareSLTKRead.v
 examples/Relaxed/RelaxedHoareSLTKMP.v
 examples/Relaxed/RelaxedHoareSLTKOOTA.v
-# Weak Herlihy-Wing queue over RCMem (task WHWQ, .rocq-review/tasks/WHWQ.md)
+# Weak Herlihy-Wing queue over RCMem (App. I)
 examples/Relaxed/WHWQ/WHWQSpec.v
 examples/Relaxed/WHWQ/POQueueR.v
 examples/Relaxed/WHWQ/POQueueRWitness.v
@@ -236,14 +236,14 @@ examples/Relaxed/WHWQ/WHWQProof.v
 examples/Relaxed/WHWQ/WHWQDeq.v
 examples/Relaxed/WHWQ/WHWQTop.v
 
-# View-based (timestamped) specifications and proofs, ported from CSL-Lin
+# View-based (timestamped) specifications and proofs, ported from XXXXXXX
 examples/View/ViewSpecs.v
 examples/View/LegacyNotations.v
 examples/View/ExchangerTSO.v
 examples/View/TryStackTSO.v
 examples/View/SeqLockTSO.v
 examples/View/EBStackTSO.v
-# The CSL-Lin view specifications as ViewLift instances; EB stack and SeqLock over derived underlays
+# The XXXXXXX view specifications as ViewLift instances; EB stack and SeqLock over derived underlays
 examples/View/ViewLiftCAS.v
 examples/View/ViewLiftMem.v
 examples/View/EBStackViewLift.v
@@ -269,7 +269,7 @@ examples/View/WSSeqLockProof.v
 examples/View/WSSeqLockTower.v
 examples/View/WSSeqLockNotStrong.v
 
-# Buffered memory and its declarative characterization (Appendix L)
+# Buffered memory and its declarative characterization (App. F)
 memory/Prelude.v
 memory/Cell.v
 memory/Tensor.v
@@ -285,5 +285,5 @@ memory/TSO.v
 memory/ARMDecl.v
 memory/Litmus.v
 
-# Artifact checks: Print Assumptions for every mechanized result of the paper, in paper order (ARTIFACT.md)
+# Artifact checks: Print Assumptions for every result of the claim map of ARTIFACT.md, in paper order
 examples/ArtifactChecks.v

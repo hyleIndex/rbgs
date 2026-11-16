@@ -8,7 +8,7 @@
     proves the facts the paper uses about it:
 
     - with [Pc] identically true it is the specification tensor of
-      Def. def:spec-tensor (ordinary projection);
+      Def. def:tensor-spec (ordinary projection);
     - it is commutative, and associative and unital whenever [Pc] is
       closed under projection, so that the iterated tensor
       [⊗_{ℓ ∈ Locs} VBuf_ℓ] does not depend on the bracketing or on the
@@ -25,15 +25,17 @@
       [VBuf_x ⊗_True VBuf_y] that is not in [V_RC[{x,y}]]; and the
       difference survives hiding: [Litmus.MP.hidden_tensor_is_not_a_product]
       (message passing with release/acquire) exhibits a trace of
-      [ν_RC[{x}] ⊗_True ν_RC[{y}]] that is not in [ν_RC[{x,y}]], so the
-      hidden specification of the composite memory is the tensor of its
-      cells through the contract, [hide(⊗_{Pc} VBuf_ℓ)] ([nu_big]).
+      [ν_RC[{x}] ⊗_True ν_RC[{y}]] that is not in [ν_RC[{x,y}]]: the
+      hidden specification of the composite memory,
+      [hide(⊗_{Pc} VBuf_ℓ)] ([nu_big]), applies the contract before
+      hiding, and the tensor of the hidden cells contains traces outside
+      it.
 
     Location sets are decidable predicates [Loc -> bool]; a trace is
     "over" a set when all of its blocks are at locations in the set, and
     [proj_set A s] is the projection [s↾A].  The equations below hold for
-    every pair of location sets, overlapping ones included; the intended
-    reading of Def. mem:def:tensor takes the two factors disjoint. *)
+    every pair of location sets, overlapping ones included;
+    Def. mem:def:tensor takes the two factors disjoint. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Bool.Bool.
@@ -261,7 +263,7 @@ Module Tensor.
         (nuA nuB : trace -> Prop) (s : trace) : Prop :=
       over (lunion A B) s /\ Pc s /\ nuA (proj_set A s) /\ nuB (proj_set B s).
 
-    (** The specification tensor of Def. def:spec-tensor (ordinary
+    (** The specification tensor of Def. def:tensor-spec (ordinary
         projection, no contract). *)
     Definition spec_tens (A B : lset) (nuA nuB : trace -> Prop) (s : trace) : Prop :=
       over (lunion A B) s /\ nuA (proj_set A s) /\ nuB (proj_set B s).

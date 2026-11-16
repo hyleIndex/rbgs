@@ -147,8 +147,9 @@
       step [δ] is thread-independent.
     - [TErr] is tagged with the overlay key and operation of the call
       that erred.
-    - The implementation side ends at its first error marker; the
-      closure licenses every continuation of an error prefix ([MTracesE]).
+    - The implementation side ends at its first error marker
+      ([MTracesE]); the closure licenses every continuation of an error
+      prefix ([RTracesClosed]).
     - Licensing is existential over copy-cat runs, as in CompLin: a
       trace is licensed if *some* copy-cat run of a prefix errs.
       [cc_license_*] use a state-independent [bad]: every invocation of

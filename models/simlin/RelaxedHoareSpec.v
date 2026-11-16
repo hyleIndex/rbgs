@@ -1,30 +1,29 @@
 (** * RLHL, part 5: underlay and overlay presentations for the end-to-end theorems
 
-    Two library facts for the end-to-end theorems of RLHL-2/3
-    ([RelaxedHoareGSim]), decided by the author on the iteration-2 review
-    (research-intent §8, M-16 and M-17).  Nothing here changes the
-    triple or [RLHL2Hyps].
+    Two library facts for the end-to-end theorems
+    ([RelaxedHoareGSim]).  Nothing here changes the triple or
+    [RLHL2Hyps].
 
     ** Part 1: handle-linear underlays ([RelaxedHoareBase.HandleLinear])
 
     - [hl_path_inv_unique]: along every path of a handle-linear LTS, each
       key [(thread, handle)] is invoked at most once, and never a key
       that is already used at the start of the path.  This is the
-      invocation half of [PrefixView.wf] and of Appendix/gamemodel.tex:19
-      ("no two moves with the same polarity and the same future handle").
+      invocation half of [PrefixView.wf] and of the paper's handle
+      discipline (App. app:seq-games: a sequence respects handles when no
+      two of its moves have the same kind and the same handle).
     - [vt_handle_linear]: the LTS of view traces [ViewLHL.VT nu], the
       complete underlay presentation of [ViewLHL.vlhl_sound], is
       handle-linear, with [used] = "the key is invoked in the view trace".
       The reason is [PrefixView.wf] (first clause), which every state of
       [VT] satisfies.
 
-    ** Part 2: effect-at-invocation specifications (M-17)
+    ** Part 2: effect-at-invocation specifications
 
-    The author decided (M-17) that RLHL-2 specifications take effect at
-    the abstract invocation (the style of [RelaxedHoareChecks.Counter]);
-    the same-thread order is then discharged through the ghost thread
-    frontier, not by helping.  Route (author decision M-20,
-    research-intent §8, implemented in RLHL-3a): [EI δF] is the overlay
+    The specifications of these theorems take effect at the abstract invocation (the
+    style of [RelaxedHoareChecks.Counter]); the same-thread order is
+    then discharged through the ghost thread frontier, not by helping.
+    Route: [EI δF] is the overlay
     of the copy-cat soundness theorem [RelaxedHoareCompLin.rlhl_complin]
     (every execution, complete or not); what copy-cat inclusion into
     [EI δF] means for complete traces is
@@ -39,8 +38,8 @@
     [RLHL2Hyps] for the counter
     ([RelaxedHoareChecks.CounterEI.EVE_not_handle_linear],
     [counter_ei_unsat]).  The stamp-based pair [VE := ViewLHL.VT nuE],
-    [VF := ViewLHL.VT nuF] with [Hsound := ViewLHL.vt_sound] (author
-    decision M-18) gives a complete-trace corollary.  [VT] accepts
+    [VF := ViewLHL.VT nuF] with [Hsound := ViewLHL.vt_sound] gives a
+    complete-trace corollary.  [VT] accepts
     dead-end prefixes in which a younger same-thread call responds first
     ([RelaxedHoareChecks.CounterRelLin.vt_junk],
     [vt_junk_not_rl_prefix]), and for the counter
@@ -70,7 +69,7 @@
     is the same fact in the vocabulary of [ViewLHL] ([sound_pres]), so
     [EI δ] is a sound overlay presentation for
     [ViewLHL.presentation_choice].  [HVF] stays an explicit hypothesis of
-    the RLHL-2 theorem; this lemma discharges it for every
+    [RelaxedHoareGSim.rlhl_rel_lin]; this lemma discharges it for every
     effect-at-invocation specification.
 
     Scope.  [EI δ] needs no decidable equality on handles or
@@ -294,7 +293,7 @@ Module RelaxedHoareSpec.
     Qed.
   End VTHL.
 
-  (** ** Part 2: effect-at-invocation specifications (M-17) *)
+  (** ** Part 2: effect-at-invocation specifications *)
 
   Section EI.
     Context {F : RelaxedSig.t} {St : Type}.

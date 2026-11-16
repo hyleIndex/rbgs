@@ -1,6 +1,6 @@
 (** * POQueueRSound: [POQueueR] is a sound overlay presentation of the FIFO queue
 
-    Task WHWQ (.rocq-review/tasks/WHWQ.md), phase P3.  Main result:
+    Main result:
 
     [poqr_sound : ViewLHL.sound_pres (νQ A) (POQueueR A) poqr_init]
 
@@ -39,7 +39,7 @@
       older enqueue with a younger dequeue is the semi-independent pair.
 
     Assumptions: the proof uses no axiom ([Print Assumptions poqr_sound]
-    reports none; task log). *)
+    reports none). *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Arith.PeanoNat.

@@ -1,7 +1,7 @@
 (** * POQueueRWitness: the linearization witness of a partial-order queue history
 
-    Task WHWQ (.rocq-review/tasks/WHWQ.md), phase P3, combinatorial core.
-    Nothing here mentions traces or LTSs.  [POQueueRSound] instantiates
+    The combinatorial core of [POQueueRSound].  Nothing here mentions
+    traces or LTSs.  [POQueueRSound] instantiates
     the section [Witness] with the facts it reads off a complete trace of
     [POQueueR].
 
@@ -27,7 +27,7 @@
     - [B_mon]: [db] is monotone in the position.
     - [B_pos]: no enqueue is invoked at a dequeue's position.
 
-    ** The witness (task brief, choice C4)
+    ** The witness
 
     - [Es]: the vertices removed by dequeues, in dequeue order, then the
       never-removed vertices in increasing order.

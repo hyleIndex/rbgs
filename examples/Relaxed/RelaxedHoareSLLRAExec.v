@@ -2,9 +2,6 @@
       per-instance LRA memory, relaxed-linearizable under [slx] and under
       no relation contained in [slRA]
 
-    Plan: [.rocq-review/tasks/RLHL-seqlock-lra.md] §3, the go/no-go item
-    [lbx_exec].
-
     ** Main results
     - [lbx_exec_mtraces si tw t1 t2]: for every overlay relation [si],
       writer map [tw] with [tw 1 = t2], [tw 2 = t1], and threads
@@ -29,8 +26,10 @@
       ([RelaxedHoareSL2Exec.lb2_not_rel_lin_gen]), every relation that
       admits the LB trace contains [(fR 2, fW 1 1 1)] or
       [(fR 1, fW 2 1 1)].  [RelaxedHoareSLLRAMP] shows that the
-      cross-instance (W, W) and (R, R) pairs of [slx] are needed as well
-      (message passing).
+      message-passing traces are relaxed-linearizable under no relation
+      contained in [slsi] ([RelaxedHoareSLLRAMP.mpx_summary],
+      [RelaxedHoareSLLRAMP.mpr_summary]), so a relation contained in
+      [slx] admits them only with a cross-instance (W, W) or (R, R) pair.
 
     Contrast: over SL2's shared memory with barriers the same trace is
     not a module trace ([RelaxedHoareSL2Read.lb2_not_trace_rd]).
@@ -47,9 +46,11 @@
       lemmas [lb2_rel_lin_slsi_gen], [lb2_not_rel_lin], [lb2_complete]
       are closed as well.
     - S: as above.
-    - P: the proposal's LB example (two SeqLocks over separate LRA
-      memories, composed side by side).
-    - R: reviewer W1. *)
+    - P: load buffering (Fig. [fig:decompose-po-variants] of the paper)
+      between two SeqLocks over separate LRA memories, composed side by
+      side.
+    - R: two SeqLocks, each over its own LRA memory, admit load
+      buffering in a complete module execution. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia.
 Require Import models.EffectSignatures.

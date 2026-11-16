@@ -1,11 +1,9 @@
 (** * RelaxedHoareSLLRAWrite: the RLHL derivation of the SeqLock writer
       over per-instance local release-acquire memory (LRA)
 
-    Plan: [.rocq-review/tasks/RLHL-seqlock-lra.md], §4 step 5 (write
-    half).  This file ports [RelaxedHoareSL2Write] to the program of
+    This file ports [RelaxedHoareSL2Write] to the program of
     [RelaxedHoareSLLRAProg] and the invariant, rely, guarantee, footprint
-    and postcondition of [RelaxedHoareSLLRAInv]; nothing there is
-    changed.  It imports neither [RelaxedHoareSLLRAInvLog] nor any other
+    and postcondition of [RelaxedHoareSLLRAInv].  It imports neither [RelaxedHoareSLLRAInvLog] nor any other
     SL2 file than [RelaxedHoareSL2Prog] (the reused overlay).
 
     The writer [wnext i vx vy] (call indices 0-4):
@@ -167,10 +165,11 @@
       among them [write_provable], [write_provable_v],
       [write_other_provable_v], [write_fits_eihlv] and
       [rlhl2_v_of_reads].  No axiom, no [vm_compute]/[native_compute].
-      The statements fit the Read port: [RelaxedHoareSLLRARead.sllra_main]
-      and [RelaxedHoareSLLRARead.rlhl2_v_of_reads_inst] are built on them.
+      [RelaxedHoareSLLRARead.sllra_main] and
+      [RelaxedHoareSLLRARead.rlhl2_v_of_reads_inst] are built on these
+      statements.
     - S: [write_provable] is a derivation for the write on its writer
-      thread, for every [si ⊇ slx], [tw], [i], [vx], [vy], with the frozen
+      thread, for every [si ⊇ slx], [tw], [i], [vx], [vy], with the
       [Isl]/[Rsl]/[Gsl]/[Osl]/[Qsl] of [RelaxedHoareSLLRAInv];
       [write_provable_v] is its lift (admissibility of the existing rules,
       no log fact used).  With the read derivation
@@ -187,20 +186,20 @@
         ([write_other_provable_v]);
       - cached-[v] writer: the closing increment reuses the opening read;
       - [write_provable_v] is the [EIhl] derivation transported by
-        [methodprovable_lift], with no history fact; the Read port uses
-        the same lifted invariant, rely and guarantee
+        [methodprovable_lift], with no history fact; the read derivation
+        uses the same lifted invariant, rely and guarantee
         ([RelaxedHoareSLLRARead.rlhl2_v_of_reads_inst]).
-    - P: the technical report, App. app:rlhl-lra-proof
-      (Appendix/rlhl-lra-seqlock.tex): a write linearizes at its first
-      write of q_i, and an older call of the same thread on another
-      instance is crossed through I_× ([slx]).  The design is the
-      proposal [Claude outputs/lra-seqlock-proposal-2026-11-10.md] of the
-      paper repository; the rules are the mechanized RLHL of
-      [RelaxedHoare] in the run-interpreter form of [RelaxedHoareRun].
-    - R: the writer half of the groundwork for reviewer W1 (the abstract
-      claim that the RLHL SeqLock admits LB); the RLHL-verified form of
-      that claim, [RelaxedHoareSLLRARead.sllra_lb_trace_rel_lin] and
-      [RelaxedHoareSLLRARead.sllra_slx_vs_slRA], is built on it. *)
+    - P: the writer proof of §[sec:rlhl-seqlock] of the TR, without its
+      barriers: as there, a write linearizes at its first write of
+      [Sq_i]; here an older call of the same thread on another instance
+      is crossed through I_× ([slx]).  §[app:rlhl-lra-proof] gives the
+      ticket-lock counterpart, [RelaxedHoareSLTKWrite].  The
+      rules are the
+      mechanized RLHL of [RelaxedHoare] in the run-interpreter form of
+      [RelaxedHoareRun].
+    - R: the writer half of the RLHL-verified SeqLocks over LRA, which
+      admit LB ([RelaxedHoareSLLRARead.sllra_lb_trace_rel_lin],
+      [RelaxedHoareSLLRARead.sllra_slx_vs_slRA]). *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia Relations.Relation_Operators.
 Require Import models.EffectSignatures.
@@ -1205,7 +1204,7 @@ Module RelaxedHoareSLLRAWrite.
     (** The write of [fW i vx vy] by its writer [tw i]: a syntactic
         derivation through [sllra_write_run_provable] (hence
         [run_method_provable], [rp_run], [RProvable_coind]), over
-        [VE := EIhl δS], with the frozen [Isl], [Rsl], [Gsl], [Osl] and the
+        [VE := EIhl δS], with the [Isl], [Rsl], [Gsl], [Osl] and the
         postcondition [Qsl].  Premise: [Hsi] ([slx ⊆ si]). *)
     Theorem write_provable :
       MethodProvable IS RS GS (M2w si tw) (tw i) (fW i vx vy) (fun h => Osl tw (tw i) (fW i vx vy) h)
@@ -1259,7 +1258,7 @@ Module RelaxedHoareSLLRAWrite.
     Qed.
   End Write.
 
-  (** The combination step for the Read port: given lifted derivations of
+  (** The combination step: given lifted derivations of
       the reads on every thread (the premise), the write derivations of
       this file and the side fields of [RelaxedHoareSLLRAInv] (over
       [EIhl δS]) instantiate [RelaxedHoareLog.rlhl2_eihlv_of_provable] for

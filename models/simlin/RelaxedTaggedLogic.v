@@ -24,7 +24,7 @@
       invocation tagged with a handle may assume that the response of that
       handle has already been consumed.
 
-    SUPERSEDED (2026-10-13, task RLHL-1) by [RelaxedHoareBase],
+    SUPERSEDED by [RelaxedHoareBase],
     [RelaxedHoareDag], [RelaxedHoare] and [RelaxedHoareSound], which work
     over the same tagged scheduler.  No other file imports this one.  The
     header of [RelaxedLogic] lists what the RLHL judgement adds over both
@@ -194,7 +194,8 @@ Module RelaxedTaggedLogic.
         (Hreturn : treturn_transition alpha c middle c' p') :
         toverlay_step alpha c p c' p'.
 
-    (** Def. C.3 over the dependency frontier.  Only the concrete module
+    (** [RelaxedRGISimulation.RGISimulation] over the dependency
+        frontier.  Only the concrete module
         transition changes; the system rely [R_sys alpha] is a
         parameter, and its canonical instance (any handle of [alpha])
         now covers every frontier selection of [alpha]'s own events. *)
@@ -764,7 +765,7 @@ Module RelaxedTaggedLogic.
       intros Ht Hm [Hneq | [_ Hno]]; [exact (Hneq Ht) | exact (Hno Hm)].
     Qed.
 
-    (** Wait-established knowledge (derived rule E6 of the WSC notes): an
+    (** Wait-established knowledge: an
         invocation tagged with handle [q] may be certified assuming the
         response of [q] (by the same thread) has already been consumed. *)
     Lemma tdebt_safe_dependent_pair (Q : TA) state (first second : TOb)

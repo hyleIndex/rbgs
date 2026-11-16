@@ -2,12 +2,11 @@
       stability kit for the RLHL proof of the write-snapshot (WS) client
       over the LRA SeqLock specification
 
-    Plan: [.rocq-review/tasks/RLHL-ws-lra.md], step 2 ("Proof design").
     The program, [VF_WS] and the module [Mws] are those of
-    [RelaxedHoareWSLRAProg] (step 1); nothing there is changed.  This file
+    [RelaxedHoareWSLRAProg]; nothing there is changed.  This file
     proves the [div] case of a non-participant, every side field, and the
-    assembly from the premise [WSMethods] to the targets; step 3
-    ([RelaxedHoareWSLRAProof.ws_methods]) discharges [WSMethods] with the
+    assembly from the premise [WSMethods] to the targets;
+    [RelaxedHoareWSLRAProof.ws_methods] discharges [WSMethods] with the
     participant derivations.
 
     ** Presentation
@@ -17,7 +16,8 @@
     [(σ, PossOk pub P, γ)].  The invariant is defined directly over
     [EIhlv]: [LogOK] is a conjunct of [Ivs], and the read values are
     history facts ([KRd], i.e. [RelaxedHoareLog.LogVal]), stable under
-    every step.  So the step-3 derivations run over [EIhlv] with no lift.
+    every step.  So the derivations of [RelaxedHoareWSLRAProof] run over
+    [EIhlv] with no lift.
     The side fields are proved directly and assembled by
     [RelaxedHoareGSim.rlhl2_of_provable] (any [VF]);
     [RelaxedHoareLog.rlhl2_eihlv_of_provable] and [rlhl_complin_eihlv]
@@ -55,8 +55,8 @@
       [ls_lini (ws v)] with [In v S ∧ incl S pub] (the response step of
       [VF_WS] is enabled; [qws_ret] takes it).  [QwsO]: [Qws ∨ ¬ NoOwn k]
       ([qwso_ret]), for paths that return before the footprint is used
-      up; the derivation of step 3 reaches [Qws] directly (see the last
-      section).
+      up; the derivation of [RelaxedHoareWSLRAProof] reaches [Qws]
+      directly (see the last section).
 
     Abstract steps: the invocation of [ws v] ([psa_inv], [v] published)
     at the emission of the call's [fW i 1 v] ([ivs_write]); the response
@@ -111,7 +111,7 @@
       [ws_complin_of_target], [ws_v_of_methods],
       [ws_complin_of_methods].
 
-    ** For the derivation (step 3)
+    ** For the derivation ([RelaxedHoareWSLRAProof])
     - Slot layout (as [RelaxedHoareRun.RunCtx]): call [c] has its
       invocation at position [2 c] and its response at [2 c + 1].  Call 0
       is [fW i 1 v] ([i = Pos.to_nat t]); call [1 + m * n + (j - 1)] is the
@@ -148,35 +148,36 @@
       take [WSMethods] (the participant derivations) as premise, which
       [RelaxedHoareWSLRAProof.ws_methods] discharges for every [si] and
       [n].  The underlay is the LRA SeqLock's exported interface [EI δF]
-      over [F2 slx] from [(A0, [])] (plan, Scope).  The composition with
+      over [F2 slx] from [(A0, [])].  The composition with
       the SeqLock module, under the absorption inclusion for [EI δF] (the
-      first inclusion of the paper's Thm thm:ei-absorb), is
+      first inclusion in the proof of Thm. [thm:ei-absorb] of the TR), is
       [RelaxedHoareWSLRAComp.ws_over_sllra_of_absorb].
-    - P: paper Fig. fig:overview-composition (WS client), Sec. 6.2 (weak
-      WS); the technical report, App. app:rlhl-lra-ws
-      (Appendix/rlhl-lra-seqlock.tex); the proof pattern is the mechanized
-      RLHL of [RelaxedHoare] with the ghost frontier.
-    - R: task RLHL-ws-lra (author request 2026-11-10).
+    - P: Fig. [fig:overview-composition] of the paper (WS client),
+      §[sec:vlhl-writesnapshot] (weak WS); §[app:rlhl-lra-ws] of the
+      TR; the proof pattern is the mechanized RLHL of [RelaxedHoare]
+      with the ghost frontier.
+    - R: the invariant, rely and guarantee of the RLHL-verified
+      write-snapshot client, for every [si] and every number [n] of
+      threads.
 
-    ** Changes from the plan
+    ** Design notes
     - The coupling says "owns a pending write"; by [GShape] the only
       write a call can own is its [fW (winst k) 1 v].  P1 is a clause on
       ghost entries ([GShape]), established from the footprint [Ows] at
       [mp_PI] ([iwsc_invoke]); [wsnext_shape] is its machine form, for
-      step 3's [Ows (own_invs Γ)].
+      the [Ows (own_invs Γ)] of [RelaxedHoareWSLRAProof].
     - The abstract response is not a separate update: RLHL has no
       abstract-only slot, so it is taken in [RetCond] ([qws_ret]), as
       [RelaxedHoareSLLRAInv.qsl_ret] does.
     - No "records" clause in [Rws]/[Gws]: [VF_WS] has no records.
-    - The frozen clause of [Rws]/[Gws] is kept as planned; the kit takes
-      the own-read fact from [iw_prot] at the emission
+    - The frozen clause of [Rws]/[Gws] protects the own instance; the
+      kit takes the own-read fact from [iw_prot] at the emission
       ([ivs_own_read_val]).
     - P1 takes the machine-level form
-      [RelaxedHoareWSLRAComp.ws_write_guard] with the SeqLock guard, in
-      place of the plan's optional trace lemma [ws_p1] (plan, Targets);
+      [RelaxedHoareWSLRAComp.ws_write_guard] with the SeqLock guard;
       inside the proof, P1 is the ghost clause [GShape] ([wr_entry_twn]).
 
-    ** The derivation over the scan loop (step 3)
+    ** The derivation over the scan loop
     - The derivation over the unbounded scan loop is
       [RelaxedHoareWSLRAProof.ws_run_provable] (machine invariant [winv]).
       Its [rnew] discharges [NewSlotOK] for every slot with this file's
@@ -1690,7 +1691,8 @@ Module RelaxedHoareWSLRAInv.
                gws_rws ws_invoke_rely ws_return_rely ivs_ok ivs_init).
     Qed.
 
-    (** The premise of the assembly (step 3 discharges it): a derivation
+    (** The premise of the assembly ([RelaxedHoareWSLRAProof.ws_methods]
+        discharges it): a derivation
         of [ws v] on every participant thread, footprint [Ows],
         postcondition [Qws] strengthened by any [X]. *)
     Definition WSMethods : Prop :=
@@ -1739,8 +1741,8 @@ Module RelaxedHoareWSLRAInv.
     exact (RelaxedHoareCompLin.rlhl_complin I R G (Mws slx si n) _ vws_init HH).
   Qed.
 
-  (** The assembly: from the participant derivations (step 3), the
-      target. *)
+  (** The assembly: from the participant derivations
+      ([RelaxedHoareWSLRAProof.ws_methods]), the target. *)
   Theorem ws_v_of_methods : (forall si n, WSMethods si n) -> ws_prov_target.
   Proof.
     intros H si n. exists (Ivs si), (Rws si), (Gws si). split.

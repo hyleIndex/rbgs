@@ -615,10 +615,10 @@ Module RelaxedPossibility.
     Definition poss_steps_at_nonempty (owner : CallKey F) :=
       clos_trans (Poss VF) (poss_step_at owner).
 
-    (** The paper indexes simulation obligations by an active thread.  With
-        explicit futures, one such thread may own several live handles, so
-        its abstract transition nondeterministically selects any one of
-        those handles. *)
+    (** An abstract transition of an active thread.  With explicit
+        futures, one thread may own several live handles, so its abstract
+        transition nondeterministically selects any one of those
+        handles. *)
     Definition poss_step_by_thread
         (t : tid) (p p' : Poss VF) : Prop :=
       exists h, poss_step_at (t, h) p p'.

@@ -332,17 +332,18 @@ Module RelaxedSemantics.
 
   End ProgramSemantics.
 
-  (** ** Dependency-tagged program traces (WSC edit, 2026-09-28)
+  (** ** Dependency-tagged program traces
 
-      The paper's local semantics produces \emph{tagged} event lists: every
+      The local semantics of the paper (App. app:impl-core) produces
+      \emph{tagged} event lists: every
       invocation event carries the set of handles it depends on, and the
       module-level scheduler emits from a dag frontier in which a response
       blocks only the invocations tagged with it.  [program_step] above is
       the untagged (positional) semantics; the tagged semantics below
       mirrors it rule by rule and records, on every invocation event, its
-      effective tag: for [FutureD op deps k] the handles of [deps] that are
-      resolved at the time of the invocation (an unresolved handle cannot
-      have contributed a value, which is the paper's side condition that
+      effective tag (as in App. app:impl-core): for [FutureD op deps k]
+      the handles of [deps] that are resolved at the time of the
+      invocation (an unresolved handle cannot have contributed a value:
       the arguments of an invocation are values), and for an untagged
       [Future op k] every handle resolved so far. *)
 

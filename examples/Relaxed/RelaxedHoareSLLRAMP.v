@@ -2,9 +2,6 @@
       per-instance LRA memory, allowed for overlapping calls and excluded
       for clients that wait
 
-    Task [.rocq-review/tasks/RLHL-seqlock-lra.md], review finding 1
-    (2026-11-10).
-
     ** Main results
     - [mpx_exec] (writer side): one writer thread [t1] ([tw 1 = tw 2 = t1])
       invokes [fW 1 1 1] and then [fW 2 1 1] without waiting. In the
@@ -22,8 +19,9 @@
       [si ⊇ slx] (by the main theorem
       [RelaxedHoareSLLRARead.sllra_rel_lin]). Neither is
       relaxed-linearizable under any relation contained in [slsi]
-      ([RelaxedHoareSL2Exec.mp2_not_rel_lin]). So the cross-instance
-      (W,W) and (R,R) pairs of [slx] are needed, and the composed object
+      ([RelaxedHoareSL2Exec.mp2_not_rel_lin]). So a relation contained in
+      [slx] admits them only with a cross-instance (W,W) or (R,R) pair,
+      and the composed object
       gives no cross-instance ordering to overlapping calls of one
       thread.
     - [sllra_no_rlhl2v_slsi_one_writer]: when one thread writes both
@@ -33,7 +31,7 @@
       [sllra_no_rlhl2v_slRA_any] covers every [tw] at [si ⊆ slRA].
     - [mp_rt_not_rel_lin]: an MP trace in which [W1] returns before [W2]
       is invoked and [R2] returns before [R1] is invoked
-      ([mp_rt_shaped]) is relaxed-linearizable under NO relation (real
+      ([mp_rt_shaped]) is relaxed-linearizable under no relation (real
       time plus legality give a cycle).  [sllra_no_waiting_mp]: hence no
       complete module trace has this shape, at every [si ⊇ slx].
       [sllra_mp2_not_trace]: SL2's sequential MP trace is not a module
@@ -42,8 +40,8 @@
       order then comes from the program, not from [slx].
 
     ** Why MP is allowed
-    All modes are [Local]: the paper's locality of LRA
-    (trace.tex:285-288) gives no cross-object order at all. The SL2
+    All modes are [Local]: the locality of LRA under the
+    tensor (§[sec:trace:tensor]) gives no cross-object order at all. The SL2
     SeqLock over one shared memory with barriers excludes MP
     ([RelaxedHoareSL2Read.sl2_no_mp]). Both LB and MP here need
     overlapping calls within one thread: real-time order orders a call
@@ -58,11 +56,13 @@
       [RelaxedHoareLog.rlhl_eihlv_rel_lin]). [Print Assumptions],
       Rocq 9.2.0.
     - S: as above; instances 1 and 2, values (1,1), threads [t1 ≠ t2].
-    - P: the technical report, App. app:rlhl-lra-litmus
-      (Appendix/rlhl-lra-seqlock.tex, the paragraph on message passing):
-      the composed SeqLocks over separate LRA memories admit LB and MP
-      for overlapping calls, and exclude MP for a client that waits.
-    - R: reviewer W1. *)
+    - P: §[app:rlhl-lra-litmus] of the TR, the paragraph on message
+      passing, which cites [mp_rt_not_rel_lin] of
+      this file; its module executions are those of the ticket-lock
+      SeqLock, [RelaxedHoareSLTKMP].
+    - R: for overlapping calls the composed SeqLocks admit MP, which no
+      relation contained in [slsi] admits; for a client that waits,
+      real-time order excludes the MP outcome at every [si ⊇ slx]. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia.
 Require Import models.EffectSignatures.

@@ -129,8 +129,8 @@ Module RelaxedHoareLatchProg.
   Proof. destruct o; cbn in *; intros H; [injection H; auto | destruct v, v'; reflexivity ..]. Qed.
 
   (** Locations for the same-location clause: data locations and the
-      ghost locations of the barriers ([TableBarrier]'s [GBw], [GBr]; the
-      drain has its own ghost [GMb]). *)
+      ghost locations of the barriers ([GBw], [GBr]; the drain has its
+      own ghost [GMb]). *)
   Inductive GLoc : Type := GD (l : LLoc) | GBw | GBr | GMb.
 
   Definition GLoc_eq_dec (x y : GLoc) : {x = y} + {x <> y}.

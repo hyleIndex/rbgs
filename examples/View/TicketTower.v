@@ -23,9 +23,9 @@
     - [tower_CompLin]: compositional linearizability of [M_TL ▶ₘ M_SL]
       from the TSO memory to the record ([CompLinSound.cal_to_CompLin],
       [CompLinVComp.VComp.CompLin_vcomp]).
-    - [rec_stale_read], [rec_sc_no_stale_read]: the record is weaker than
-      SC.  After a write has responded, another thread can read the
-      initial value, which the SC record excludes.
+    - [rec_stale_read], [rec_sc_no_stale_read]: the record has a stale
+      read that the SC record excludes: after a write has responded,
+      another thread can read the initial value.
 
     The underlay is [VL MemHW], the timeline presentation of TSO memory of
     [TicketTowerSpecs]: reads are retroactive, writes and fetch-and-add

@@ -43,8 +43,9 @@
 
     Scope: every result is stated at the level of underlay witnesses of
     complete executions, for every witness that respects the order
-    induced by [dto] (as [WindowTable]); the link of the four fence modes
-    to the module semantics is [WindowLink].
+    induced by [dto] (as [WindowTable]); the module-semantics form of
+    Part C is [SeqLockModule.seqlock_module_rel_lin], through
+    [WindowLinkTable.window_link_table].
 
     The layer below, TicketLock over Counter ⊗ COH[nxt] with no barrier,
     is [TicketLockCOH]; it exports exactly [plainTL]. *)

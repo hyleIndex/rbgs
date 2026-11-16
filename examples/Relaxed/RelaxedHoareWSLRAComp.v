@@ -1,11 +1,11 @@
-(** * RelaxedHoareWSLRAComp: the write-snapshot (WS) client over the LRA
-      SeqLock module meets the weak specification, and refutes the strong
-      one
+(** * RelaxedHoareWSLRAComp: under the absorption inclusion, the
+      write-snapshot (WS) client over the LRA SeqLock module meets the
+      weak specification; over the SeqLock specification, with two
+      threads, it does not meet the strong one
 
-    Plan: [.rocq-review/tasks/RLHL-ws-lra.md], review follow-ups.  The
-    program ([RelaxedHoareWSLRAProg]), the invariant
+    The program ([RelaxedHoareWSLRAProg]), the invariant
     ([RelaxedHoareWSLRAInv]) and the derivation ([RelaxedHoareWSLRAProof])
-    are used unchanged.  This file only adds.
+    are used unchanged.
 
     ** Part 1. Composition with the SeqLock module, under the absorption
        inclusion
@@ -24,25 +24,26 @@
       - The single hypothesis [absorb_hyp si n] is the E-side absorption
         for [EI δF]: [MTraces (ModLTS (EI δF) idF) (Mws slx si n)
         (initial_tagged_module (EI δF) (A0, [])) ⊆ MTraces (EI δF)
-        (Mws slx si n) (A0, [])].  This is the first inclusion of the
-        paper's Thm thm:ei-absorb, [ν;cc_E;⟦N⟧ ⊆ OT(N, EI(ν))], for
-        [ν = δF] from [A0] and [N = Mws slx si n].  In Rocq it is an instance of the statement [absorb] of
-        [RelaxedHoareAbsorb] (plan RLHL-3c.md, sub-task 3c.5):
+        (Mws slx si n) (A0, [])].  This is the first inclusion in the
+        proof of Thm. [thm:ei-absorb] of the TR,
+        [ν;cc_E;⟦N⟧ ⊆ OT(N, EI(ν))], for [ν = δF] from [A0] and
+        [N = Mws slx si n].  In Rocq it is an
+        instance of [absorb_stmt]:
         [CCClosed VF v0 ->
         MTraces (ModLTS VF idF) M (initial_tagged_module VF v0) s ->
-        MTraces VF M v0 s].  [absorb_stmt] states it;
+        MTraces VF M v0 s], for every module [M] and underlay [VF];
         [absorb_hyp_of_absorb] derives [absorb_hyp] from it, discharging
         [CCClosed] by [RelaxedHoareAbsorb.ei_ccclosed].
         [ws_over_sllra_of_absorb_stmt] is the composition under
-        [absorb_stmt].  The paper states thm:ei-absorb up to admissible
-        renaming; [absorb] and [absorb_hyp] are exact trace inclusions.
+        [absorb_stmt].  The TR states Thm. [thm:ei-absorb] up to admissible
+        renaming; [absorb_stmt] and [absorb_hyp] are exact trace inclusions.
         The converse inclusion is proved
         ([RelaxedHoareAbsorb.unabsorb]).
       - Layering is semantic: the composite is [Mws] run over the LTS
         [RelaxedHoareLayer.ModLTS (EI δS) (M2w slx twn)], whose states
         are configurations of the SeqLock module (choice D1 of
         [RelaxedHoareLayer]).  So this is the analogue of the paper's
-        vertical composition (Prop prop:vertical-composition) for these
+        vertical composition (Prop. [prop:vertical-composition]) for these
         two layers, in copy-cat form.
     - Interface link ([ws_write_guard]): every write that the WS machine of
       thread [t] issues is [fW i _ _] with [i = Pos.to_nat t] and
@@ -66,7 +67,8 @@
     - [VF_WS_strong si]: as [VF_WS si] ([RelaxedHoareWSLRAProg]), except
       that the response of [ws v] with result [r] needs [In v r /\
       incl r pub /\ incl pub r].  So it returns exactly the published set,
-      as a set (paper Ex. ex:write-snapshot, the strong specification).
+      as a set (Ex. [ex:write-snapshot] of the paper, the strong
+      specification).
       [strong_rtraces_weak]: every strong copy-cat trace is a weak one.
       [ws_a_strong_rtraces]: the one-call trace [ws_a_trace] is a strong
       trace, so the strong specification is not empty.
@@ -100,21 +102,25 @@
       [RelaxedHoareWSLRAProof.ws_complin].  No proof here uses an axiom
       directly.
     - S:
-      - The composition holds under [absorb_hyp], the first inclusion of
-        the paper's Thm thm:ei-absorb for [ν = δF] as an exact trace
-        inclusion, which [absorb] implies ([absorb_hyp_of_absorb]).  It is stated for every [si] and
-        [n], at the SeqLock relation [slx] and writer map [twn].  The
-        lowest layer is the sequential register file [EI δS] of
+      - The composition holds under [absorb_hyp], the first inclusion in
+        the proof of Thm. [thm:ei-absorb] of the TR for [ν = δF] as an
+        exact trace inclusion, which [absorb_stmt] implies
+        ([absorb_hyp_of_absorb]).  It is stated for every [si] and [n], at
+        the SeqLock relation [slx] and writer map [twn].  The lowest layer is the sequential register file [EI δS] of
         [RelaxedHoareSLLRAProg].
       - The negative is for [n = 2] and the trace of [ws_exec_b], for every
         [si] and every [a <> b]; it refutes copy-cat inclusion into the
         strong LTS.
-    - P: Thm thm:ei-absorb (first inclusion), Prop
-      prop:vertical-composition, Ex. ex:write-snapshot (strong and weak
-      WS), Fig. fig:overview-composition; the technical report, App.
-      app:rlhl-lra-ws (Appendix/rlhl-lra-seqlock.tex).
-    - R: task RLHL-ws-lra, follow-ups of the independent read-only review
-      of the WS files (2026-11-10). *)
+    - P: Thm. [thm:ei-absorb] of the TR (first inclusion),
+      Prop. [prop:vertical-composition], Ex. [ex:write-snapshot] (strong
+      and weak WS), Fig. [fig:overview-composition];
+      §[app:rlhl-lra-ws] of the TR, which cites [ws_not_strong] of this
+      file and composes the client with the ticket-lock SeqLock module
+      ([RelaxedHoareSLTKOOTA.ws_over_sltk_of_absorb]).
+    - R: under the first inclusion in the proof of Thm. [thm:ei-absorb]
+      of the TR, the write-snapshot client composes vertically with
+      the SeqLock module and meets the weak specification; over the
+      SeqLock specification it has an outcome outside the strong one. *)
 
 From Stdlib Require Import List PArith.PArith.
 Require Import models.EffectSignatures.
@@ -160,8 +166,7 @@ Module RelaxedHoareWSLRAComp.
 
   (** ** Part 1. Composition with the SeqLock module *)
 
-  (** The statement [absorb] of [RelaxedHoareAbsorb] (plan RLHL-3c.md,
-      sub-task 3c.5), as a proposition: for an underlay [VF]
+  (** The absorption inclusion, as a proposition: for an underlay [VF]
       closed under copy-cat images, running a module over the copy-cat
       over [VF] adds no trace. *)
   Definition absorb_stmt : Prop :=
@@ -170,16 +175,16 @@ Module RelaxedHoareWSLRAComp.
       MTraces (RelaxedHoareLayer.ModLTS VF (@idF F)) M (@initial_tagged_module F F VF v0) s ->
       MTraces VF M v0 s.
 
-  (** The instance of [absorb] that the composition needs: [VF := EI δF]
+  (** The instance of [absorb_stmt] that the composition needs: [VF := EI δF]
       from [(A0, [])] and [M := Mws slx si n].  It is the first inclusion
-      of the paper's Thm thm:ei-absorb for [ν = δF]. *)
+      in the proof of Thm. [thm:ei-absorb] of the TR for [ν = δF]. *)
   Definition absorb_hyp (si : WSOp -> WSOp -> Prop) (n : nat) : Prop :=
     forall s,
       MTraces (RelaxedHoareLayer.ModLTS VEF (@idF (F2 slx))) (Mws slx si n)
         (@initial_tagged_module (F2 slx) (F2 slx) VEF (A0, [])) s ->
       MTraces VEF (Mws slx si n) (A0, []) s.
 
-  (** [absorb] gives [absorb_hyp]: [EI δF] from an empty pending list is
+  (** [absorb_stmt] gives [absorb_hyp]: [EI δF] from an empty pending list is
       closed under copy-cat images ([RelaxedHoareAbsorb.ei_ccclosed]). *)
   Lemma absorb_hyp_of_absorb : absorb_stmt -> forall si n, absorb_hyp si n.
   Proof.
@@ -188,8 +193,8 @@ Module RelaxedHoareWSLRAComp.
   Qed.
 
   (** The WS client over the SeqLock module over per-instance LRA memory,
-      under the absorption inclusion for [EI δF] (the first inclusion of
-      the paper's Thm thm:ei-absorb).  The composite underlay
+      under the absorption inclusion for [EI δF] (the first inclusion in
+      the proof of Thm. [thm:ei-absorb] of the TR).  The composite underlay
       is the semantic layering [RelaxedHoareLayer.ModLTS (EI δS) (M2w slx
       twn)]: the SeqLock module [M2w slx twn] (writer of instance [i]:
       thread [twn i]), run over [EI δS] from [(regs0, [])].  The
@@ -209,7 +214,7 @@ Module RelaxedHoareWSLRAComp.
     - intros s Hs. apply (RelaxedHoareWSLRAProof.RelaxedHoareWSLRAProof.ws_complin si n). apply Hab. exact Hs.
   Qed.
 
-  (** The same under the general statement of [absorb]. *)
+  (** The same under the general statement [absorb_stmt]. *)
   Corollary ws_over_sllra_of_absorb_stmt :
     absorb_stmt -> forall si n,
     RCompLin (Mws slx si n) (RelaxedHoareLayer.ModLTS VES (M2w slx twn))

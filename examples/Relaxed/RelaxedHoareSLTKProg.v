@@ -1,14 +1,13 @@
 (** * RelaxedHoareSLTKProg: the program layer of the RLHL SeqLock of
-      Fig. 4 (ticket lock inlined) over per-instance local
-      release-acquire memory with fetch-and-add
+      Fig. [fig:overview-composition] (ticket lock inlined) over
+      per-instance local release-acquire memory with fetch-and-add
 
-    Plan: [.rocq-review/tasks/RLHL-seqlock-ticket-lra.md] §1 (author
-    decisions of 2026-11-10): the SeqLock of the paper's Fig. 4 built on
-    the ticket lock of §6.3, per instance [i] over one LRA memory
-    [LRA[{next_i, owner_i, x_i, y_i}]], where [owner_i] is also the
-    version.  This file is the TK (ticket lock) counterpart of
+    The SeqLock of the paper's Fig. [fig:overview-composition] built on
+    the ticket lock of §[sec:logic-cases], per instance [i] over one LRA
+    memory [LRA[{next_i, owner_i, x_i, y_i}]], where [owner_i] is also
+    the version.  This file is the TK (ticket lock) counterpart of
     [RelaxedHoareSLLRAProg], the barrier-free seqcount without a lock,
-    with the renaming of plan §0 ([Sq] → [So], [sllra] → [sltk]).  It
+    with the renaming [Sq] → [So], [sllra] → [sltk].  It
     holds the definitions and the program-level facts: relation and
     blocking facts, the exact tags of the writer, and productions.
 
@@ -38,29 +37,30 @@
       [RelaxedHoareSLLRAProg] (alias [LP], used through abbreviations; the
       inner SLLRA module is never imported).  So every statement of the
       form [F2 slx], [EI δF], [(A0, [])] is literally the SLLRA one.
-    - Program (author decision 1, the ticket lock inlined):
+    - Program (the ticket lock inlined):
       - writer [wnext]: [k <- faa(next_i, 2); repeat o <- rd(owner_i)
         until o = k; wr(owner_i, k+1); wr(x_i, vx); wr(y_i, vy);
         v <- rd(owner_i); wr(owner_i, v+1)].  The state [WS k n] is the
         spin loop (any number of spins); [WA k a] is the acquire, call
         [a] = 1 + number of spins;
-      - reader [rnext]: Fig. 4's reader, [repeat { q1 <- rd(owner_i);
-        if q1 odd: continue; a <- rd(x_i); b <- rd(y_i);
+      - reader [rnext]: the reader of Fig. [fig:overview-composition],
+        [repeat { q1 <- rd(owner_i); if q1 odd: continue;
+        a <- rd(x_i); b <- rd(y_i);
         q2 <- rd(owner_i); if q1 = q2: return (a, b) }], early
         [continue] included.  [rok] is kept for the reader kit
         ([rok_eqb]).
-    - Tags (written by hand, plan §1.4).  The paper's policy
-      (Appendix/implementation-details.tex l.99-111: a call depends on its
-      arguments, and a control-ordered call also on κ;
-      [ctrlops_Mem = {wrt}]) applied to the inlined body of decision 1,
-      with κ per method body (l.298-303).  After the spin loop
+    - Tags.  The paper's dependency policy (§[app:impl-sources] of the
+      TR: a call depends on its arguments, and a control-ordered call
+      also on κ; with fetch-and-add the control-ordered operations are
+      [wrt] and [faa]) applied to the inlined body, with κ per method
+      body (§[app:impl-frontend]).  After the spin loop
       κ = {faa, every spin} = [seq 0 a], so the acquire (also by data:
       [k] comes from the faa), [wr x] and [wr y] carry [seq 0 a], and the
       release write [seq 0 a ++ [a + 3]] (data: the release read, call
       [a + 3]).  The faa, the spins, the release read and every reader
       call are untagged (reads are not control-ordered; the faa is the
       first call, κ = ∅).  [wnext_tags] fixes the exact operation and tag
-      list of every writer state (the table of plan §1.4); the production
+      list of every writer state; the production
       lemmas of Part 6 give upper bounds on the tags.
     - The guard [M2w si tw] (P1: only [tw i] writes instance [i]; a write
       by another thread runs [div], so such an invocation never occurs,
@@ -86,8 +86,9 @@
       loop); 16 events; tags within [h], [h+1], [h+2], [h+6].
       [wr_guard_prod], [wr_guard_none].
     - [rd_prod] (a validating first iteration), [rd_skip_prod] (an odd
-      first read, Fig. 4's early [continue], then a validating
-      iteration), [rd_retry_prod_gen] (an even first read, a failed
+      first read, the early [continue] of Fig. [fig:overview-composition],
+      then a validating iteration), [rd_retry_prod_gen] (an even first
+      read, a failed
       validation, then a validating iteration).  The reader is untagged.
 
     ** Tactics (Part 5)
@@ -99,23 +100,19 @@
     fetch-and-add invocation.
 
     ** Scope
-    - Underlay: LRA of trace.tex Ex. ex:local-ra with fetch-and-add, a
-      sequential, multi-copy-atomic register file with the relation
-      [sindep]; it is the tensor ⊗_i LRA[{next_i, owner_i, x_i, y_i}] with
-      [Local] modes, encoded as one signature.
-    - The paper's LRA is over the register specification of
-      trace.tex Ex. ex:mem-cell (l.72-83), with [rd] and [wrt];
-      fetch-and-add is an operation of RCMem (l.198-206).  This
-      development adds fetch-and-add to LRA as a [δS] case, with I_RA
-      unchanged and mode [Local].
+    - Underlay: LRA (Ex. [ex:local-ra]) with fetch-and-add
+      (§[app:rlhl-lra-object] of the TR), a sequential,
+      multi-copy-atomic register file with the relation [sindep]; it is
+      the tensor ⊗_i LRA[{next_i, owner_i, x_i, y_i}] with [Local] modes,
+      encoded as one signature.
     - Each SeqLock has one writer thread (P1, the guard of [M2w]).  The
       machine [wnext] has the spin loop for every number of spins;
       [wr_prod] produces one spin, [wr_prod2] two (the first returning a
       value other than the ticket), and the writer derivation
       [RelaxedHoareSLTKWrite.write_provable] covers every number of
       spins.
-    - The tags are the policy applied to the inlined body of decision 1
-      (above), as [wnext_tags] states them.
+    - The tags are the policy applied to the inlined body (above), as
+      [wnext_tags] states them.
 
     ** K / S / P / R
     - K: all 49 [Lemma]/[Theorem]s of this file, and [SLoc_eq_dec], are
@@ -124,17 +121,16 @@
     - S: as listed above: program-level productions (one spin, two spins;
       validating, skipped and failed reader iterations), the exact tags of
       the writer ([wnext_tags]), and relation and blocking facts.
-    - P: paper (the PLDI draft at
-      [async-ccal/POPL2027/relaxed linearizability/PLDI]; line numbers of
-      2026-11-10): Fig. 4 (figures/OverviewComposition.tex l.24-36), with
-      the ticket lock of implex.tex §6.3 (l.228-239) inlined; the
-      dependency policy, Appendix/implementation-details.tex l.99-111,
-      with κ per method body (l.298-303), and the tags are this policy
-      applied to the inlined body; LRA, trace.tex Ex. ex:local-ra
-      (l.248-255), over the register specification with [rd] and [wrt],
-      to which this development adds fetch-and-add (above).
-    - R: reviewer W1 (the abstract claim that the RLHL SeqLock admits LB),
-      now for the SeqLock of Fig. 4 itself (author decision 2026-11-10). *)
+    - P: §[app:rlhl-lra-object] of the TR: the SeqLock of
+      Fig. [fig:overview-composition] with the ticket lock of
+      §[sec:logic-cases] inlined, one LRA memory with fetch-and-add per
+      instance (Ex. [ex:local-ra]) under the tensor
+      (§[sec:trace:tensor]), and the writer's tags of its table
+      ([wnext_tags]): the dependency policy of §[app:impl-sources]
+      applied to the inlined body, with κ per method body
+      (§[app:impl-frontend]).
+    - R: the program layer on which the RLHL-verified SeqLocks of
+      Fig. [fig:overview-composition] admit load buffering. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia.
 Require Import models.EffectSignatures.
@@ -384,7 +380,7 @@ Module RelaxedHoareSLTKProg.
   | WW (k a v : nat)
   | WD.
 
-  (** The writer (plan §1.4).  The acquire, [wr x] and [wr y] are tagged
+  (** The writer.  The acquire, [wr x] and [wr y] are tagged
       with [seq 0 a] (the faa and every spin read: κ after the spin loop,
       plus the data dependency of [k + 1] on the faa); the release write
       with [seq 0 a ++ [a + 3]] (κ, plus the data dependency on the
@@ -401,8 +397,7 @@ Module RelaxedHoareSLTKProg.
     | WD => SDone tt
     end.
 
-  (** The exact operation and tag list of every writer state, i.e. the
-      table of plan §1.4: the faa, the spins and the release read are
+  (** The exact operation and tag list of every writer state: the faa, the spins and the release read are
       untagged; the acquire, [wr x] and [wr y] carry [seq 0 a]; the
       release write carries [seq 0 a ++ [a + 3]].  ([wr_prod] and
       [wr_prod2] give upper bounds on the tags.) *)
@@ -443,7 +438,8 @@ Module RelaxedHoareSLTKProg.
   Lemma rok_eqb s s' : Nat.even s = true -> rok s s' = Nat.eqb s s'.
   Proof. intros H. unfold rok. rewrite H. reflexivity. Qed.
 
-  (** The reader of Fig. 4; no call is tagged.  An odd first read
+  (** The reader of Fig. [fig:overview-composition]; no call is tagged.
+      An odd first read
       restarts the iteration ("if q1 is odd: continue"); otherwise the
       iteration validates iff the last read equals the first. *)
   Definition rnext (i : nat) (st : RSt) : SStep SSig RSt (nat * nat) :=
@@ -709,8 +705,7 @@ Module RelaxedHoareSLTKProg.
       disjunction.  Unlike SLLRA's single-handle [deps_within], it walks
       the list with [Forall_cons] instead of [repeat constructor]:
       [constructor] also applies the [or] constructors under the binder
-      [q] of a disjunctive bound (with that form this file did not
-      compile in reasonable time). *)
+      [q] of a disjunctive bound. *)
   Ltac deps_within_one Hq :=
     first [ solve [destruct Hq]
           | solve [let ix := fresh "ix" in let Hi := fresh "Hi" in let Hn := fresh "Hn" in
@@ -821,8 +816,9 @@ Module RelaxedHoareSLTKProg.
     - split; [reflexivity | deps_none].
   Qed.
 
-  (** A read whose first read of [owner_i] is odd (Fig. 4's early
-      "continue") and whose next iteration validates (10 events, handles
+  (** A read whose first read of [owner_i] is odd (the early "continue"
+      of Fig. [fig:overview-composition]) and whose next iteration
+      validates (10 events, handles
       [h .. h+4]). *)
   Lemma rd_skip_prod si t i h s1 s a c :
     Nat.even s1 = false -> Nat.even s = true ->

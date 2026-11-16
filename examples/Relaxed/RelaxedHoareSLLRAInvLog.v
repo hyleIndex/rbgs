@@ -1,15 +1,13 @@
 (** * RelaxedHoareSLLRAInvLog: the RLHL SeqLock over per-instance LRA
       memory, over the history presentation [EIhlv δS]
 
-    Plan: [.rocq-review/tasks/RLHL-seqlock-lra.md] §2 ("Presentation":
-    the derivations run over [EIhlv δS := Log (EIhl δS)], overlay
-    [EI δF]) and §4 step 4.  This file ports [RelaxedHoareSL2InvLog] to
+    The derivations run over [EIhlv δS := Log (EIhl δS)], overlay
+    [EI δF].  This file ports [RelaxedHoareSL2InvLog] to
     the program of [RelaxedHoareSLLRAProg] and the invariant of
     [RelaxedHoareSLLRAInv].  It is built on [RelaxedHoareLog] (the
     lifting kit), [RelaxedHoareSLLRAInv] ([Isl]/[Rsl]/[Gsl]/[Osl]/[Qsl],
     [Qrd]/[Qop], the Part 6-7 kits) and [RelaxedHoareSLLRAProg] (program,
-    [M2w], [slx]).  No definition of those files is changed; this file
-    only adds.  It states the premises (a), (b) of the assembly and the
+    [M2w], [slx]).  It states the premises (a), (b) of the assembly and the
     targets, proves the assembly, and discharges the [div] case of a
     write ([sllra_write_other_provable_v]).  [RelaxedHoareSLLRAWrite]
     discharges premise (b) ([write_provable]), and
@@ -83,10 +81,10 @@
       [kownsV_stable_r/_res], [notnoownV_stable_r/_res], [Stable_or_v],
       [stable_res_of_fix], [stable_g_of_fix]; [owns_emit_keep].
     - The return: [pkgT_vals], [read_value_is_lp_value], [qsl_of_krec],
-      [sl_read_close] ([QslV]), [sl_read_close_rd] ([QrdV], with the B-6
+      [sl_read_close] ([QslV]), [sl_read_close_rd] ([QrdV], with the
       escape [¬ NoOwn k]), [sl_read_close_owns].
 
-    ** Part 6: the read's own updates (a check that the kit fits)
+    ** Part 6: the read's own updates, event by event
     [KHas k o] ([khas_stable_r], [khas_stable_fix]); [coup_emit_nonrdsq];
     [EvUpdate]s over [EIhlv] for every own event of an iteration:
     - [rd_noreg_update] (generic, an invocation that writes no register
@@ -195,16 +193,18 @@
       [sllra_complin] and [sllra_rel_lin] for every [si ⊇ slx].  The
       conclusions are over the plain [EI δS] (traces over [EI δS],
       [EIhl δS], [EIhlv δS] coincide, [RelaxedHoareLog.loglift_ei]).
-    - P: the derivations over the logged form [EIhlv] of the technical
-      report, App. app:rlhl-lra-proof (Appendix/rlhl-lra-seqlock.tex;
-      the logged form is App. app:rlhl-execution-records).  The design is
-      the proposal [Claude outputs/lra-seqlock-proposal-2026-11-10.md] of
-      the paper repository.  The history presentation restores the
-      underlay projection of the paper's proof state (as in SL2InvLog).
-    - R: groundwork for reviewer W1 (the abstract claim that the RLHL
-      SeqLock admits LB); the RLHL-verified form of that claim,
-      [RelaxedHoareSLLRARead.sllra_lb_trace_rel_lin] and
-      [RelaxedHoareSLLRARead.sllra_slx_vs_slRA], is built on this file.
+    - P: the logged form [EIhlv] of §[app:rlhl-execution-records] of
+      the TR; this file ports [RelaxedHoareSL2InvLog]
+      (§[sec:rlhl-seqlock]) to the program without barriers, and
+      §[app:rlhl-lra-proof] runs the
+      ticket-lock counterpart, [RelaxedHoareSLTKInvLog], over the same
+      form.  The history
+      presentation restores the underlay projection of the paper's proof
+      state (as in SL2InvLog).
+    - R: the RLHL-verified SeqLocks over LRA admit LB
+      ([RelaxedHoareSLLRARead.sllra_lb_trace_rel_lin],
+      [RelaxedHoareSLLRARead.sllra_slx_vs_slRA]), on the derivations of
+      this file.
 
     ** Scope
     - The value kit and the Part 6 updates are proved lemma by lemma
@@ -444,7 +444,7 @@ Module RelaxedHoareSLLRAInvLog.
     Qed.
 
     (** (a) The read, over [EIhlv], on every thread: footprint [Osl],
-        postcondition the lifted [Qrd] (B-6) strengthened by any [X]. *)
+        postcondition the lifted [Qrd] strengthened by any [X]. *)
     Definition SLLRAReadV : Prop :=
       forall t i, exists X : handle FS -> far (fR i) -> Assn V VF,
         MethodProvable IslV RslV GslV (M2w si tw) t (fR i) (fun h => Osl tw t (fR i) h)
@@ -714,7 +714,7 @@ Module RelaxedHoareSLLRAInvLog.
         [Gsl k] does not constrain [k]'s own pool entry, records or ghost
         entries.  A record fact of [k] ([KRec], in [PkgAt]) on a final
         edge must survive the guarantees of [k]'s own response slots
-        ([bw_if]), and an ownership fact ([KOwns k (isRdSq i)], the B-6
+        ([bw_if]), and an ownership fact ([KOwns k (isRdSq i)], the
         escape) as well: the response slots keep the possibility and the
         ghost. *)
     Definition GslFix (k : CallKey FS) : PRel VB VF := fun s s' => Gsl si k s s' /\ ps_poss s' = ps_poss s.
@@ -862,7 +862,7 @@ Module RelaxedHoareSLLRAInvLog.
     Lemma pkgT_stable_res k' k i κG κx κy κT : Stable IV (liftGL (GslRes k')) (PkgT k i κG κx κy κT).
     Proof. apply stable_res_of_fix. apply pkgT_stable_fix. Qed.
 
-    (** The B-6 escape on the final edge: [k] owns an entry. *)
+    (** The escape on the final edge: [k] owns an entry. *)
     Lemma notnoownV_stable_r k : Stable IV (RslV si k) (fun s => ~ NoOwn k (ps_ghost s)).
     Proof. exact (stable_liftL (LogOK (E := ES) δS) IB (Rsl si k) _ (notnoown_stable_r k)). Qed.
 
@@ -1053,7 +1053,7 @@ Module RelaxedHoareSLLRAInvLog.
       exact (qsl_of_krec k i (a, c) (dropS s) (islV_base si tw s HI) Hrec).
     Qed.
 
-    (** With the B-6 escape: on a path that validates before the ghost's
+    (** With the escape: on a path that validates before the ghost's
         last iteration (no LP on this path), the [fin] of [κT]'s response
         carries "[k] owns an entry" instead of [PkgT]; either way
         the read postcondition [Qrd] holds. *)
@@ -1169,7 +1169,7 @@ Module RelaxedHoareSLLRAInvLog.
         [rd Sq_i] afterwards ([isl_read_lp]; [Qlp] is what the derivation
         concludes from the LP transition, e.g. [PkgT] by [pkgT_lp_ex]),
         otherwise no abstract step and the read owns an [rd Sq_i]
-        afterwards (the B-6 escape).  [k] is at [ls_inv] here because it owns the
+        afterwards (the escape).  [k] is at [ls_inv] here because it owns the
         emitted [rd Sq_i] ([Coup]).  [Pc]/[Qc] is a part of the
         assertion that does not depend on the abstract state (e.g.
         [EdgeG], established by the emission itself).  The counterpart of

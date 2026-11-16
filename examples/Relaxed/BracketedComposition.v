@@ -4,9 +4,10 @@
     placed side by side, [Lock(O1) ⊎ Lock(O2)], where every overlay
     method has the shape [acq; body; rel] over [Lock ⊗ Data].  The
     composition theorem [bracketed_composition] holds for every family
-    of such components (indexed by an arbitrary type [Comp]) and reduces
-    the correctness of the composite to one local obligation per
-    component.
+    of such components (indexed by an arbitrary type [Comp]) and, given
+    the scheduling and specification facts of [Hyps], reduces the
+    correctness of the composite to one local obligation per component
+    ([hyp_local]).
 
     - Part 1 identifies the compatibility condition that fits these
       components.  The variant of the compatibility condition of the
@@ -16,14 +17,14 @@
       [lock_registers_lp_compatible]; an overlay operation behaves like
       an acquire: later operations of other objects cannot be
       linearized before it, earlier ones can be linearized after it).
-      The all-calls form of Def. 5.8 (for every pair of underlay calls
-      issued by two overlay methods, underlay semi-independence iff
+      The all-calls form of Def. [def:compatible] (for every pair
+      of underlay calls issued by two overlay methods, underlay semi-independence iff
       overlay semi-independence) excludes every such pair of components,
       whatever overlay semi-independence relation and fence modes are
       chosen ([bracketed_not_compatible],
       [lock_registers_not_compatible]), because [(acq1, acq2)] is not
       semi-independent while [(rel1, acq2)] is.  Part 2 therefore
-      composes components that Def. 5.8 does not reach.
+      composes components that Def. [def:compatible] does not reach.
 
     - Part 2 proves the composition theorem for these components, at
       the level of sequential witnesses: ordering the overlay operations
@@ -63,7 +64,7 @@ Import ListNotations.
 Module BracketedComposition.
   Import RelaxedSig.
 
-  (** ** Part 1: the compatibility condition of Def. 5.8 *)
+  (** ** Part 1: the compatibility condition of Def. [def:compatible] *)
 
   Lemma tsi_lr_iff (E F : RelaxedSig.t) (e : Sig.op (effect E)) (f : Sig.op (effect F)) :
     Tens.tensor_semi_independent E F (inl e) (inr f) <->
@@ -89,7 +90,7 @@ Module BracketedComposition.
 
     (** [calls1 q m]: the body of the overlay operation [q] of the first
         component contains a call to the underlay operation [m]
-        (the relation [q -invoke->_M m] of Def. 5.8). *)
+        (the relation [q -invoke->_M m] of Def. [def:compatible]). *)
     Context (calls1 : Sig.op (effect F1) -> Sig.op (effect E1) -> Prop).
     Context (calls2 : Sig.op (effect F2) -> Sig.op (effect E2) -> Prop).
 
@@ -99,7 +100,7 @@ Module BracketedComposition.
     Definition Io : relation (Sig.op (effect (Tens.omap F1 F2 HF))) :=
       semi_independent (Tens.omap F1 F2 HF).
 
-    (** Def. 5.8, as printed. *)
+    (** Def. [def:compatible], as printed. *)
     Definition compatible : Prop :=
       (forall q1 m1 q2 m2, calls1 q1 m1 -> calls2 q2 m2 ->
          (Iu (@Tens.op_i1 E1 E2 HE m1) (@Tens.op_i2 E1 E2 HE m2) <->
@@ -127,7 +128,8 @@ Module BracketedComposition.
     (** If a method of the first component calls both an [RFence]
         operation (an acquire) and an operation of mode at most
         [LFence] (a release), and a method of the second component calls
-        an [RFence] operation, then Def. 5.8 fails, for every choice of
+        an [RFence] operation, then Def. [def:compatible] fails, for every
+        choice of
         overlay signatures [F1], [F2]. *)
     Theorem bracketed_not_compatible q1 a1 r1 q2 a2 :
       calls1 q1 a1 -> calls1 q1 r1 -> calls2 q2 a2 ->
@@ -565,7 +567,8 @@ Module BracketedComposition.
         - [hyp_in]: the same two facts inside one body ([acq] first,
           [rel] last, [rel] has mode [LFence]);
         - [hyp_mutex] and [hyp_nuE]: the underlay witness belongs to the
-          tensor of the lock and data specifications (Def. 3.22), and
+          tensor of the lock and data specifications
+          (Def. [def:tensor-spec] of the TR), and
           the lock specification forbids overlapping critical sections
           of the same lock;
         - [hyp_local]: correctness of each component in isolation, when

@@ -40,7 +40,7 @@ Module MemSpec.
 
   Module WriteRacyMem.
     (* With separation logic, it is likely that the following definition is enough. *)
-    (* Otherwise, check out https://github.com/ehatti/LHL/blob/main/Examples/Memory/MemSpec.v to add auxilliary location ownership mapping. *)
+    (* Otherwise, check out XXXXXXX to add auxilliary location ownership mapping. *)
     Definition MemState {A} := @Heap A.
     
     Variant StepMem {A} : @ThreadEvent (EMem A) -> MemState -> MemState -> Prop :=

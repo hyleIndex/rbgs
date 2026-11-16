@@ -33,10 +33,10 @@
       both directions; [Mseqlock_vl] is the SeqLock proof of
       [SeqLockTSO.v] over the derived underlay.
     - The appended operations other than [rel] do not synchronize, and
-      the object is weaker than SC.  [vl_stale_read], [sc_no_stale_read]
-      and [tso_stale_read] show it: after the owner's write to [x] has
-      responded, another thread can read the old value, which the SC
-      object excludes.
+      the object has a stale read that the SC object excludes
+      ([vl_stale_read], [sc_no_stale_read], [tso_stale_read]): after the
+      owner's write to [x] has responded, another thread can read the old
+      value.
     - [stale_run], [stale_canon]: the run of that execution and its
       canonical trace ([ViewLiftAdequacy]), in which the overtaken write
       responds last. *)

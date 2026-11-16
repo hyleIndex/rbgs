@@ -1,6 +1,6 @@
 (** Program logic for relaxed programs with explicit future and wait.
 
-    SUPERSEDED (2026-10-13, task RLHL-1) by [RelaxedHoareBase],
+    SUPERSEDED by [RelaxedHoareBase],
     [RelaxedHoareDag], [RelaxedHoare] and [RelaxedHoareSound].  Kept so
     that [examples/Relaxed/SemanticsExamples.v] and the comparison in
     [examples/Relaxed/RelaxedHoareChecks.v] build.  What the RLHL

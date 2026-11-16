@@ -1,9 +1,10 @@
-(** Ported from CSL-Lin [examples/Specs.v] (hyleIndex/CSL-Lin, master 3f7baaa).
+(** Ported from XXXXXXX [examples/Specs.v].
     View-based (timestamped) specification / proof, kept as close to the
     original as possible; changes are limited to the Rocq 9.2 / rbgs
     adaptation listed in [examples/View/README.md].
     Only the modules used by the view proofs are kept: [CASRegTSOSpec], [TryStackSpec], [StackSpec], [SeqLockUnderlaySpec], [SeqLock].
-    [AtomicLTS] is the identical rbgs copy in [examples/Common/AtomicLTS.v]. *)
+    [AtomicLTS] is the identical rbgs copy in [models/simlin/AtomicLTS.v],
+    re-exported by [examples/Common/AtomicLTS.v]. *)
 
 Require Import Stdlib.FSets.FMapPositive.
 Require Import Stdlib.Relations.Relation_Operators Stdlib.Relations.Operators_Properties.
@@ -185,11 +186,10 @@ Module SeqLockUnderlaySpec.
   Import AtomicLTS.
 
   (* ------------------------------------------------------------------ *)
-  (** ** Time: dense linear order
-      We use [positive] as the timestamp domain, which is dense: for
-      any [a < b] (under [Pos.lt]) there exist infinitely many [c] with
-      [a < c < b], so a fresh timestamp strictly above any finite
-      frontier always exists. *)
+  (** ** Time: a linear order, unbounded above
+      We use [positive], linearly ordered by [Pos.lt] and unbounded
+      above, as the timestamp domain, so a fresh timestamp strictly above
+      any finite frontier always exists. *)
 
   Notation Time := positive.
 

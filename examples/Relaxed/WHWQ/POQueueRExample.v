@@ -1,13 +1,11 @@
 (** * POQueueRExample: concrete traces of [POQueueR], and the single-thread B6 example
 
-    Task WHWQ (.rocq-review/tasks/WHWQ.md), review gate 1, findings
-    WHWQ-m-5, WHWQ-m-6 (iteration 1) and WHWQ-m-8 (iteration 2)
-    (.rocq-review/latest-review.md).  The theorem
+    The theorem
     [POQueueRSound.poqr_sound] is universal; this file shows that it is
-    non-vacuous and future-dependent, that [I(enq, deq)] is necessary for
-    it, and that the per-thread condition of [POQueueR] excludes a
+    non-vacuous and future-dependent, that it fails under the
+    empty relation, and that the per-thread condition of [POQueueR] excludes a
     non-relaxed-linearizable trace.  It also proves the single-thread
-    example of Review B (B6) for the blocking queue specification.
+    example B6, [enq(v); deq()], for the blocking queue specification.
 
     ** Results (all over [FQ positive], except the generic B6 theorem)
 
@@ -19,7 +17,8 @@
       enq 1 before enq 2, every witness of [Tf 2] orders enq 2 before
       enq 1: the order of the two overlapping enqueues is decided by the
       future dequeue.
-    - [I(enq, deq)] is needed ([T0_needs_qsi]).  The 10-event trace [T0]
+    - The empty relation does not suffice ([T0_needs_qsi]).  The 10-event
+      trace [T0]
       (thread 1 dequeues while its own enqueue is pending) is a complete,
       well-formed path of [POQueueR]; it is relaxed-linearizable under
       [I(enq, deq)] (by [poqr_sound]) and not under the empty relation.
@@ -41,7 +40,7 @@
       implementation-level corollary (the WHW code returns [v]) is
       [WHWQTop.whw_b6], from T6 ([WHWQTop.whw_rel_lin]).  [b6_enq_deq]
       holds for every relation: it does not use the [rhb] part of the
-      witness (review WHWQ-g5-2).
+      witness.
       Instances: [Tb6] (sequential; a path of [POQueueR]; real time
       already orders the two calls) and [Tb6ov] ([Tb6ov_b6]: the
       dequeue is invoked while the enqueue is pending and returns first,
@@ -54,7 +53,7 @@
       The theorems built on [POQueueR] use its soundness and conclude
       relaxed linearizability to [νQ] itself ([WHWQTop.whw_rel_lin]).
 
-    No axiom is used ([Print Assumptions]; task log). *)
+    No axiom is used ([Print Assumptions]). *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Arith.PeanoNat.

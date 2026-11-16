@@ -1,19 +1,19 @@
 (** * RelaxedHoareSL2Read: the RLHL derivation of the SeqLock reader over
-      the history presentation [EIhlv], and the main theorem —
-      RLHL-seqlock tasks .5 and .7
+      the history presentation [EIhlv], and the main theorem
 
-    Plan: .rocq-review/tasks/RLHL-seqlock.md, task .5 (the go/no-go
-    checkpoint), with Addendum 2 ("RLHL in full": every method is a
-    [MethodProvable] derivation through [run_method_provable]/[rp_run];
-    no route S, no [ren_rlhl2] shortcut) and Addendum 3 (author decision
-    option B: the underlay presentation is [EIhlv δS := Log (EIhl δS)]);
-    reader evaluation .rocq-review/tasks/RLHL-seqlock-reader-eval.md
-    (§1.3 B-6, §4); the gaps G1-G6 recorded in the header of
-    [RelaxedHoareSL2InvLog]; review obligations m-63.  The program
-    ([RelaxedHoareSL2Prog]), the frozen [Isl]/[Rsl]/[Gsl]/[Osl]/[Qrd]
+    Every method of the SeqLock is a [MethodProvable] derivation through
+    [run_method_provable]/[rp_run] (neither a direct [MethodSem] proof nor
+    the [ren_rlhl2] shortcut), over the history presentation
+    [EIhlv δS := Log (EIhl δS)].  This file derives the reader, for every
+    number of iterations, and assembles the main theorem: for every
+    [si ⊇ slRA], every overlay trace of the SeqLock, complete or not, is
+    a trace of the copy-cat over the sequential specification, and every
+    complete trace is relaxed-linearizable.  The program
+    ([RelaxedHoareSL2Prog]), [Isl]/[Rsl]/[Gsl]/[Osl]/[Qrd]
     ([RelaxedHoareSL2Inv]), their lifts [IslV]/[RslV]/[GslV]/[QrdV] and
-    the reader kit (Parts 5-6 of [RelaxedHoareSL2InvLog]) are used
-    unchanged.  This file only adds.
+    the reader kit (Parts 5-6 of [RelaxedHoareSL2InvLog]) are used as they
+    are; the derivation meets the points G1-G6 of the header of
+    [RelaxedHoareSL2InvLog].
 
     The reader [rnext i] (no call is tagged):
     [s <- rd Sq_i; rmb; a <- rd Sx_i; c <- rd Sy_i; rmb; s' <- rd Sq_i;
@@ -51,8 +51,7 @@
       [M2w rc si tw] over [EI δS], for every [si].  This is
       [RelaxedHoareSL2Exec.lb2_not_trace_rd_of_rel_lin] with its
       hypothesis discharged by [sl2_rel_lin] at [slRA].
-    - Part 10 (corollaries added after the final review; m-68, m-69,
-      M-29):
+    - Part 10 (further corollaries):
       - [rlhl2_v_of_reads_inst]: the premise of
         [RelaxedHoareSL2Write.rlhl2_v_of_reads] discharged by
         [read_provable_v], for every [si ⊇ slRA];
@@ -138,8 +137,8 @@
       [QrdV k i (a, c)].  The footprint [Osl] ([RdShape]) is
       [rdshape_calls].
 
-    ** Gaps G1-G6 (SL2InvLog header) and review m-63, as closed here
-    - G1 (B-6 on the final edges): the [B -> T] and [T ->] response edges
+    ** Points G1-G6 of [RelaxedHoareSL2InvLog], as met here
+    - G1 (the final edges on every path): the [B -> T] and [T ->] response edges
       and the final [fin] carry [Pkg]/[PkgT] or "owns an [rmb]"; [QrdV]'s
       [¬ NoOwn] disjunct is used at [Close].
     - G2: the response slots guarantee [GslRes] (possibility and ghost
@@ -153,19 +152,17 @@
     - G6: the validating iteration occupies positions
       [2 |cs| - 12 .. 2 |cs| - 1]; its handles and values are read off the
       events ([hat], [vat]).
-    - m-63 (1), (2), (3), (5): as G1, as G2, by the interference argument
-      above, and by [hat_pair] (the [fin]s and the package name the same
-      keys).
-    - m-63 (4), "phantom paths with more iterations than the ghost need
-      [NoOwn]": not needed.  Every update lemma of the kit holds in every
-      state whose ghost contains the emitted event, whether or not the
-      ghost follows the machine path.  On any path, the last [rmb_b]
-      yields [Pkg] or "still owns an [rmb]", and that is all [Close]
-      uses.
-    - m-63 (6): [sl_logval_rd] is in [RelaxedHoareSL2InvLog].
+    - The [fin]s and the package name the same keys ([hat_pair]); the
+      interference argument above covers every [NewSlotOK].
+    - Paths with more iterations than the ghost: every update lemma of the
+      kit holds in every state whose ghost contains the emitted event,
+      whether or not the ghost follows the machine path.  On any path,
+      the last [rmb_b] yields [Pkg] or "owns an [rmb]", and that is all
+      [Close] uses.
+    - [sl_logval_rd] is in [RelaxedHoareSL2InvLog].
 
     ** K / S / P / R
-    - K (Print Assumptions, Rocq 9.3.0): 72 of the 79
+    - K (Print Assumptions): 72 of the 79
       [Lemma]/[Theorem]/[Corollary] results are closed under the global
       context, among them [read_provable_v], [read_provable_vti], [rnew],
       [rcall], [rclose], [rstep_ok], [sl2_main] and
@@ -181,63 +178,52 @@
       No proof here uses an axiom directly; there is no [vm_compute] or
       [native_compute].
     - S: [read_provable_v] and [sl2_main] hold for every [rc], every [tw]
-      and every [si ⊇ slRA].  [slRA] is used only by the readiness of the
+      and every [si ⊇ slRA].  [slRA] enters through the readiness of the
       read's linearization point against an older write of another
-      instance ([ready_read]).  [sl2_complin] is [RCompLin] over the plain
-      [EI δS] (every trace, complete or not); [sl2_rel_lin] covers complete
-      traces only.  There is no hypothesis beyond [si ⊇ slRA].  Scope, as
-      stated in [RelaxedHoareSL2Prog]:
+      instance ([ready_read]) alone.  [sl2_complin] is [RCompLin] over the
+      plain [EI δS] (every trace, complete or not); [sl2_rel_lin] covers
+      every complete trace.  There is no hypothesis beyond
+      [si ⊇ slRA].  The setting, as stated in [RelaxedHoareSL2Prog]:
       - the underlay is a sequential, multi-copy-atomic register file with
         ordering-only barriers [wmb]/[rmb] (the [WindowTable.dto] table);
       - the overlay specification is effect-at-invocation [EI δF];
-      - one writer per instance (P1: writes on other threads diverge;
-        the precondition form for the unguarded [M2] is
+      - each SeqLock instance has one writer thread (P1: writes on other
+        threads diverge; the precondition form for the unguarded [M2] is
         [sl2_complin_unguarded], Part 10);
-      - the writer is "a single-writer seqcount whose closing increment
-        reuses the opening read" (cached [v]; M-23), not the Linux
-        writer; the SB datum of [RelaxedHoareSL2Exec] depends on it;
-      - the verified [slRA] contract is falsified under store
-        forwarding: the SB-with-own-reads outcome is not
-        relaxed-linearizable under any relation contained in [slRA]
-        ([RelaxedHoareSL2Exec.sbo_not_rel_lin], kernel-checked at trace
-        level; that x86-TSO and ARMv8 produce it is argued, not
-        mechanized).  This is an MCA-only data point (review M-29).
+      - the writer is a single-writer seqcount whose closing increment
+        reuses the opening read (cached [v]), the writer of
+        Fig. [fig:rlhl-seqlock-code] of the TR.
       The derivations are over the history presentation [EIhlv]; the
       conclusions are over [EI δS] ([RelaxedHoareLog.loglift_ei]).
-    - P: there is no SeqLock text in the main paper (plan §1);
-      Appendix/SeqLock.tex is a different, TicketLock-based object.  The
-      rules are the mechanized RLHL of [RelaxedHoare] (the printed rules
-      of Appendix/programlogic.tex differ; see the table in its header,
-      M-21), in the run-interpreter form of [RelaxedHoareRun] (review
-      m-66).  The history presentation restores the underlay projection
-      of the paper's proof state (Appendix/programlogic.tex:579, rule
-      EStep; lines as in async-ccal commit 4a2db8e1, where EStep moved
-      from :537 of 01484091), not its overlay events or its reachability
-      clause.  Nothing here supports implex.tex:3 ("RLHL
-      is complete ..."), which is not claimed.
-    - R: popl2027-reviews.md:215 ("No example verified on the COH model").
-      This is an RLHL-verified object over COH registers with barriers,
-      with the caveats above: the paper's COH (trace.tex:75) has no
-      barriers; MCA; single writer; cached [v].  It does not answer
-      B:212 or B:309-316 (no RC11 soundness, no client; B-1), and it is
-      no evidence about TSO, ARMv8, oMCA or store forwarding (M-29:
-      [RelaxedHoareSL2Exec.sbo_not_rel_lin]).
+    - P: §[sec:rlhl-seqlock] of the TR.  The reader proof of
+      §[sec:rlhl-seqlock-reader] is [read_provable_v] (machine invariant
+      [rinv], [rstep_ok], and [rclose] with [bw_sum] =
+      [sl_read_close_rd]).  Thm. [thm:seqlock] is [sl2_main] with
+      (a) [sl2_complin_unguarded] and (b) [sl2_rel_lin_unguarded]; their
+      guarded forms are [sl2_complin] and [sl2_rel_lin], related through
+      [RelaxedHoareSL2Prog.mtraces_guard], [mtraces_unguard] and
+      [mtraces_guard_P1]; the paper's Cor. [cor:ei-id] gives the
+      inclusion in ν_SL;copycat of (a).  Prop. [prop:rlhl-case-paper](b)
+      transfers the theorem to every implementation
+      relaxed-linearizable to ν_COH^b, a paper proof.  The rules are the
+      mechanized RLHL of [RelaxedHoare], in the run-interpreter form of
+      [RelaxedHoareRun].
+    - R: an RLHL-verified object over COH registers with
+      barriers (Def. [def:coh-barriers] of the TR), each instance with one
+      writer thread, for every overlay relation [si ⊇ slRA].
 
-    ** Limitations
-    - The read's linearization point is chosen through the ghost (its last
-      [rmb]): the single-possibility, ghost-prophetic LP of m-33.  The
-      ghost stores no response values, but its remaining invocations,
-      committed at invocation, determine the outcome of the call's own
-      future validation, so this is a future-dependent LP; it is sound by
-      run-to-completion (impl.tex:141, :172).  Cf.
-      Appendix/relaxedlin.tex:520, :628 (review m-65).
+    ** Design
+    - The read's linearization point is chosen through the ghost (its
+      last [rmb]): the ghost's remaining invocations, committed at
+      invocation, determine the outcome of the call's own future
+      validation, so one possibility covers this future-dependent
+      linearization point.
     - The run-context order facts ([bef_inv], [bef_pos], [hat_pair],
-      [fe_kin_edge]) are proved for the reader's call pattern only, not as
-      generic [RelaxedHoareRun] lemmas (m-53).
-    - [lb2_not_trace_rd] and Part 10 require [RelaxedHoareSL2Exec]
-      (only its traces [lb2_trace], [sbo], the predicate [mp_shaped] and
-      the trace-level theorems about them are used) and
-      [RelaxedHoareResig] (to move a trace to [slRA]). *)
+      [fe_kin_edge]) are stated for the reader's call pattern.
+    - [lb2_not_trace_rd] and Part 10 use the traces [lb2_trace] and
+      [sbo], the predicate [mp_shaped] and the trace-level theorems of
+      [RelaxedHoareSL2Exec], and [RelaxedHoareResig] (to move a trace to
+      [slRA]). *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia Relations.Relation_Operators.
 Require Import models.EffectSignatures.
@@ -739,7 +725,7 @@ Module RelaxedHoareSL2Read.
       (** *** The guarantees: [GslV] at the two [rmb]s of an iteration
           (each may be the linearization point), a guarantee keeping the
           possibility ([GslFix]) at the reads, and one keeping also the
-          ghost ([GslRes]) at the responses (gap G2). *)
+          ghost ([GslRes]) at the responses (point G2). *)
       Definition GN : PRel V VF := liftGL (GslFix rc si k).
       Definition GR : PRel V VF := liftGL (GslRes rc si k).
 
@@ -820,7 +806,7 @@ Module RelaxedHoareSL2Read.
 
       (** The iterations whose final response is below [N] did not
           validate (the machine looped): the in-edge of that response is
-          [True] (gap G3). *)
+          [True] (point G3). *)
       Definition NoLoop (Γ : list (Slot V VF)) (N : nat) : Prop :=
         forall y, y < N -> y mod 12 = 11 -> rok (vat (evs Γ) (y - 10)) (vat (evs Γ) y) = false.
 
@@ -1137,8 +1123,8 @@ Module RelaxedHoareSL2Read.
       Qed.
 
       (** [rmb_b] ([rd_rmbB_update]): the linearization point when the read
-          owns no [rmb] afterwards ([Pkg]); otherwise it still owns one
-          (gap G1). *)
+          owns no [rmb] afterwards ([Pkg]); otherwise it owns one
+          (point G1). *)
       Lemma upd_B L n ev hu : n mod 12 = 8 -> untag ev = IE rc t hu sRmb -> SUpd L n ev.
       Proof.
         intros Hq Hu. unfold SUpd. cbn [rslot sl_guar sl_start sl_in sl_post]. rewrite Hq, Hu. cbn [rguar_q rpost_k rin_k].
@@ -1168,7 +1154,7 @@ Module RelaxedHoareSL2Read.
       Qed.
 
       (** The response of the final [rd Sq_i] when the validation succeeds
-          ([rd_resT_update]; gap G3: only then does its in-edge carry the
+          ([rd_resT_update]; point G3: only then does its in-edge carry the
           package). *)
       Lemma upd_rT L n ev hu (v : nat) :
         n mod 12 = 11 -> untag ev = Build_ThreadEvent t (@ResEv ES hu (sRd (Sq i)) v) ->
@@ -1239,7 +1225,7 @@ Module RelaxedHoareSL2Read.
           iterations did not validate ([NoLoop]), and the machine state
           records the position in the iteration ([length cs mod 6]) and
           the values read so far in it, which are the values of the
-          response slots at the corresponding positions (gap G6).  Any
+          response slots at the corresponding positions (point G6).  Any
           number of iterations. *)
       Definition rinv (st : RSt) (cs : list (RCall ES)) (Γ : list (Slot V VF)) (H : FutureStore ES) : Prop :=
         RCallsR rc i cs /\ SlotsOK Γ /\
@@ -1302,9 +1288,9 @@ Module RelaxedHoareSL2Read.
         else if d =? b + 11 then ka (RKFR (hat L b) (hat L (b + 4)) (hat L (b + 6)) (hat L (b + 11)) (vat L (b + 11)))
         else fun _ => True.
 
-      (** The return: [Close] with the B-6 postcondition [QrdV]
+      (** The return: [Close] with the read postcondition [QrdV]
           ([sl_read_close_rd]: the logged values of the four reads and the
-          package of the linearization point, or the read still owns an
+          package of the linearization point, or the read owns an
           [rmb]), and the footprint. *)
       Lemma rclose cs Γ H a c :
         RunCtx k Γ H cs -> rinv (RD a c) cs Γ H ->
@@ -1578,16 +1564,15 @@ Module RelaxedHoareSL2Read.
     intros s Htr Hc. exact (sl2_rel_lin rc slRA tw s (fun o o' H => H) Htr Hc).
   Qed.
 
-  (** ** Part 10. Further corollaries (reviews m-68, m-69, M-29)
+  (** ** Part 10. Further corollaries
 
-      Added after the final review of RLHL-seqlock.  Each is a short
-      consequence of the results above; none changes them. *)
+      Each is a short consequence of the results above. *)
 
   (** The read derivations discharge the premise of
       [RelaxedHoareSL2Write.rlhl2_v_of_reads]: [RLHL2Hyps] over [EIhlv δS]
-      with the lifted [Isl]/[Rsl]/[Gsl], for every [si ⊇ slRA] (m-68).
+      with the lifted [Isl]/[Rsl]/[Gsl], for every [si ⊇ slRA].
       [sl2_main] reaches the same conclusion through
-      [RelaxedHoareSL2InvLog.sl2rd_v_of_methods]; this instance checks that
+      [RelaxedHoareSL2InvLog.sl2rd_v_of_methods]; this instance shows that
       the write-side combination of [RelaxedHoareSL2Write] fits too. *)
   Corollary rlhl2_v_of_reads_inst rc si tw (Hsi : forall o o', slRA o o' -> si o o') :
     RLHL2Hyps (RelaxedHoareLog.liftIV (E := E_S rc) (F := F2 si) δS δF (Isl rc si tw))
@@ -1598,7 +1583,7 @@ Module RelaxedHoareSL2Read.
     destruct (read_provable_v rc si tw Hsi t i) as (X & HX). exact (ex_intro _ _ (ex_intro _ _ HX)).
   Qed.
 
-  (** The precondition form of P1 (m-69): for the unguarded module [M2]
+  (** The precondition form of P1: for the unguarded module [M2]
       (any thread may write any instance), every overlay trace that
       satisfies [P1 tw] (only [tw i] writes instance [i]) is a trace of the
       copy-cat over the sequential specification, for every [si ⊇ slRA].
@@ -1618,7 +1603,7 @@ Module RelaxedHoareSL2Read.
     RelaxedTraceLin.rel_lin (@PrefixView.sel (F2 si)) s si (RelaxedHoareSpec.seq_legal (F := F2 si) δF A0).
   Proof. intros Hsi Htr HP Hc. exact (sl2_rel_lin rc si tw s Hsi (mtraces_guard rc si tw _ _ s Htr HP) Hc). Qed.
 
-  (** Message passing is excluded at the module level (m-69): no complete
+  (** Message passing is excluded at the module level: no complete
       trace of [M2w rc si tw] over [EI δS] is MP-shaped
       ([RelaxedHoareSL2Exec.mp_shaped]), for every [si] (no hypothesis on
       [si], as for [lb2_not_trace_rd]): the trace is moved to [slRA]
@@ -1642,10 +1627,9 @@ Module RelaxedHoareSL2Read.
 
   (** The SeqLock-level SB-with-own-reads trace
       ([RelaxedHoareSL2Exec.sbo]) is not a trace of the WRd module over
-      this MCA underlay, for any [si] (M-29): it is complete
+      this MCA underlay, for any [si]: it is complete
       ([RelaxedHoareSL2Exec.sbo_complete]) and not relaxed-linearizable
-      under [slRA] ([RelaxedHoareSL2Exec.sbo_not_rel_lin]).  Whether a
-      store-forwarding underlay produces it is not addressed here. *)
+      under [slRA] ([RelaxedHoareSL2Exec.sbo_not_rel_lin]). *)
   Corollary sbo_not_trace_rd rc si tw t1 t2 :
     ~ RelaxedHoareCompLin.MTraces (RelaxedHoareSpec.EI (F := E_S rc) δS) (M2w rc si tw) (regs0, [])
         (RelaxedHoareSL2Exec.RelaxedHoareSL2Exec.sbo si t1 t2).

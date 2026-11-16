@@ -84,9 +84,9 @@
       [VE := RelaxedHoareCompLinSpec.EIhl uδ]), [counter_complin_eihl],
       [counter_complin_ei] (copy-cat inclusion over [EIhl uδ] and over
       the plain [EI uδ]; [classic]), [counter_eihl_rel_lin] (every
-      complete trace over the specification LTS [EI uδ] is
-      relaxed-linearizable); [counter_frame_rlhl2] (the same counter
-      with a rely and a guarantee whose memory part is "any [EIhl uδ]
+      complete overlay trace of the counter over the specification LTS
+      [EI uδ] is relaxed-linearizable to [seq_legal cδ 0]);
+      [counter_frame_rlhl2] (the same counter with a rely and a guarantee whose memory part is "any [EIhl uδ]
       steps", no value; the call's FAA record is tracked by
       [RelaxedHoareCompLinSpec.eihl_mine]), [counter_frame_complin_ei],
       [counter_frame_rel_lin]; non-vacuity on the module-derived
@@ -196,8 +196,9 @@
 
     Single-call checks: [m4_single_call], [own_reorder_le1_single_call],
     [tas_single_call] and [await_single_call] state the initial invariant
-    and the triple for every thread, under relies in which no other call
-    writes the locations read ([R4], [Rrw], [RT], [RA]); they test the
+    and the triple for every thread, under the relies [R4] (memory
+    unchanged), [RT] ([X] unchanged), [Rrw] and [RA] (every step that
+    keeps the call's pool entries, memory unconstrained); they test the
     rules for one call.  [RLHL2Hyps] instances: [pair_rlhl2], [xy_rlhl2]
     (ghost-free invariants, commuting pairs, helping),
     [LogRead.log_rlhl2] (non-blocking body, helping),
@@ -631,7 +632,8 @@ Module RelaxedHoareChecks.
       (thread, handle).  [CVE]'s invocation overwrites the record of its
       key, and the per-call triple quantifies over a later call of the
       same thread that re-invokes an underlay key already used (which the
-      module's [trace_fresh] excludes); over such an underlay no [I],
+      module's [trace_fresh] excludes); over the overwriting underlay
+      [CounterHL.OVE], with records keyed by (thread, handle), no [I],
       [R], [G] satisfy [RLHL2Hyps] ([CounterHL.counter_ow_unsat]). *)
 
   Module Counter.
@@ -5448,10 +5450,9 @@ Module RelaxedHoareChecks.
       intros Hex Hdone Heq. apply inc_bad_not_rel_lin. rewrite <- Heq. exact (counter_rel_lin _ _ Hex Hdone).
     Qed.
 
-    (** *** m-24: a universal negative, through soundness
+    (** *** A universal negative, through soundness
 
-        The reviewers' script (latest-review m-24, lens 3), adopted
-        verbatim up to the qualified names.  [Mbad] is a wrong counter: it
+        [Mbad] is a wrong counter: it
         takes the FAA result [r] and returns [S r].  [bad_exec] is a
         complete execution of [Mbad] over [HVE], derived from module steps,
         whose overlay trace [Inv(t0,1) Res(t0,1,1)] is not
@@ -5460,12 +5461,10 @@ Module RelaxedHoareChecks.
         By [RelaxedHoareGSim.rlhl_rel_lin_ei], [bad_counter_no_rlhl2]: *no*
         [I], [R], [G] satisfy [RLHL2Hyps] for [Mbad] over [HVE] with the
         overlay [CVFe] ([EI cδ]) from [(0, [])].  This is universal in the
-        assertions and relations (unlike [read_pair_*] below, which are
-        relative to one choice [(I2, R2)]); the underlay [HVE], the
-        overlay [CVFe] and the initial states are fixed.  By
-        [RelaxedHoareGSim.rlhl2_of_provable] it also rules out every
-        derivation of [Mbad] that comes with the five side conditions
-        (the contrapositive; not stated as a separate lemma). *)
+        assertions and relations, for the underlay [HVE], the overlay
+        [CVFe] and the initial states above.  Combined with
+        [RelaxedHoareGSim.rlhl2_of_provable], it rules out every
+        derivation of [Mbad] that comes with the five side conditions. *)
 
     Definition bad_body : Prog USig nat := @Future USig nat FAA (fun f => Wait f (fun (r : nat) => Ret (S r))).
     Definition Mbad : RelaxedModuleImpl USig OSig := fun op t => match op as o return Prog USig (Sig.ar o) with Inc => bad_body end.
@@ -5557,10 +5556,9 @@ Module RelaxedHoareChecks.
       exact (RelaxedHoareGSim.rlhl_rel_lin_ei cδ 0 I R G Mbad hσ0 HH bad_evs c Hex Hdone).
     Qed.
 
-    (** *** M-18 regression: [HVE] is not a complete presentation
+    (** *** [HVE] is not a complete presentation
 
-        The reviewers' script of iteration 3 (latest-review M-18, lens 1),
-        adopted verbatim up to names.  [uδ] is the sequential FAA
+        [uδ] is the sequential FAA
         ([FAA] returns the counter and increments it); [uu] is the
         complete trace in which thread 2's FAA returns [0] although
         thread 1 invoked first; it is relaxed-linearizable for
@@ -5644,37 +5642,31 @@ Module RelaxedHoareChecks.
     Theorem hve_not_complete : ~ ViewLHL.complete_pres unu HVE hσ0.
     Proof. intros Hc. destruct (Hc uu uu_rl_prefix) as (v & Hp). exact (hve_no_path v Hp). Qed.
 
-    (** *** M-18 regression: [VT] accepts a dead-end prefix ([vt_junk])
+    (** *** [VT] accepts a dead-end prefix ([vt_junk])
 
-        Why an effect-at-invocation overlay ([EI], [CVFe]) admits no
-        [GSimRel] over the complete underlay presentation [ViewLHL.VT]
-        when same-thread operations are ordered (latest-review M-18; the
-        author's decision is the stamp-based overlay [VF := ViewLHL.VT
-        nuF], research-intent §8).  [junk] is the underlay path
-        [Inv(1,0,FAA) Inv(1,1,FAA) Res(1,1,FAA,0)] of one thread: the
-        younger FAA returns [0] while the older one is pending.
+        For the counter, whose same-thread operations are ordered (FAA is
+        not semi-independent of itself), no [GSimRel] relates [Mc] over
+        the complete underlay presentation [ViewLHL.VT unu] to the
+        effect-at-invocation overlay [CVFe] from the initial states (the
+        core of the proof of [counter_vt_no_rlhl2]).  [junk] is
+        the underlay path [Inv(1,0,FAA) Inv(1,1,FAA) Res(1,1,FAA,0)] of
+        one thread: the younger FAA returns [0] while the older one is
+        pending.
 
         - [vt_junk]: [ViewLHL.VT unu] accepts it from [mkV [] H0], for
-          every initial stamp map [H0] (the review's instance is
-          [H0 := jstamp]): the stamps [jstamp] order [(1,0)] before
-          [(1,1)] (as [po_ok] requires, FAA is not semi-independent of
-          itself), and every prefix has a stamp-ordered witness, because
-          [lin_h] need not contain the pending older call (the full
-          trace's witness is [[(1,1) ↦ 0]]).  Closed.
+          every initial stamp map [H0]: the stamps [jstamp] order [(1,0)]
+          before [(1,1)] (as [po_ok] requires, FAA is not
+          semi-independent of itself), and every prefix has a
+          stamp-ordered witness, because [lin_h] need not contain the
+          pending older call (the full trace's witness is
+          [[(1,1) ↦ 0]]).  Closed.
         - [vt_junk_not_rl_prefix]: [junk] is not a prefix of any complete
           relaxed-linearizable trace of [unu] ([rhb] orders [(1,0)] before
           [(1,1)], which must then return at least [1]).  So [VT] has
           paths beyond [rl_prefix]; [complete_pres] allows this.  Closed.
         - [vt_not_implements]: hence [VT unu] does not satisfy
-          [ViewLHL.implements unu], from any initial stamp map.  [VT] is
-          generic in the signature, so the same path shape should refute
-          it for [VT nuF] as an overlay whenever two same-thread
-          operations are ordered (argued, mechanized for [unu] only):
-          "every [VF] path is an [rl_prefix]" is then not free for [VF :=
-          VT nuF] (relevant to the prefix-soundness plan of latest-review
-          M-1).  Closed.
-        - [counter_vt_no_rlhl2] (latest-review M-18 "Required" 2, the
-          optional item): for every initial stamp map [H0] and every [I],
+          [ViewLHL.implements unu], from any initial stamp map.  Closed.
+        - [counter_vt_no_rlhl2]: for every initial stamp map [H0] and every [I],
           [R], [G], [RLHL2Hyps I R G Mc (mkV [] H0) (0, [])] fails over
           [VE := VT unu], [VF := CVFe].  Proof: [vt_exec] is a module
           execution of [Mc] over [VT unu] in which two overlapping [Inc]s
@@ -5689,13 +5681,10 @@ Module RelaxedHoareChecks.
           the younger call's result is at least [1], not [0].  [GSimRel]
           constrains every reachable configuration, including those from
           which no complete execution exists, so the complete-trace
-          corollaries do not avoid the obligation.
+          corollaries rest on the same obligation.
 
-        This is why [rlhl_rel_lin_ei_pres] is not expected to have an
-        instance over [VT] for ordered same-thread operations, and why
-        RLHL-3 takes [VF := ViewLHL.VT nuF] instead.  Mechanized for this
-        counter only; for other effect-at-invocation specifications over
-        [VT] the argument is the same in prose (latest-review M-18). *)
+        The counter's layering interface is the handle-linear
+        [RelaxedHoareCompLinSpec.EIhl] ([CounterEIhl] below). *)
 
     Definition junk : list (ThreadEvent USig) :=
       [Build_ThreadEvent 1%positive (@InvEv USig 0 FAA); Build_ThreadEvent 1%positive (@InvEv USig 1 FAA);
@@ -5943,11 +5932,11 @@ Module RelaxedHoareChecks.
     Qed.
   End CounterRelLin.
 
-  (** ** RLHL-3a: copy-cat soundness for the counter, for every execution
+  (** ** Copy-cat soundness for the counter, for every execution
 
       The counter instance of [RelaxedHoareCompLin.rlhl_complin_ei]
-      (research-intent §8, M-20: CompLin-style soundness over the
-      sequential specification's effect-at-invocation LTS [CVFe]).
+      (CompLin-style soundness over the sequential specification's
+      effect-at-invocation LTS [CVFe]).
 
       - [counter_complin]: every overlay trace of [Mc] over [HVE] from
         [hσ0], complete or not, is an overlay trace of the relaxed copy-cat
@@ -5964,19 +5953,13 @@ Module RelaxedHoareChecks.
         [0] belongs to the first emitted underlay increment, whose call has
         no older call of its thread, because (F2) emits the increment of an
         older same-thread call first ([Inc] is not semi-independent of
-        itself).  This agrees with the REW reading of prefixes
-        (relaxedlin.tex:29), which rejects [junkF]; the [V] reading
-        (viewbased.tex:35) accepts its underlay analogue ([vt_junk];
-        latest-review M-20).  It is one data point, not a proof that
-        copy-cat traces coincide with REW prefixes.  Closed.
+        itself).  Closed.
       - [junkF_not_counter_trace]: hence no execution of [Mc] over [HVE],
-        complete or not, has the overlay trace [junkF].  As for
-        [inc_bad_no_exec], a direct argument from (F2) and the atomic
-        [HVE] gives the same fact (not mechanized); here it is derived from
-        the RLHL hypotheses through [counter_complin].
+        complete or not, has the overlay trace [junkF], derived from the
+        RLHL hypotheses through [counter_complin].
 
-      Scope: the I=∅ fragment and the underlay [HVE] of [CounterRelLin]
-      (latest-review M-19); [JInv] is specific to [CVFe]. *)
+      The setting is that of [CounterRelLin]: I=∅ and the underlay [HVE];
+      [JInv] is an invariant of the copy-cat over [CVFe]. *)
 
   Module CounterCompLin.
     Import Counter CounterHL CounterRelLin.
@@ -6508,11 +6491,11 @@ Module RelaxedHoareChecks.
     Proof. intros H. exact (junkF_not_rtrace (counter_complin _ H)). Qed.
   End CounterCompLin.
 
-  (** ** RLHL-3a iteration 2: regressions T1 and T2 of the RLHL-3a review
+  (** ** Handle-linearity of the layering interface, and semi-independence
+      at the copy-cat level
 
-      [CounterEI] (latest-review m-20, the review's scratch session T1,
-      adopted verbatim up to names; it belongs with
-      [CounterHL.counter_ow_unsat], but needs [CounterRelLin.uδ]): the
+      [CounterEI] (the companion of [CounterHL.counter_ow_unsat]; it
+      follows [CounterRelLin], which defines [uδ]): the
       effect-at-invocation LTS of the sequential FAA, [EI uδ], is not
       handle-linear ([EVE_not_handle_linear]: it keeps one record per
       invocation and never disables a re-invocation), and over it
@@ -6616,8 +6599,8 @@ Module RelaxedHoareChecks.
     Qed.
   End CounterEI.
 
-  (** [CounterEIhl] (latest-review m-20, the decided layering interface
-      has an instance): the overlapping counter verified by RLHL over the
+  (** [CounterEIhl] (an instance of the layering interface): the
+      overlapping counter verified by RLHL over the
       handle-linear sequential-specification LTS
       [VE := RelaxedHoareCompLinSpec.EIhl uδ] (state [((n, P), used)]: the
       counter, the pending FAA records, the invoked keys), with the same
@@ -6625,36 +6608,34 @@ Module RelaxedHoareChecks.
 
       - [counter_eihl_rlhl2]: every field of [RLHL2Hyps] holds, by the
         rules ([counter_eihl_provable], a [MethodProvable] derivation; the
-        derivation itself is [CounterHL]'s, copied with the new
-        assertions).
+        derivation is [CounterHL]'s, with the assertions of this
+        module).
       - [counter_complin_eihl]: hence copy-cat inclusion over [EIhl uδ]
         ([RelaxedHoareCompLin.rlhl_complin_ei]), and
         [counter_complin_ei]: over the plain [EI uδ]
         ([RelaxedHoareCompLinSpec.rlhl_complin_eihl], through [hlift]),
-        although over [EI uδ] itself no [RLHL2Hyps] instance exists
-        ([CounterEI.counter_ei_unsat]).
+        so the inclusion reaches [EI uδ], over which no [RLHL2Hyps]
+        instance exists ([CounterEI.counter_ei_unsat]).
       - [counter_eihl_rel_lin]: every complete overlay trace of the
         counter over [EI uδ] is relaxed-linearizable to [seq_legal cδ 0]
         ([RelaxedHoareCompLinSpec.complin_ei_rel_lin]).
 
-      What changes against [CounterHL]: [EI] removes a record at the
-      response, so "records only grow" is not available.  The rely of [k]
-      instead keeps every concrete record whose value is the value of one
-      of [k]'s abstract records ([Re], last clause), and the guarantee of
+      Relative to [CounterHL]: [EI] removes a record at the response, so
+      the rely and the guarantee are stated by values.  The rely of [k]
+      keeps every concrete record whose value is the value of one of
+      [k]'s abstract records ([Re], last clause), and the guarantee of
       [k] keeps every concrete record whose value belongs to an abstract
       record of another call ([Ge]).  This uses that the counter's values
-      are unique (the abstract values are distinct, [Ie]).  That is a
-      choice of this proof, not a need of [EIhl]: a
-      specification-independent alternative exists,
-      [CounterEIhlFrame] below, whose rely and guarantee constrain memory
-      only by "any [EIhl uδ] steps" and whose assertions use the frame
-      lemmas [RelaxedHoareCompLinSpec.eihl_mine_*] (latest-review m-34).
-      This module is kept unchanged.  Handle-linearity enters at the FAA:
-      its key is unused, so the concrete records keep distinct keys
-      ([Ie]), and the response of [k] consumes [k]'s record.
+      are unique (the abstract values are distinct, [Ie]).
+      [CounterEIhlFrame] below gives a specification-independent rely and
+      guarantee, which constrain memory by "any [EIhl uδ] steps" and whose
+      assertions use the frame lemmas
+      [RelaxedHoareCompLinSpec.eihl_mine_*].  Handle-linearity enters at
+      the FAA: its key is unused, so the concrete records keep distinct
+      keys ([Ie]), and the response of [k] consumes [k]'s record.
 
-      Scope: as [CounterHL] (I=∅ at both levels, a single-future body; the
-      module is the FAA-to-[Inc] copy-cat). *)
+      The setting is that of [CounterHL] (I=∅ at both levels, a
+      single-future body; the module is the FAA-to-[Inc] copy-cat). *)
 
   Module CounterEIhl.
     Import Counter CounterHL RelaxedHoareCompLin RelaxedHoareCompLinSpec.
@@ -6973,7 +6954,7 @@ Module RelaxedHoareChecks.
       split; [constructor |]. split; [intros o [] | constructor].
     Qed.
 
-    (** m-20: every field of [RLHL2Hyps] holds for the overlapping counter
+    (** Every field of [RLHL2Hyps] holds for the overlapping counter
         over the handle-linear specification LTS [EIhl uδ]. *)
     Theorem counter_eihl_rlhl2 : RLHL2Hyps Ie Re Ge Mc ehσ0 (0, []).
     Proof.
@@ -7072,9 +7053,9 @@ Module RelaxedHoareChecks.
     Proof. exact (proj1 (hlift_ei CounterRelLin.uδ Mc (0, []) _) ooo_trace_ei). Qed.
   End CounterEIhl.
 
-  (** [CounterEIhlFrame] (latest-review m-34): the counter of
+  (** [CounterEIhlFrame]: the counter of
       [CounterEIhl] (same module [Mc], underlay [EIhl uδ], overlay [CVFe],
-      initial states), verified again with a rely and a guarantee whose
+      initial states), verified with a rely and a guarantee whose
       memory part mentions no value: "memory moves by [EIhl uδ] steps"
       ([RelaxedHoareCompLinSpec.eihl_steps]).  The call's own FAA record
       is tracked by ownership ([RelaxedHoareCompLinSpec.eihl_mine]), not
@@ -7096,10 +7077,11 @@ Module RelaxedHoareChecks.
         [CounterEIhl.inc_ooo_exec_ei].
       - [Rfm_any_mem]: the rely admits every memory step.
 
-      Scope: as [CounterEIhl] (I=∅ at both levels, a single-future body,
-      the module is the FAA-to-[Inc] copy-cat).  Only the memory part of
-      the rely and the guarantee is specification-independent; the
-      invariant still couples the concrete and the abstract counter. *)
+      The setting is that of [CounterEIhl] (I=∅ at both levels, a
+      single-future body, the module is the FAA-to-[Inc] copy-cat).  The
+      memory part of the rely and the guarantee is
+      specification-independent, and the invariant couples the concrete
+      and the abstract counter. *)
 
   Module CounterEIhlFrame.
     Import Counter CounterHL RelaxedHoareCompLin RelaxedHoareCompLinSpec CounterEIhl.
@@ -7394,7 +7376,7 @@ Module RelaxedHoareChecks.
       split; [intros o [] |]. split; [constructor |]. exact (eihl_rec_used_init uδ 0).
     Qed.
 
-    (** latest-review m-34: every field of [RLHL2Hyps] holds for the
+    (** Every field of [RLHL2Hyps] holds for the
         overlapping counter over [EIhl uδ], with a value-free memory part
         of the rely and the guarantee. *)
     Theorem counter_frame_rlhl2 : RLHL2Hyps Ifm Rfm Gfm Mc ehσ0 (0, []).
@@ -7456,14 +7438,14 @@ Module RelaxedHoareChecks.
     Qed.
   End CounterEIhlFrame.
 
-  (** [WRCopyCat] (latest-review M-20 (b), M-19; the review's scratch
-      session T2 and its I=∅ mirror).  A write [WX] (sets the cell to [1])
+  (** [WRCopyCat]: the copy-cat-level witness that the semi-independence
+      relation alone decides overtaking.  A write [WX] (sets the cell to [1])
       and a read [RX] of one cell, as a sequential specification [rdelta];
       [sw] = [Inv(t1,1,WX) Inv(t1,2,RX) Res(t1,2,RX,0)]: the younger read
       of thread [t1] returns the initial value while the older write of
       the same thread is pending.
 
-      - [si_overtake_rtrace] (T2, adopted verbatim up to names): with
+      - [si_overtake_rtrace]: with
         [semi_independent := o1 <> o2] ([WRSig]), [sw] is a copy-cat trace
         over [EI rdelta]: the read's underlay invocation overtakes the
         pending write's through the frontier ((F2) does not order them).
@@ -7478,26 +7460,21 @@ Module RelaxedHoareChecks.
 
       Together they are the copy-cat-level relaxation witness: the
       semi-independence relation alone decides whether the trace is
-      accepted.  Not a module-derived witness (latest-review M-19).
-      Both signatures are well-formed ([WRSig_wf], [WRSig0_wf]).
+      accepted.  Both signatures are well-formed ([WRSig_wf],
+      [WRSig0_wf]).
 
-      What it is not (latest-review m-35): a memory-model behaviour.  It
-      is a mechanism witness for the copy-cat's frontier: a *single* cell
-      with [semi_independent := o1 <> o2] on [{WX, RX}], so that a read
-      may miss the same thread's pending write to the same location.  No
-      memory instance of the paper does this: COH forbids it, and TSO and
-      the buffered cell (memory/Cell.v) forward the pending write to the
-      read.  The module-derived, memory-shaped counterpart is in
-      examples/Relaxed/RelaxedHoareCounterXY.v (RLHL-3b, latest-review
-      M-19 item 5): [RelaxedHoareCounterXY.sb_exec] (a complete SB
-      execution of Counter_xy over the two-location SC cell with
-      semi-independence by location: each read passes its own thread's
-      pending FAA on the other location), [sb_si_decides] (the SB trace
-      is relaxed-linearizable under the counter relation and not under
-      the empty one) and [cxy_discriminates_rlhl2] (the same bodies have
-      an RLHL proof under the counter relation and none, for any [I],
-      [R], [G], under ∅).  This module stays as the copy-cat-level
-      mechanism check. *)
+      The witness isolates the copy-cat's frontier: a *single* cell with
+      [semi_independent := o1 <> o2] on [{WX, RX}], so that a read may
+      pass the same thread's pending write to the same location.  The
+      module-derived, memory-shaped counterparts are in
+      [RelaxedHoareCounterXY]: [sb_exec] (a complete SB execution of
+      Counter_xy over the two-location SC cell with semi-independence by
+      location: each read passes its own thread's pending FAA on the
+      other location), [sb_si_decides] (the SB trace is
+      relaxed-linearizable under the counter relation and not under the
+      empty one) and [cxy_discriminates_rlhl2] (the same bodies have an
+      RLHL proof under the counter relation and none, for any [I], [R],
+      [G], under ∅). *)
 
   Module WRCopyCat.
     Import RelaxedTraceLin RelaxedGSim ViewPossibility RelaxedHoareCompLin RelaxedHoareCompLinSpec.
@@ -7514,8 +7491,7 @@ Module RelaxedHoareChecks.
       {| RelaxedSig.effect := WREff; RelaxedSig.handle := nat;
          RelaxedSig.semi_independent := fun _ _ => False; RelaxedSig.mode := fun _ => Local |}.
 
-    (** Both signatures are well-formed (latest-review m-35; the review's
-        scratch S3). *)
+    (** Both signatures are well-formed. *)
     Lemma WRSig_wf : RelaxedSig.well_formed WRSig.
     Proof. constructor; [intros x H; apply H; reflexivity | intros; exact Logic.I | intros; exact Logic.I]. Qed.
 
@@ -7527,7 +7503,7 @@ Module RelaxedHoareChecks.
 
     Definition t1 : tid := 1%positive.
 
-    (** *** T2: overtaking under [o1 <> o2] *)
+    (** *** Overtaking under [o1 <> o2] *)
 
     Definition sw : list (ThreadEvent WRSig) :=
       [Build_ThreadEvent t1 (@InvEv WRSig 1 WX); Build_ThreadEvent t1 (@InvEv WRSig 2 RX);
@@ -7697,7 +7673,7 @@ Module RelaxedHoareChecks.
     Proof. exact (conj si_overtake_rtrace si_overtake_not_rtrace0). Qed.
   End WRCopyCat.
 
-  (** ** M-11 (partial): own-event interference in an [RLHL2Hyps] instance
+  (** ** Own-event interference in an [RLHL2Hyps] instance
 
       [LogRead]: an overlay with a read [LRd] and a write [LWr] of one
       abstract cell ([LLTS]: [LRd] returns the cell, [LWr] sets it to
@@ -7730,19 +7706,12 @@ Module RelaxedHoareChecks.
       - [log_rlhl2]: every field of [RLHL2Hyps] holds for [Il], [Rl],
         [Gl], [Ml]; the rely does not freeze [X], and [LWr] writes it.
 
-      Limitations: [MemLTS] is not coherent (m-14), so this is a check of
-      the logic, not weak-memory evidence.  The log write's own update does
-      not use [KAlive]; the assertion is there because a start edge must
-      follow from [Pinit] and survive every own event that may fire before
-      it, so the check is non-trivial, but the instance does not show an
-      own event whose correctness depends on such an edge.  [LLTS] takes
-      effect at the response and uses helping; like [PairLTS]
-      ([pair_not_hvf]), it does not satisfy [HVF]: the [LLTS] path [Inv(t1,1,LRd)
-      Inv(t1,2,LRd) Res(t1,2,LRd,0) Inv(t2,3,LWr) Res(t2,3,LWr)
-      Res(t1,1,LRd,1)] is complete and well formed, and [rhb] orders call
-      [1] before call [2] before call [3], so call [1] would read [1]
-      before the only write (not mechanized).  No load-buffering example
-      (M-11 (iii)). *)
+      The start edge of the log write follows from [Pinit] and survives
+      every own event that may fire before it, which [KAlive_GLin]
+      establishes against the unordered own linearization.  [LLTS] takes
+      effect at the response and uses helping, so [log_rlhl2] exercises
+      the rules over [MemLTS] and an effect-at-response specification, as
+      [pair_rlhl2] does. *)
 
   Module LogRead.
 

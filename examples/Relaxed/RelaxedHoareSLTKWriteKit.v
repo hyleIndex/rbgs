@@ -1,15 +1,13 @@
 (** * RelaxedHoareSLTKWriteKit: the slot kit of the RLHL derivation of the
-      SeqLock writer of Fig. 4 (ticket lock inlined) over per-instance LRA
-      memory with fetch-and-add
+      SeqLock writer of Fig. [fig:overview-composition] (ticket lock
+      inlined) over per-instance LRA memory with fetch-and-add
 
-    Plan: [.rocq-review/tasks/RLHL-seqlock-ticket-lra.md] §2.10 (and
-    §2.2-§2.8 for what it uses), §4 step 5.  The writer derivation is
-    split into this kit (calls, dag, assertions, slots, updates) and
+    The writer derivation is split into this kit (calls, dag, assertions, slots, updates) and
     [RelaxedHoareSLTKWrite] (the machine and the method derivation).  Of
     the example files the kit imports [RelaxedHoareSLTKProg] and
     [RelaxedHoareSLTKInv], and [RelaxedHoareSLTKWrite] imports these and
     the kit (no InvLog), like [RelaxedHoareSLLRAWrite]; so the writer is
-    built before the TK InvLog (plan §4).
+    built before the TK InvLog.
 
     The writer [wnext i vx vy] of [RelaxedHoareSLTKProg], with call
     indices ([a] = index of the acquire = 1 + number of spins, [a ≥ 2]
@@ -30,7 +28,7 @@
       [CRW] release write), [wck_inv] and the forward lemmas, [wck_grow]
       (below the acquire the kind does not depend on [a]); the slot kinds
       [WK]; the fact-carrying in-edges [FE], the in-edge kinds [win_k] and
-      the post kinds [wpost_k], which are the table of plan §2.10;
+      the post kinds [wpost_k];
       [win_fe], [fe_props].
     - Part 2: [wopT], [wdixT], [WCallsT] (the calls of a run are the first
       calls of [wnext]), [wcalls_snoc], [wcalls_change], [wcalls_grow],
@@ -137,9 +135,10 @@
     - S: every statement is for every [si], [tw], [i], [vx], [vy] and call
       handle [h]; [updA] and the [supd_A0] wrapper for every [si ⊇ slx]
       ([Hsi]).  Over [EIhl δS] with the [Isl]/[Rsl]/[Gsl] of
-      [RelaxedHoareSLTKInv].  Scope (plan §3):
-      - underlay: LRA of trace.tex Ex. ex:local-ra with fetch-and-add, a
-        sequential, multi-copy-atomic register file with the relation
+      [RelaxedHoareSLTKInv].  Scope:
+      - underlay: LRA (Ex. [ex:local-ra]) with fetch-and-add
+        (§[app:rlhl-lra-object] of the TR), a sequential,
+        multi-copy-atomic register file with the relation
         [sindep]; it is the tensor ⊗_i LRA[{next_i, owner_i, x_i, y_i}]
         with [Local] modes, encoded as one signature;
       - overlay: [EI δF];
@@ -151,25 +150,16 @@
         spins ([a] symbolic); [RelaxedHoareSLTKProg.wr_prod2] produces two
         spins at the program level;
       - the tags are the paper's dependency policy applied to the inlined
-        body of decision 1, written by hand: [wdixT] (the table of plan
-        §1.4).
-    - P: paper (the PLDI draft at
-      [async-ccal/POPL2027/relaxed linearizability/PLDI]; line numbers of
-      2026-11-10): Fig. 4 (figures/OverviewComposition.tex l.24-36), with
-      the ticket lock of implex.tex §6.3 (l.228-239) inlined; the
-      dependency policy, Appendix/implementation-details.tex l.99-111
-      (writes control-ordered, reads not), with κ per method body
-      (l.298-303), and the tags are this policy applied to the inlined
-      body; LRA, trace.tex Ex. ex:local-ra (l.248-255).  The paper's LRA
-      is over the register specification of Ex. ex:mem-cell (l.72-83),
-      with [rd] and [wrt]; fetch-and-add is an operation of RCMem
-      (l.198-206).  This development adds fetch-and-add to LRA as a [δS]
-      case, with I_RA unchanged and mode [Local].  The proof pattern is
-      RLHL's rely/guarantee with the ghost frontier, in the run-interpreter
-      form of [RelaxedHoareRun].
-    - R: the writer kit of the groundwork for reviewer W1 (the abstract
-      claim that the RLHL SeqLock admits LB), for the SeqLock of Fig. 4
-      itself (author decision 2026-11-10). *)
+        body, the table of §[app:rlhl-lra-object]: [wdixT].
+    - P: §[app:rlhl-lra-proof] of the TR: the writer's derivation for
+      every number of spins, whose acquire tag orders the acquire after
+      the last spin response, over the program and the tags of
+      §[app:rlhl-lra-object]: writes and fetch-and-adds are
+      control-ordered, reads are not, and κ starts empty in each method
+      body.  The proof pattern is RLHL's rely/guarantee with the ghost
+      frontier, in the run-interpreter form of [RelaxedHoareRun].
+    - R: the writer kit of the RLHL-verified SeqLocks of
+      Fig. [fig:overview-composition], for every number of spins. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia Relations.Relation_Operators.
 Require Import models.EffectSignatures.
@@ -295,7 +285,7 @@ Module RelaxedHoareSLTKWriteKit.
   Proof. destruct x; [left; reflexivity | right; discriminate ..]. Qed.
 
   (** The in-edges that carry a fact, for a slot of kind [c] and parity
-      [r] at position [j] (plan §2.10). *)
+      [r] at position [j]. *)
   Definition FE (c : WC) (r j d : nat) : Prop :=
     match c, r with
     | CS, 0 => d = j - 2
@@ -873,7 +863,7 @@ Module RelaxedHoareSLTKWriteKit.
           apply (wdp_res Γ H cs); [exact Hc | dlia].
       Qed.
 
-      (** The order facts the derivation uses (plan §2.10). *)
+      (** The order facts the derivation uses. *)
 
       (** (B0) The faa precedes every slot. *)
       Lemma wbefore0 (Γ : list (Slot VE VF)) (H : FutureStore ES) (cs : list (RCall ES)) kt a v b :
@@ -1027,8 +1017,7 @@ Module RelaxedHoareSLTKWriteKit.
           facts are read off it ([kin_edge], [wbefore0], [wbefore_acq],
           [wbefore_pre], [wbefore_rw]).  Every assertion is [GF]- and
           [RS]-stable; the two [Gsl] slots and the start are separated by
-          the order from every assertion they would break (plan §2.10,
-          [wnew]). *)
+          the order from every assertion they would break ([wnew]). *)
       Lemma wnew kt a v (Γ : list (Slot VE VF)) (ev : TaggedEvent ES) (Γx : list (Slot VE VF)) (Hx : FutureStore ES)
           (csx : list (RCall ES)) (rest : list (Slot VE VF)) :
         1 <= a -> (2 <= length Γ -> 2 <= a) ->

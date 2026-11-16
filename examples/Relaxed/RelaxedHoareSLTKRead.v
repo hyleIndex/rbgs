@@ -1,25 +1,24 @@
 (** * RelaxedHoareSLTKRead: the RLHL derivation of the SeqLock reader of
-      Fig. 4 (ticket lock inlined) over per-instance LRA memory with
-      fetch-and-add, the main theorem and its corollaries
+      Fig. [fig:overview-composition] (ticket lock inlined) over
+      per-instance LRA memory with fetch-and-add, the main theorem and its
+      corollaries
 
-    Plan: [.rocq-review/tasks/RLHL-seqlock-ticket-lra.md] §2.2-§2.3
-    (footprints, linearization points), §2.11 (the read derivation), §3
-    (targets) and §4 step 8.  This file is the TK (ticket lock)
-    counterpart of [RelaxedHoareSLLRARead] for the reader [rnext i] of
+    This file is the TK (ticket lock) counterpart of [RelaxedHoareSLLRARead] for the reader [rnext i] of
     [RelaxedHoareSLTKProg]: every method is a [MethodProvable] derivation
     through [run_method_provable]/[rp_run], over the history presentation
-    [EIhlv δS], overlay [EI δF].  The frozen [Isl]/[Rsl]/[Gsl]/[Osl]/[Qrd]
+    [EIhlv δS], overlay [EI δF].  The [Isl]/[Rsl]/[Gsl]/[Osl]/[Qrd]
     ([RelaxedHoareSLTKInv]), their lifts [IslV]/[RslV]/[GslV]/[QrdV] and
     the reader kit (Parts 1-6 of [RelaxedHoareSLTKInvLog]), the write
     derivation ([RelaxedHoareSLTKWrite]) and the LB execution
-    ([RelaxedHoareSLTKExec]) are used as they are.  This file adds
-    definitions and lemmas and changes no definition of those files.
+    ([RelaxedHoareSLTKExec]) are used as they are.
 
-    The reader [rnext i] (Fig. 4's, no call is tagged):
+    The reader [rnext i] (that of Fig. [fig:overview-composition]; no
+    call is tagged):
     [repeat { s <- rd owner_i; if s odd: continue; a <- rd x_i;
     c <- rd y_i; s' <- rd owner_i; if s = s': return (a, c) }].  An
-    iteration is skipped (one call: the odd first read, Fig. 4's early
-    [continue]) or full (four calls: G, X, Y, T, i.e. [rd owner_i],
+    iteration is skipped (one call: the odd first read, the early
+    [continue] of Fig. [fig:overview-composition]) or full (four calls:
+    G, X, Y, T, i.e. [rd owner_i],
     [rd x_i], [rd y_i] and the validating [rd owner_i]).
 
     ** Main results
@@ -164,10 +163,8 @@
     ** Changes from [RelaxedHoareSLLRARead]
     - SLLRARead's Parts 0-1 ([dlia], the accessors [sval], [hat], [vat],
       [ghat], [gvat], ...) are [RelaxedHoareSLTKInv] Part 10.  Part 0 here
-      is the kind list and the arithmetic of [qpos], Part 1 the parser;
-      both are copied from the spike [.rocq-review/scripts/RLHLtk_spike_qpos.v]
-      (its Parts 1-6), with [qpos_at_inv], [qpos_at_res] and [lastok_len]
-      added.
+      is the kind list and the arithmetic of [qpos], with [qpos_at_inv],
+      [qpos_at_res] and [lastok_len]; Part 1 is the parser.
     - [j mod 8] becomes [qpos ks j]; [rop], [RCallsR] become [ropk],
       [RCallsK] (and [RReads] for the dag); [SlotsOK], [NoLoop], [SUpd],
       [rsi], [rsr] and every [upd_*] lemma take the kind list; [fe_le],
@@ -177,7 +174,7 @@
       [rcalls_shift4] and [chunk4_calls] become the [Blocks] parser.
     - [nsi_all] is stated for any two reads of instance [i].  [rsar_inh]
       has the fetch-and-add case.
-    - Renamed (plan §0): [sllra_*] → [sltk_*], [Sq i] → [So i]
+    - Renamed: [sllra_*] → [sltk_*], [Sq i] → [So i]
       ([owner_i]), [isRdSq] → [isRdSo].
     - The statements of Parts 8-11 are SLLRARead's over the TK objects.
 
@@ -209,9 +206,10 @@
       [sltk_rel_lin] is about every complete trace.  The negatives hold
       for every [si ⊆ slRA] and every [tw] with [tw 1 ≠ tw 2]; they negate
       the [RLHL2Hyps] over [EIhlv δS] from [((((regs0, []), []), []))],
-      for all [I], [R], [G].  Scope (plan §3):
-      - underlay: LRA of trace.tex Ex. ex:local-ra with fetch-and-add, a
-        sequential, multi-copy-atomic register file with the relation
+      for all [I], [R], [G].  Scope:
+      - underlay: LRA (Ex. [ex:local-ra]) with fetch-and-add
+        (§[app:rlhl-lra-object] of the TR), a sequential,
+        multi-copy-atomic register file with the relation
         [sindep]; it is the tensor ⊗_i LRA[{next_i, owner_i, x_i, y_i}]
         with [Local] modes, encoded as one signature;
       - overlay: [EI δF];
@@ -225,33 +223,30 @@
       - the writer derivation covers every number of spins
         ([RelaxedHoareSLTKWrite]);
       - the tags are the paper's dependency policy applied to the inlined
-        body of decision 1, written by hand ([RelaxedHoareSLTKProg.wnext],
+        body, the table of §[app:rlhl-lra-object]
+        ([RelaxedHoareSLTKProg.wnext],
         [RelaxedHoareSLTKProg.wnext_tags]); the reader is untagged.
       The derivations are over the history presentation [EIhlv]; the
       conclusions are over [EI δS] ([RelaxedHoareLog.loglift_ei]).
-    - P: paper (the PLDI draft at
-      [async-ccal/POPL2027/relaxed linearizability/PLDI]; line numbers of
-      2026-11-10): Fig. 4 (figures/OverviewComposition.tex l.24-36), its
-      reader with the early [continue], with the ticket lock of implex.tex
-      §6.3 (l.228-239) inlined; the RLHL write takes effect at the
-      acquire, VLHL's at the release (l.212); the dependency policy,
-      Appendix/implementation-details.tex l.99-111, with κ per method body
-      (l.298-303), and the tags are this policy applied to the inlined
-      body; LRA, trace.tex Ex. ex:local-ra (l.248-255).  The paper's LRA
-      is over the register specification of Ex. ex:mem-cell (l.72-83),
-      with [rd] and [wrt]; fetch-and-add is an operation of RCMem
-      (l.198-206).  This development adds fetch-and-add to LRA as a [δS]
-      case, with I_RA unchanged and mode [Local].  The rules are the
+    - P: §[app:rlhl-lra-proof] of the TR, which states
+      [read_provable_v], [sltk_main], [sltk_complin], [sltk_rel_lin],
+      [sltk_complin_unguarded] and [sltk_rel_lin_unguarded] for every
+      overlay relation containing I_× ([slx]), and the negatives
+      [sltk_no_rlhl2v_slRA] and [sltk_slx_vs_slRA];
+      §[app:rlhl-lra-litmus], which states [sltk_lb_trace_rel_lin]; the
+      program is that of §[app:rlhl-lra-object], with the reader of
+      Fig. [fig:overview-composition] and its early [continue].  The
+      rules are the
       mechanized RLHL of [RelaxedHoare] in the run-interpreter form of
       [RelaxedHoareRun]; the history presentation [EIhlv δS] restores the
       underlay projection of the paper's proof state, as in
       [RelaxedHoareSL2Read].
-    - R: reviewer W1 (the abstract claim that the RLHL SeqLock admits LB),
-      for the SeqLock of Fig. 4 itself (author decision 2026-11-10).
-      [sltk_lb_trace_rel_lin] and [sltk_slx_vs_slRA] are the
-      RLHL-verified form of that claim for this object, with the scope
-      above: LB is a complete trace of the module, RLHL proves the module
-      relaxed-linearizable at [slx], and for every [si ⊆ slRA] and every
+    - R: the RLHL-verified SeqLocks of Fig. [fig:overview-composition]
+      admit LB.
+      [sltk_lb_trace_rel_lin] and [sltk_slx_vs_slRA] prove it for this
+      object, with the scope above: LB is a complete trace of the module,
+      RLHL proves the module relaxed-linearizable at [slx], and for every
+      [si ⊆ slRA] and every
       [tw] with [tw 1 ≠ tw 2] no [I], [R], [G] satisfy [RLHL2Hyps] over
       [EIhlv δS] for [M2w si tw] ([sltk_no_rlhl2v_slRA]).  The object is
       verified directly as one module over one signature. *)
@@ -310,11 +305,9 @@ Module RelaxedHoareSLTKRead.
 
   (** ** Part 0. The kind list and the positions of the slots
 
-      Copied from the spike [.rocq-review/scripts/RLHLtk_spike_qpos.v]
-      (Parts 1-5 there); [dlia] is [RelaxedHoareSLTKInv]'s (Part 10), and
+      [dlia] is [RelaxedHoareSLTKInv]'s (Part 10), and
       [nth_error_snoc_last], [nth_error_snoc_cases] are
-      [RelaxedHoareDag]'s.  [qpos_at_inv], [qpos_at_res] and
-      [lastok_len] are added here. *)
+      [RelaxedHoareDag]'s. *)
 
   (** The kind of a reader call: the first [rd owner_i] of an iteration
       (G), [rd x_i] (X), [rd y_i] (Y), the validating [rd owner_i] (T). *)
@@ -458,7 +451,7 @@ Module RelaxedHoareSLTKRead.
       apply koff_0. rewrite (Hback o) by lia. lia.
   Qed.
 
-  (** Plan §2.11, as stated.  [q] is the position of slot [j] in its
+  (** [q] is the position of slot [j] in its
       iteration and [b] the iteration's first slot (a G invocation); the
       slots [b .. j] are at the positions [0 .. q]. *)
   Lemma qpos_iter ks j : KsOK ks -> j / 2 < length ks ->
@@ -674,7 +667,7 @@ Module RelaxedHoareSLTKRead.
   Qed.
 
   (** ** Part 1. The kind lists of finished runs (the parser half of
-      [rdshape_calls]; spike Part 6) *)
+      [rdshape_calls]) *)
 
   (** The kind lists of reader runs, built by snoc: skipped iterations
       (one G call) and full iterations (G X Y T). *)
@@ -701,7 +694,7 @@ Module RelaxedHoareSLTKRead.
         apply BFull. apply IH; [rewrite !length_app in Hl; cbn in Hl; lia | exact Hok3 | exact Hl3].
   Qed.
 
-  (** Plan §2.11/§4, as stated. *)
+  (** A well-formed kind list ending in [KT] is a sequence of blocks. *)
   Lemma ks_blocks ks : KsOK ks -> last ks KG = KT -> Blocks ks.
   Proof.
     intros Hok Hl. apply (ks_blocks_gen (length ks) ks (le_n _) Hok).
@@ -1663,7 +1656,7 @@ Module RelaxedHoareSLTKRead.
         else if d =? b + 7 then ka (RKFR (hat L b) (hat L (b + 2)) (hat L (b + 4)) (hat L (b + 7)) (vat L (b + 7)))
         else fun _ => True.
 
-      (** The return: [Close] with the B-6 postcondition [QrdV]
+      (** The return: [Close] with the read postcondition [QrdV]
           ([sl_read_close_rd]: the logged values of the four reads of the
           validating iteration and the package of the linearization point,
           or the read still owns an [rd owner_i]), and the footprint. *)
@@ -2014,7 +2007,7 @@ Module RelaxedHoareSLTKRead.
              (rlhl_eihlv_rel_lin (E := E_L) (F := F2 si) δS δF A0 I R G (M2w si tw) (regs0, []) HH _ Hm Hc)).
   Qed.
 
-  (** Its two instances named in the plan: the empty relation and
+  (** Its two main instances: the empty relation and
       [slRA] itself. *)
   Corollary sltk_no_rlhl2v_empty tw :
     tw 1 <> tw 2 ->

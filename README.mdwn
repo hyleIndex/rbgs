@@ -1,36 +1,46 @@
 # Refinement-based game semantics
 
-**Relaxed Linearizability artifact.** [`ARTIFACT.md`](ARTIFACT.md) maps every mechanized result of the paper and its technical report to its file, theorem names and axioms; `make examples/ArtifactChecks.vo` checks them all at once.
+**Relaxed Linearizability artifact.** This development mechanizes relaxed linearizability in Rocq.
+It covers the module semantics and its dependency soundness, the program logics RLHL and VLHL with their soundness theorems, buffered memory with its declarative characterization, and the case studies of the paper.
+[`ARTIFACT.md`](ARTIFACT.md) maps 258 results of the paper and its technical report to their files, theorem names and axioms.
+`make examples/ArtifactChecks.vo` checks them all at once.
+The development contains no admitted proof.
 
 ## Setup
 
-1. Clone this project and its submodules,
+1. Get the sources together with the Coqrel submodule.
+   A source archive already contains `coqrel/`.
+   From git, clone with submodules:
 ```bash
-git clone --recurse-submodules git@github.com:CertiKOS/rbgs.git
+git clone --recurse-submodules XXXXXXX
 ```
 
-2. Create a local switch and install all dependencies using `opam`,
+2. From the root of the development, create a local switch and install all dependencies with `opam`.
+   The development builds with Rocq 9.2.0 and Stdlib 9.2.0 (see `rocq-rbgs.opam`).
 ```bash
-cd rbgs
 opam switch create . --repositories=default,rocq-released=https://rocq-prover.org/opam/released
 ```
 
-3. Load local switch into environment variables,
+3. Load the local switch into the environment:
 ```bash
 eval $(opam env)
 ```
-4. Our `configure` script will take care of retrieving the git submodule
-   for Coqrel, and will configure and pre-build it:
+
+4. Configure. In a git clone, the `configure` script first retrieves the Coqrel submodule.
+   It then configures and pre-builds Coqrel and generates the Makefile:
 ```bash
 ./configure
 ```
-At this point make sure there were no error messages. This branch builds
-with Rocq 9.2 and Stdlib 9.2 (see `rocq-rbgs.opam`); the CompCert(O)
-integration has been removed.
 
-5. If the configuration was successful you should be able to build the
-   development using `make`. We recommend using the `-jN` option to enable
-   parallel jobs. For example on my 8-cores machine:
+5. Build the development. Parallel jobs help: with `make -j8`, steps 4 and 5 take about three minutes.
 ```bash
 make -j8
 ```
+
+6. Step 5 also builds `examples/ArtifactChecks.v`, which checks every result in the claim map of [`ARTIFACT.md`](ARTIFACT.md).
+   To print its report of axioms, run:
+```bash
+coqc -R coqrel coqrel -R structures structures -R models models -R examples examples \
+     -R interfaces interfaces -R memory memory examples/ArtifactChecks.v
+```
+   To check the claim map without the full build, run `make examples/ArtifactChecks.vo` in place of step 5.

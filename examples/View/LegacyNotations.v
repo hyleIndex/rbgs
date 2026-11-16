@@ -1,9 +1,9 @@
-(** Assertion notations of the CSL-Lin simlin framework, for the proofs
-    ported from CSL-Lin.
+(** Assertion notations of the XXXXXXX simlin framework, for the proofs
+    ported from XXXXXXX.
 
     rbgs's [models/logics/Logics.v] declares [//\\] and [\\//] right
     associative (levels 45/46), [==>>] at level 55 and [⊨ P] at level 80.
-    CSL-Lin declared them at levels 40/50/70/100 with the default (left)
+    XXXXXXX declared them at levels 40/50/70/100 with the default (left)
     associativity, and the ported proof scripts destruct conjunction chains
     in that shape.  The notations below denote the same rbgs constants
     ([Logics.Conj], [Logics.Disj], [Logics.Imply]); only parsing differs.

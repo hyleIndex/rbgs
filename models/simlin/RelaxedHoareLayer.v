@@ -1,12 +1,11 @@
-(** * RLHL, part 10: layering foundations (RLHL-3c.1)
+(** * RLHL, part 10: layering foundations
 
     Purpose.  The semantic foundations of vertical composition for
-    [RelaxedHoareCompLin.RCompLin] (latest-review M-22):
+    [RelaxedHoareCompLin.RCompLin]:
     trace-determinedness ([mtraces_mono]), the module as an LTS
     ([ModLTS]) and the trace set as an LTS ([TrLTS]), for every underlay
     and every module.  Copy-cat absorption ([RelaxedHoareAbsorb]) is
-    stated over [ModLTS] (plan: [.rocq-review/tasks/RLHL-3c.md],
-    sub-task 3c.1).
+    stated over [ModLTS].
 
     ** Results
 
@@ -56,32 +55,30 @@
       [trlts_paths] assumes [T []] and prefix-closure of [T] (both hold
       for every [MTraces] set: [mtraces_nil], [RelaxedHoareCompLin.mtraces_prefix]).
     - P: these are the semantic prerequisites of the paper's vertical
-      composition (relaxedlin.tex:56-71: interaction-and-hiding [S;T],
-      inlining, associativity; relaxedlin.tex:88, prop:vertical-composition)
-      and of the saturation proposition (Appendix/relaxedlin.tex:53-56,
-      [RelaxedHoareAbsorb]); D1 below fixes the semantic reading of
-      layering.  [modlts_trlts] is the operational reading of [S;T]
-      (relaxedlin.tex:57-61): [M2] run over the trace set of [M1].
-    - R: latest-review M-22 item (1) ([mtraces_mono]) and the module
-      trace-LTS over which absorption ([RelaxedHoareAbsorb]) is stated.
+      composition (Prop. prop:vertical-composition) and of copy-cat
+      absorption ([RelaxedHoareAbsorb]); D1 below fixes the semantic
+      reading of layering.  [modlts_trlts] is the operational reading of
+      the composition [S;T] (Def. def:composition): [M2] run over the
+      trace set of [M1].
+    - R: vertical composition rests on trace-determinedness
+      ([mtraces_mono]) and on the module trace-LTS over which absorption
+      ([RelaxedHoareAbsorb]) is stated.
 
-    ** Research-level design choices (research-intent.md §7)
+    ** Design choices
 
     - D1 (semantic layering): the composite "N over M" is the LTS
       [ModLTS VE M] (with [N] run over it), not a syntactic inlining of
       [N]'s calls into [M]'s bodies.  [RelaxedLang] has no module-call
-      construct, so the paper's equation ⟦M;N⟧ = ⟦M⟧;⟦N⟧
-      (relaxedlin.tex:62-70, with inlining and associativity) takes the
-      semantic form [modlts_trlts]: [N] run over the composite has the
-      overlay traces of [N] run over the trace set of [M].
-    - D2 (saturation on the E-side, over specification presentations)
-      concerns [RelaxedHoareAbsorb]; nothing in this file depends on it,
-      nor on D3 (verimpl in copy-cat form).
+      construct, so layering is semantic: [modlts_trlts] states that [N]
+      run over the composite has the overlay traces of [N] run over the
+      trace set of [M].
+    - D2 (absorption on the E-side, over specification presentations)
+      concerns [RelaxedHoareAbsorb]; nothing in this file depends on it.
 
     ** Errors and states
 
     - [ModLTS] is error-free ([Error := False]), as the tagged module
-      semantics, which has no error rule (latest-review m-8).
+      semantics, which has no error rule.
     - [ModLTS VE M] hides the module's internal steps and keeps its
       configuration as the state; every result here is stated over path
       languages ([mtraces_ext]).
@@ -137,7 +134,7 @@ Module RelaxedHoareLayer.
     exists v1. exact H1.
   Qed.
 
-  (** ** Trace-determinedness (M-22 item 1) *)
+  (** ** Trace-determinedness *)
 
   (** The overlay traces of a module over an underlay depend on the
       underlay only through its path language: an execution over [V1]

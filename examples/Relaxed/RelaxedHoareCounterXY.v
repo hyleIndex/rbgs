@@ -40,8 +40,9 @@
     ** Results
     - [cxy_rlhl2] (closed): every field of [RLHL2Hyps Icxy Rcxy Gcxy
       M_cxy cxy_σ0 cxy_v0], derived through [method_sound], as an
-      instance of the generic [RelaxedHoareInherit.ren_rlhl2].  [Icxy]: the coupling of memory
-      and counters (one state type, equal states), [eihl_rec_used], and
+      instance of the generic [RelaxedHoareInherit.ren_rlhl2].
+      [Icxy]: the coupling of memory and counters (one state type, equal
+      states), [eihl_rec_used], and
       the per-thread, age-ordered correspondence between the [ls_inv]
       calls and the pending ghost invocations carrying [ρ o];
       [Rcxy]/[Gcxy]: frame style, memory part "any [EIhl δmem] steps";
@@ -156,8 +157,8 @@
         ([lb_not_trace_b]).
 
     ** Relations and underlay
-    - The relations of the table are those of the technical report,
-      §H.1: underlay [by_location] (I_COH^faa), [si_mb] (I_faa,rd) and
+    - The relations of the table are those of §[sec:rlhl-counter] of
+      the TR: underlay [by_location] (I_COH^faa), [si_mb] (I_faa,rd) and
       ∅; overlay [by_counter] (I_xy), [si_cb] (I_inc,get) and ∅; the
       paper writes [ρ o] as ô.  The mode field is [Local] on every
       signature and the relations carry the ordering (neither [rel_lin]
@@ -165,8 +166,8 @@
     - The underlay is the effect-at-invocation LTS [EI δmem] of the SC
       two-location cell, the paper's EI(ν_COH^faa).  Over every underlay
       implementation relaxed-linearizable to [δmem] under
-      [by_location], Prop. J.1(a) of the technical report
-      (prop:rlhl-case-paper, a paper proof from Thm. H.2(1)) gives
+      [by_location], Prop. [prop:rlhl-case-paper](a) of the TR (a paper
+      proof from Thm. [thm:cxy](1)) gives
       copy-cat inclusion and relaxed linearizability of complete
       traces.
     - [rel_lin] conclusions are for complete traces; the copy-cat
@@ -196,23 +197,19 @@
       the by-location module has no RLHL proof against [si_cb]; on the
       nine pairs of relations of the table, RLHL provability of the
       bodies is exactly SI_E ∘ ρ ⊆ SI_F ([cxy_si_char]).
-    - P: the technical report, §H.1 (sec:rlhl-counter,
-      Appendix/rlhl-details.tex): Prop. H.1 (prop:cxy-exec; [sb_exec],
-      [lb_exec], [sb_si_decides], [sb_rel_lin_cb], [lb_si_decides], with
-      the generic forms [sb_rel_lin_gen] and [lb_not_rel_lin_gen]);
-      Thm. H.2 (thm:cxy; (1) [cxy_rlhl2], [cxy_complin_ei],
-      [cxy_rel_lin], with the paper's Cor. B.35 (cor:ei-id) for the
-      inclusion in ν_xy;copycat; (2) [cxy0_no_rlhl2],
-      [cxy_mixed_no_rlhl2]; (3) [cxyb_rlhl2], [cxyb_rel_lin],
-      [sb_mtraces_b], [lb_not_trace_b]); Prop. H.3 and Table 1
-      (prop:cxy-table, tab:cxy-si; [cxy_si_table], [cxy_si_char]).  The
-      derivation is that of §G.1.3 (sec:rlhl-cxy-proof); [CounterXYZ] is
-      §H.2 (app:rlhl-private-increment); the main paper presents the
-      counter in §6.4 (sec:rlhl-summary).
-    - R: Reviewer B (popl2027-reviews.md:309-311) questions whether
-      specifying a concurrent object by instruction reordering yields a
-      useful abstraction and workable reasoning principles.  Here the
-      overlay relation alone decides whether the SB behaviour is
+    - P: §[sec:rlhl-counter] of the TR: Prop. [prop:cxy-exec]
+      ([sb_exec], [lb_exec], [sb_si_decides], [sb_rel_lin_cb],
+      [lb_si_decides], with the generic forms [sb_rel_lin_gen] and
+      [lb_not_rel_lin_gen]); Thm. [thm:cxy] ((1) [cxy_rlhl2],
+      [cxy_complin_ei], [cxy_rel_lin], with the paper's
+      Cor. [cor:ei-id] for the inclusion in ν_xy;copycat;
+      (2) [cxy0_no_rlhl2], [cxy_mixed_no_rlhl2]; (3) [cxyb_rlhl2],
+      [cxyb_rel_lin], [sb_mtraces_b], [lb_not_trace_b]);
+      Prop. [prop:cxy-table] and Table [tab:cxy-si] ([cxy_si_table],
+      [cxy_si_char]).  The derivation is that of §[sec:rlhl-cxy-proof];
+      [CounterXYZ] is §[app:rlhl-private-increment]; the main paper
+      presents the counter in §[sec:rlhl-summary].
+    - R: the overlay relation alone decides whether the SB behaviour is
       accepted, and decides RLHL provability of the same code; it
       separates SB-only ((b)) from SB+LB ((a)) on the traces
       ([lb_si_decides]), with RLHL proofs on both sides, the (b) side

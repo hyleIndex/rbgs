@@ -8,7 +8,8 @@
     that relates no two invocations at the same location; by
     Lemma mem:lem:shape this covers [RC.I], and also [TSO.I] and [PSO.I]
     (Def. mem:def:instances), so the theorem is stated for the mode-induced
-    relation of every instance ([declarative_instances]). *)
+    relation of every instance ([declarative_RC], [declarative_TSO],
+    [declarative_PSO]). *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Relations.Relation_Definitions.

@@ -1,49 +1,41 @@
 (** * RelaxedHoareSL2Exec: SB, LB, MP, single-writer and retry
-      witnesses, and negatives, for the RLHL SeqLock (WRd)
+      witnesses, and the tightness of [slRA], for the RLHL SeqLock (WRd)
 
-    Task .3 of RLHL-seqlock ([.rocq-review/tasks/RLHL-seqlock.md],
-    Addendum "Witnesses and negatives", which replaces §2.6; Addendum 2),
-    with the follow-ups of the waves 2-3 review (M-23, m-55, m-60, m-61,
-    m-62: Parts 5 and 6 and this header).  Built on
-    [RelaxedHoareSL2Prog] (the module [M2w rc si tw], the register file
-    [δS], the overlay specification [δF], [slRA], [slsi], the production
-    lemmas and the execution tactics), which is not edited, and on
-    [RelaxedHoareLog] (only [EIhlv] and [rlhl_complin_eihlv], for two
-    corollaries of Part 5).  This file proves no RLHL triple for the
-    SeqLock: the RLHL proof is tasks .4-.7, and the one result here that
-    needs it ([lb2_not_trace_rd_of_rel_lin]) takes it as a hypothesis;
-    that hypothesis is discharged in [RelaxedHoareSL2Read]
-    ([lb2_not_trace_rd]).
+    The semi-independence relation [slRA] of the SeqLock is tight: for
+    every [rc], every writer assignment [tw], and every [si] that lacks
+    one pair [(fW i vx vy, fR j)] of [slRA] with [(vx, vy) ≠ (0, 0)],
+    the guarded module has a complete overlay trace outside copy-cat
+    inclusion ([sl2rd_no_complin_pair], Part 5), with a witness in which
+    one thread writes.  The module exercises the contract (the SB trace,
+    the single-writer trace and the retry are module traces), and the
+    contract excludes LB and MP.  Built on [RelaxedHoareSL2Prog] (the
+    module [M2w rc si tw], the register file [δS], the overlay
+    specification [δF], [slRA], [slsi], the production lemmas and the
+    execution tactics) and on [RelaxedHoareLog] ([EIhlv] and
+    [rlhl_complin_eihlv], for two corollaries of Part 5).  The RLHL proof
+    of the SeqLock is in [RelaxedHoareSL2Write] and
+    [RelaxedHoareSL2Read]; [lb2_not_trace_rd_of_rel_lin] takes its
+    [rel_lin] corollary as a hypothesis, which [RelaxedHoareSL2Read]
+    discharges ([lb2_not_trace_rd]).
 
-    ** The writer, and what the weak data depend on (review M-23)
+    ** The writer
 
     WRd is a single-writer seqcount whose closing increment reuses the
     opening read (cached v, Boehm-style):
     [v <- rd Sq_i; wr Sq_i (v+1); wmb; wr Sx_i vx; wr Sy_i vy; wmb;
-    wr Sq_i (v+2)].  It is NOT the Linux seqcount writer, which reloads
-    [Sq_i] before its closing increment.  (RelaxedHoareSL2Prog's header
-    and the comment on its [wnext] said "Linux-seqcount" in an earlier
-    version; they now use this wording.)
-    - The SB datum of Part 2 and the single-writer datum of Part 5 depend
-      on the cached v.  On this underlay (a sequential register file, no
-      store forwarding) the reloading writer has no SB execution.  This
-      is argued (review M-23), not proved here.  The reload is a [DR]
-      access at the location of [wr Sq_i (v+1)], so it follows that
-      write; every [rmb] of a younger read of another instance on the
-      same thread is ordered after the reload ([dto DR Rmb]).  So the
-      final [rd Sq_j] of the read [R_j] that returns (0,0) follows
-      [W_i]'s [wr Sq_i (v+1)], and, reading 0, it precedes [W_j]'s
-      [wr Sq_j (v+1)]; symmetrically for [R_i]; this is a cycle.  The
-      same argument removes the single-writer datum ([R_j] cannot respond
-      before [wr Sq_i (v+1)], so [R_i] cannot return (0,0)).
-    - The reload is an own read after an own write.  Reusing the opening
-      read removes it, so the encoding emulates at the program level part
-      of what store forwarding gives.
-    - Nothing here claims that the reloading writer is SC.  Only the
-      absence of SB (and of the single-writer datum) is argued for it,
-      and that argument is not kernel-checked.
+    wr Sq_i (v+2)], the writer of Fig. [fig:rlhl-seqlock-code] of the
+    TR.  The
+    SB datum of Part 2 and the single-writer datum of Part 5 are
+    executions of this writer.
 
     ** Map
+
+    The SB execution and the SB trace results are given for any two
+    instances [i ≠ j] ([_ij]), with the instances 1 and 2 as
+    corollaries.  The traces of Parts 2-4 use distinct overlay handles
+    0..3, Part 5 uses 0..2 and Part 6 uses 0..1, so the keys are distinct
+    for every [t1], [t2]: the trace-level negatives need no thread
+    hypothesis, and the positive results take [t1 ≠ t2].
 
     - Part 1 (generic, over [F2 si]).
       - First-order projections [rval], [tev_isres], [tev_rval], [tev_h],
@@ -61,18 +53,20 @@
     - Part 2 (store buffering, SB).  [sb2_trace_ij si i j t1 t2]: [t1]
       writes (1,1) into instance [i], then reads instance [j]; [t2]
       writes (1,1) into [j], then reads [i]; all invocations precede all
-      responses; both reads return (0,0).  This is SB WITHOUT own reads
-      (no thread reads the instance it writes), and it depends on the
-      cached-v writer (above).  [sb2_trace si t1 t2] is the task's
-      instance [i = 1], [j = 2].
-      - [sb2_exec_rd_ij], [sb2_exec_rd] (the go/no-go item): the trace
+      responses; both reads return (0,0).  This is SB without own reads
+      (no thread reads the instance it writes).  [sb2_trace si t1 t2] is
+      the instance [i = 1], [j = 2].
+      - [sb2_exec_rd_ij], [sb2_exec_rd]: the trace
         is in [MTraces (EI δS) (M2w rc si tw) (regs0, [])] and complete,
         for every [rc], [si], and every [tw] with [tw i = t1],
         [tw j = t2], [t1 ≠ t2], [i ≠ j].  The schedule is in the comment
         before [sb2_exec_rd_mtraces_ij]: after its write's [rd Sq_i],
         each read overtakes the rest of its own thread's pending write
         ([sb_blocking]: only ([rd Sq_i], [rmb]) is ordered); every
-        crossing is checked by the kernel against [must_precede].
+        crossing is checked by the kernel against [must_precede].  The
+        result is stated with [MTraces] (an existential over module
+        executions); in the execution constructed here both reads
+        overtake the pending write of their own thread.
       - [sb2_rel_lin_ij], [sb2_rel_lin_gen], [sb2_rel_lin_slRA]: the SB
         trace is relaxed-linearizable under every [indep ⊇ slRA]
         ([t1 ≠ t2]; direct witness [R_j; R_i; W_i; W_j]; no [rhb] edge).
@@ -83,47 +77,47 @@
       - [sl2rd_no_rlhl2_gen], [sl2rd_no_rlhl2_empty]: universal
         negatives, [forall I R G, ~ RLHL2Hyps … (M2w rc si tw)
         ((regs0, []), []) (A0, [])] over [EIhl δS], for such [si] (in
-        particular ∅) and every [tw] with two distinct writer threads;
-        through [rlhl_complin_eihl] and [cc_rel_lin] (pattern
-        [RelaxedHoareCounterXY.cxy0_no_rlhl2]).  [sb2_exec_rd_ij] holds
-        for every overlay relation, so no re-signature is needed.  These
-        two are kept unchanged; Part 5 supersedes them
-        ([sl2rd_no_rlhl2_empty_any] has no hypothesis on [tw]).
-    - Part 3 (load buffering, LB).  [lb2_trace si t1 t2] (plan §2.6
-      shape): [t1] reads instance 1 and then writes (1,1) into instance
+        particular ∅) and every [tw] with two distinct writer threads
+        ([exists i j, tw i <> tw j]: the SB execution has each of two
+        threads write one instance); through [rlhl_complin_eihl] and
+        [cc_rel_lin] (pattern [RelaxedHoareCounterXY.cxy0_no_rlhl2]).
+        [sb2_exec_rd_ij] holds for every overlay relation, so no
+        re-signature is needed.  [sl2rd_no_rlhl2_empty_any] (Part 5)
+        holds for every [tw], through the single-writer execution.
+    - Part 3 (load buffering, LB).  [lb2_trace si t1 t2]: [t1] reads
+      instance 1 and then writes (1,1) into instance
       2; [t2] reads instance 2 and then writes instance 1; both reads
       return (1,1).
       - [lb2_not_rel_lin_gen], [lb2_not_rel_lin]: not
         relaxed-linearizable under any [indep ⊆ slRA] (in particular
         [slRA]): [R_2 → W_1], [R_1 → W_2] are [rhb] edges; legality puts
         [W_1] before [R_1] and [W_2] before [R_2].
-      - [lb2_rel_lin_slsi_gen], [lb2_rel_lin_slsi] (contrast, not asked
-        by the task): relaxed-linearizable under every [indep ⊇ slsi]
-        ([t1 ≠ t2]).
-      - [lb2_not_trace_rd_of_rel_lin]: conditional in this file.  If
-        every complete trace of [M2w rc slRA tw] is relaxed-linearizable
-        under [slRA] (the [slRA] instance of the main theorem's
-        corollary), then the LB trace is a trace of [M2w rc si tw] for no
-        [si] ([RelaxedHoareResig.mtraces_resig_iff] moves the trace to
-        [slRA]).  The hypothesis is discharged by
-        [RelaxedHoareSL2Read.sl2_rel_lin] at [slRA]; the unconditional
-        result is [RelaxedHoareSL2Read.lb2_not_trace_rd].
+      - [lb2_rel_lin_slsi_gen], [lb2_rel_lin_slsi] (contrast):
+        relaxed-linearizable under every [indep ⊇ slsi] ([t1 ≠ t2]).
+      - [lb2_not_trace_rd_of_rel_lin]: if every complete trace of
+        [M2w rc slRA tw] is relaxed-linearizable under [slRA] (the
+        [slRA] instance of the main theorem's corollary), then the LB
+        trace is a trace of [M2w rc si tw] for no [si]
+        ([RelaxedHoareResig.mtraces_resig_iff] moves the trace to
+        [slRA]).  With [RelaxedHoareSL2Read.sl2_rel_lin] at [slRA] this is
+        [RelaxedHoareSL2Read.lb2_not_trace_rd].
     - Part 4 (message passing, MP).  [mp_ops], [mp_shaped s]: the events
       of [s] are those of [W_1], [W_2] (writer [tw], (1,1)), [R_2]
       returning (1,1) and [R_1] returning (0,0) (reader [tr]), with
       distinct keys, [W_1] invoked before [W_2] and [R_2] before [R_1];
       any interleaving, repetitions allowed.
       - [mp2_not_rel_lin]: no MP-shaped trace is relaxed-linearizable
-        under any [indep ⊆ slsi].
+        under any [indep ⊆ slsi], with no [PrefixView.complete]
+        hypothesis ([rel_lin] itself requires every invoked operation to
+        respond).
       - Non-vacuity: [mp2_trace] with [mp2_trace_shaped],
         [mp2_trace_complete].
-    - Part 5 (one writer thread; reviews m-60, m-62).
+    - Part 5 (one writer thread).
       [sw_trace_ij si i j vx vy t1 t2]: [t1] writes [(vx, vy)] into
       instance [i], then reads instance [j], which returns (0,0) while
       the write is pending; then [t2] reads instance [i] and gets (0,0);
       the write responds last.  [sw_trace si t1 t2] is the instance
-      [i = 1], [j = 2], (1,1).  The datum depends on the cached-v writer
-      (above).
+      [i = 1], [j = 2], (1,1).
       - [sw_exec_mtraces_ij], [sw_exec_ij], [sw_exec], [sw_complete_ij],
         [sw_complete]: a complete module trace of [M2w rc si tw] over
         [EI δS], for every [rc], [si], [vx], [vy], [i ≠ j], and every
@@ -150,7 +144,7 @@
         [RelaxedHoareLog.rlhl_complin_eihlv]).
       - Generic: [rel_lin_ops] (a witness contains exactly the invoked
         operations of the list).
-    - Part 6 (a reader that retries; review m-55).
+    - Part 6 (a reader that retries).
       [retry_trace si t1 t2]: [t1 = tw 1] writes (1,1) into instance 1;
       [t2 ≠ t1] reads instance 1, overlapping with the write, and gets
       (1,1).
@@ -160,12 +154,12 @@
         ([underlay_of_thread t2 evs = rd_iter_evs … ++ rd_iter_evs …]).
         The first reads [Sq_1 = 1] (odd), the torn pair (1, 0), and
         [Sq_1 = 1], so it fails validation; the second reads 2, 1, 1, 2
-        and returns (1,1).  The underlay conjunct is needed: a run without
-        retry has the same overlay trace.
+        and returns (1,1).  [retry_exec] states the reader's underlay
+        events, because a run without retry has the same overlay trace.
       - [retry_exec_mtraces], [retry_complete]; [retry_rel_lin],
         [retry_rel_lin_slRA]: relaxed-linearizable under every [indep]
         (no [rhb] edge), in particular [slRA].
-    - Part 7 (trace-level facts cited elsewhere; reviews m-68, M-29).
+    - Part 7 (trace-level facts cited elsewhere).
       - [ov_trace si t], the trace of
         [RelaxedHoareSL2Prog.sl2_read_overtakes_write] ([ov_exec]):
         relaxed-linearizable under every relation ([ov_rel_lin]), in
@@ -179,48 +173,9 @@
         it; that the WRd module over this MCA underlay does not produce
         it is [RelaxedHoareSL2Read.sbo_not_trace_rd].
 
-    ** Deviations from the task text
-
-    - [sl2rd_no_rlhl2_empty] (task .3) carries the hypothesis
-      [exists i j, tw i <> tw j] (two distinct writer threads), absent
-      from the task's statement, because its route is the SB execution,
-      which needs each of two threads to write one instance (the guard of
-      [M2w] lets only [tw i] write instance [i]).  The hypothesis is not
-      necessary: [sl2rd_no_rlhl2_empty_any] (Part 5) is the task's
-      statement with no hypothesis on [tw], through the single-writer
-      execution (review m-60).  An earlier version of this header said
-      the single-writer negative was "not known to hold"; that is
-      refuted.  [sl2rd_no_rlhl2_gen] and [sl2rd_no_rlhl2_empty] are kept
-      unchanged.
-    - The per-pair table of Part 5 covers the pairs [(fW i vx vy, fR j)]
-      with [(vx, vy) ≠ (0, 0)].  For an [si] that lacks only pairs whose
-      written value is (0,0), this file proves nothing.  In the
-      single-writer shape such a write cannot be told apart from the
-      initial state; a longer witness (a completed write of (1,1), then
-      a write of (0,0) overtaken by the read) would be needed, and is not
-      done here.
-    - The SB execution and the SB trace results are also given for any
-      two instances [i ≠ j] ([_ij]); the task's statements (instances 1
-      and 2) are corollaries with unchanged names.
-    - The traces of Parts 2-4 use distinct overlay handles 0..3 (the
-      plan's [lb2_trace] uses 0, 1 per thread), Part 5 uses 0..2 and
-      Part 6 uses 0..1, so the keys are distinct for every [t1], [t2]:
-      the trace-level negatives need no thread hypothesis.  The positive
-      results need [t1 ≠ t2].
-    - [mp2_not_rel_lin] has no [PrefixView.complete] hypothesis (plan
-      §2.6 has one): [rel_lin] itself requires every invoked operation
-      to respond, so the statement is stronger.
-    - [sb2_exec_rd] is stated with [MTraces] (an existential over module
-      executions), not with an explicit underlay event list.  The
-      outcome (0,0) for both reads forces at least one read to overtake
-      the pending write of its own thread (the usual SB argument); in
-      the execution constructed here both do (see the schedule).
-      [retry_exec] does state the reader's underlay events, because there
-      the overlay trace does not determine them.
-
     ** K / S / P / R
 
-    - K (kernel): [Print Assumptions] (Rocq 9.3.0) on each of the 76
+    - K (kernel): [Print Assumptions] on each of the 76
       [Lemma]/[Theorem]/[Corollary] declarations of this file: all are
       closed under the global context except nine, which use
       [Eqdep.Eq_rect_eq.eq_rect_eq] and [Classical_Prop.classic]:
@@ -246,61 +201,45 @@
       - the presentation-free negatives [sl2rd_no_complin_*] negate
         [RCompLin (M2w rc si tw) (EI δS) (regs0, []) (EI δF) (A0, [])],
         which is the body of RelaxedHoareSL2InvLog's
-        [sl2rd_complin_target] (the citable correctness statement of task
-        .7) at an [si] outside its domain [slRA ⊆ si].  The [EIhlv]
-        negatives ([sl2rd_no_rlhl2v_*]) negate the [RLHL2Hyps] conjunct
-        of SL2InvLog's [sl2rd_prov_target_v] (option B, the main
-        theorem's presentation).  The [EIhl] negatives (Part 2's and
-        [sl2rd_no_rlhl2_pair], [sl2rd_no_rlhl2_empty_any]) have the
-        shape of RelaxedHoareSL2Prog's [sl2rd_target], which is
-        superseded (review m-51) and is not the citable target;
-      - Part 5 shows that the domain [slRA ⊆ si] of the targets cannot
-        lose any one pair (for written values ≠ (0,0)), for every [rc]
-        and [tw], independently of the presentation.  That [RCompLin]
-        holds for every [si ⊇ slRA] is task .7, proved as
-        [RelaxedHoareSL2Read.sl2_complin];
+        [sl2rd_complin_target] at an [si] outside its domain
+        [slRA ⊆ si].  The [EIhlv] negatives ([sl2rd_no_rlhl2v_*]) negate
+        the [RLHL2Hyps] conjunct of SL2InvLog's [sl2rd_prov_target_v],
+        the main theorem's presentation.  The [EIhl] negatives (Part 2's
+        and [sl2rd_no_rlhl2_pair], [sl2rd_no_rlhl2_empty_any]) have the
+        shape of RelaxedHoareSL2Prog's [sl2rd_target];
+      - Part 5 shows that the domain [slRA ⊆ si] cannot lose any one pair
+        (for written values ≠ (0,0)), for every [rc] and [tw],
+        independently of the presentation.  [RCompLin] holds for every
+        [si ⊇ slRA]: [RelaxedHoareSL2Read.sl2_complin];
       - the traces use fixed values (1,1) and instances 1 and 2, except
         the general forms: SB for any [i ≠ j]; the single-writer trace
         for any [i ≠ j] and [(vx, vy)];
-      - the RLHL negatives are universal in [I], [R], [G] but concern the
-        one module [M2w rc si tw] and its initial states; the Part 2
-        RLHL negatives need two distinct writer threads, the Part 5 ones
-        hold for every [tw];
-      - the SB and single-writer data depend on the cached-v writer
-        (M-23, above).
-    - P (paper): there is no SeqLock text in the main paper (plan §1).
-      [slRA] has the shape of I_RA (trace.tex:96) with instances for
-      locations.  The SB trace is store buffering without own reads
-      (each thread writes one instance and reads the other), lifted to
-      SeqLock calls; it has the shape of implex.tex:84 (ex:view-sb).  It
-      is not the store-buffering-with-own-reads example of
-      trace.tex:94-107 (store forwarding), which ordinary registers
-      cannot explain under I_RA (:107).  The verified [slRA] contract is
-      falsified under store forwarding: the SB-with-own-reads outcome
-      ([sbo]) is not relaxed-linearizable under any relation contained in
-      [slRA] ([sbo_not_rel_lin], kernel-checked at trace level; that
-      x86-TSO and ARMv8 produce it is argued, not mechanized).  This is
-      an MCA-only data point (review M-29).  The earlier anchors
-      trace.tex:204/:207 were stale (those lines are now Flush/tensor
-      text; review m-61).  implex.tex:3 and relatedwork.tex:32 say that
-      RLHL can specify load buffering; this file shows that the [slRA]
-      contract excludes LB ([lb2_not_rel_lin]) and, conditionally on
-      task .7 (discharged: [RelaxedHoareSL2Read.lb2_not_trace_rd]), that
-      the WRd module does not exhibit it.  So the WRd
-      SeqLock is not an LB datum (consistent with RelaxedHoareSL2Prog's
-      [lb_blocking] and the author decision RS-1).
-    - R (reviewers): popl2027-reviews.md:215 ("No example verified on
-      the COH model").  This file supplies witnesses and negatives only.
-      Together with tasks .4-.7 they are meant to show that the verified
-      contract [slRA] is exercised by the module (SB, the single-writer
-      trace and the retry are module traces) and that it cannot be
-      strengthened by dropping a pair (Part 5, presentation-free).
-      Nothing here answers :212 or :309-316.  The SB datum is not the
-      store-forwarding datum asked about by Review A (A:37-40), and the
-      underlay is not RC11 (M-23, B-1).  For A:37-40 Part 7 is a negative
-      datum only: the [slRA] contract does not carry over to an underlay
-      with store forwarding ([sbo_not_rel_lin]), so nothing here is
-      evidence about TSO, ARMv8 or oMCA (M-29). *)
+      - the RLHL negatives are universal in [I], [R], [G], for the module
+        [M2w rc si tw] and its initial states; the Part 2 RLHL negatives
+        assume two distinct writer threads, the Part 5 ones hold for
+        every [tw].
+    - P (paper): §[sec:rlhl-seqlock] of the TR.  The SB execution with
+      which the paper shows that the empty relation rejects an execution
+      of this SeqLock while I_SL admits it is [sb2_exec_rd_ij], with
+      [sb2_rel_lin_slRA] and [sb2_not_rel_lin0].
+      Prop. [prop:seqlock-tight] is [sl2rd_no_complin_pair] (witness
+      [sw_exec_ij], refutation [sw_not_rel_lin_ij]); its empty-relation
+      forms are [sl2rd_no_rlhl2v_empty] and [sl2rd_no_rlhl2_empty_any].
+      The retry run of the reader proof is [retry_exec].  [slRA] is the
+      paper's I_SL, of the shape of I_TSO with instances in place of
+      locations.  The SB trace is store buffering without own reads (each
+      thread writes one instance and reads the other), lifted to SeqLock
+      calls; [sbo_not_rel_lin]: the store-buffering outcome with own
+      reads is not relaxed-linearizable under any relation contained in
+      [slRA].  The [slRA] contract excludes LB ([lb2_not_rel_lin]), and
+      the WRd module does not exhibit it
+      ([RelaxedHoareSL2Read.lb2_not_trace_rd]).
+    - R (result): the verified contract [slRA] of the SeqLock over COH
+      with barriers is exercised by the module (SB, the single-writer
+      trace and the retry are module traces), and no pair
+      [(fW i vx vy, fR j)] with [(vx, vy) ≠ (0, 0)] can be dropped from
+      it (Part 5, presentation-free); the RLHL proof is in
+      [RelaxedHoareSL2Write] and [RelaxedHoareSL2Read]. *)
 
 From Stdlib Require Import List Bool Arith.PeanoNat PArith.PArith micromega.Lia.
 Require Import models.EffectSignatures.
@@ -548,7 +487,7 @@ Module RelaxedHoareSL2Exec.
       instance [j] and then reads instance [i]; all four invocations
       precede all responses; both reads return (0,0).  Overlay handles
       0..3 are distinct, so the keys are distinct even if [t1 = t2].
-      The task's trace is the instance [i = 1], [j = 2] ([sb2_trace]). *)
+      [sb2_trace] is the instance [i = 1], [j = 2]. *)
   Definition sb2_trace_ij (si : FOp -> FOp -> Prop) (i j : nat) (t1 t2 : tid) : list (ThreadEvent (F2 si)) :=
     [Build_ThreadEvent t1 (@InvEv (F2 si) 0 (fW i 1 1)); Build_ThreadEvent t1 (@InvEv (F2 si) 1 (fR j));
      Build_ThreadEvent t2 (@InvEv (F2 si) 2 (fW j 1 1)); Build_ThreadEvent t2 (@InvEv (F2 si) 3 (fR i));
@@ -645,7 +584,7 @@ Module RelaxedHoareSL2Exec.
     Qed.
   End SBTrace.
 
-  (** *** The module execution (go/no-go item of task .3)
+  (** *** The module execution
 
       Underlay handles: [t1]'s write 0..6, [t1]'s read 10..15, [t2]'s
       write 20..26, [t2]'s read 30..35.  The four overlay invocations
@@ -801,13 +740,9 @@ Module RelaxedHoareSL2Exec.
       [si], every two instances [i ≠ j] and every writer map [tw] whose
       writer threads [tw i = t1], [tw j = t2] differ.
 
-      M-23: this is SB WITHOUT own reads, and it depends on the WRd
-      writer being a single-writer seqcount whose closing increment
-      reuses the opening read (cached v), not the Linux seqcount writer.
-      A writer that reloads [Sq_i] before its closing write has no SB
-      execution on this underlay (argued in review M-23 and in the file
-      header; not proved here).  No claim is made that the reloading
-      writer is SC. *)
+      This is SB without own reads, for the WRd writer, a single-writer
+      seqcount whose closing increment reuses the opening read
+      (cached v). *)
   Theorem sb2_exec_rd_ij rc si tw i j t1 t2 :
     i <> j -> t1 <> t2 -> tw i = t1 -> tw j = t2 ->
     RelaxedHoareCompLin.MTraces (RelaxedHoareSpec.EI (F := E_S rc) δS) (M2w rc si tw) (regs0, [])
@@ -818,9 +753,8 @@ Module RelaxedHoareSL2Exec.
     split; [exact (sb2_exec_rd_mtraces_ij rc si tw i j t1 t2 Hij Ht12 Htw1 Htw2) | apply sb2_complete_ij].
   Qed.
 
-  (** The go/no-go item, as stated by task .3: instances 1 and 2,
-      [tw 1 = t1], [tw 2 = t2], [t1 ≠ t2].  SB without own reads, for the
-      cached-v writer only (M-23; see [sb2_exec_rd_ij]). *)
+  (** The instances 1 and 2, [tw 1 = t1], [tw 2 = t2], [t1 ≠ t2]: SB
+      without own reads, for the cached-v writer (see [sb2_exec_rd_ij]). *)
   Theorem sb2_exec_rd rc si tw t1 t2 :
     t1 <> t2 -> tw 1 = t1 -> tw 2 = t2 ->
     RelaxedHoareCompLin.MTraces (RelaxedHoareSpec.EI (F := E_S rc) δS) (M2w rc si tw) (regs0, []) (sb2_trace si t1 t2) /\
@@ -860,7 +794,7 @@ Module RelaxedHoareSL2Exec.
       (RelaxedHoareSpec.seq_legal (F := F2 si) δF A0).
   Proof. intros Hsub Ht. exact (sb2_rel_lin_ij si indep 1 2 t1 t2 Hsub ltac:(lia) Ht). Qed.
 
-  (** The task's [sb2_rel_lin_slRA]. *)
+  (** The instance at [slRA]. *)
   Corollary sb2_rel_lin_slRA t1 t2 :
     t1 <> t2 ->
     RelaxedTraceLin.rel_lin (@PrefixView.sel (F2 slRA)) (sb2_trace slRA t1 t2) slRA
@@ -906,7 +840,7 @@ Module RelaxedHoareSL2Exec.
         (RelaxedHoareSpec.seq_legal (F := F2 si) δF A0).
   Proof. intros Hn1 Hn2. exact (sb2_not_rel_lin_ij si indep 1 2 t1 t2 ltac:(lia) Hn1 Hn2). Qed.
 
-  (** The task's [sb2_not_rel_lin0]. *)
+  (** The instance at the empty relation. *)
   Corollary sb2_not_rel_lin0 si t1 t2 :
     ~ RelaxedTraceLin.rel_lin (@PrefixView.sel (F2 si)) (sb2_trace si t1 t2) (fun _ _ => False)
         (RelaxedHoareSpec.seq_legal (F := F2 si) δF A0).
@@ -921,12 +855,11 @@ Module RelaxedHoareSL2Exec.
       refutes.  The module semantics reads only the underlay relation,
       and [sb2_exec_rd_ij] is proved for every overlay relation, so no
       re-signature ([mtraces_resig_iff]) is needed.  Hypothesis
-      [tw i <> tw j]: two instances with distinct writer threads (the SB
-      execution needs two writer threads; see the header).  The
-      hypothesis is not needed for the negative itself: Part 5's
-      [sl2rd_no_rlhl2_pair] goes through the single-writer execution.
-      [classic] and [eq_rect_eq] enter through [rlhl_complin_eihl] and
-      [cc_rel_lin]; this proof uses no axiom directly. *)
+      [tw i <> tw j]: two instances with distinct writer threads, as the
+      SB execution has.  Part 5's [sl2rd_no_rlhl2_pair] holds for every
+      [tw], through the single-writer execution.  [classic] and
+      [eq_rect_eq] enter through [rlhl_complin_eihl] and [cc_rel_lin];
+      this proof uses no axiom directly. *)
   Theorem sl2rd_no_rlhl2_gen rc si tw i j :
     tw i <> tw j -> ~ si (fW i 1 1) (fR j) -> ~ si (fW j 1 1) (fR i) ->
     forall (I : RelaxedHoareBase.Assn (RelaxedHoareCompLinSpec.EIhl (E := E_S rc) δS) (RelaxedHoareSpec.EI (F := F2 si) δF))
@@ -945,10 +878,9 @@ Module RelaxedHoareSL2Exec.
              (RelaxedHoareCompLinSpec.cc_rel_lin (F := F2 si) δF A0 _ (Hcc _ Hm) Hc)).
   Qed.
 
-  (** The task's [sl2rd_no_rlhl2_empty]: at the empty overlay relation,
-      for every writer map with at least two distinct writer threads.
-      Superseded by [sl2rd_no_rlhl2_empty_any] (Part 5), which drops the
-      hypothesis on [tw]; kept unchanged. *)
+  (** At the empty overlay relation, for every writer map with at least
+      two distinct writer threads.  [sl2rd_no_rlhl2_empty_any] (Part 5)
+      holds for every writer map. *)
   Corollary sl2rd_no_rlhl2_empty rc tw :
     (exists i j, tw i <> tw j) ->
     forall (I : RelaxedHoareBase.Assn (RelaxedHoareCompLinSpec.EIhl (E := E_S rc) δS)
@@ -974,8 +906,8 @@ Module RelaxedHoareSL2Exec.
 
   (** The four operations of the LB trace: [t1] reads instance 1 and then
       writes (1,1) into instance 2; [t2] reads instance 2 and then writes
-      (1,1) into instance 1; both reads return (1,1).  (Plan §2.6 shape:
-      [tw 1 = t2], [tw 2 = t1].) *)
+      (1,1) into instance 1; both reads return (1,1).  ([tw 1 = t2],
+      [tw 2 = t1].) *)
   Definition lbR2 (si : FOp -> FOp -> Prop) (t2 : tid) : RelaxedTraceLin.Op (F2 si) :=
     @RelaxedTraceLin.Build_Op (F2 si) (t2, 0) (fR 2) (1, 1).
   Definition lbW1 (si : FOp -> FOp -> Prop) (t2 : tid) : RelaxedTraceLin.Op (F2 si) :=
@@ -985,7 +917,7 @@ Module RelaxedHoareSL2Exec.
   Definition lbW2 (si : FOp -> FOp -> Prop) (t1 : tid) : RelaxedTraceLin.Op (F2 si) :=
     @RelaxedTraceLin.Build_Op (F2 si) (t1, 3) (fW 2 1 1) tt.
 
-  (** The plan's [lb2_trace] (§2.6), with distinct overlay handles 0..3:
+  (** The LB trace, with distinct overlay handles 0..3:
       [t2] invokes its read of instance 2 and its write of instance 1;
       the write completes; [t1] reads instance 1 (1,1), then writes
       instance 2; finally [t2]'s read returns (1,1). *)
@@ -1057,7 +989,7 @@ Module RelaxedHoareSL2Exec.
     lia.
   Qed.
 
-  (** The task's [lb2_not_rel_lin]: under [slRA], and under every relation
+  (** LB is not relaxed-linearizable under [slRA], and under every relation
       contained in [slRA] (no (R, W) pair is relaxed). *)
   Theorem lb2_not_rel_lin si indep t1 t2 :
     (forall o o', indep o o' -> slRA o o') ->
@@ -1065,7 +997,7 @@ Module RelaxedHoareSL2Exec.
         (RelaxedHoareSpec.seq_legal (F := F2 si) δF A0).
   Proof. intros Hsub. apply lb2_not_rel_lin_gen; intros H; exact (Hsub _ _ H). Qed.
 
-  (** Contrast (not required by task .3): under every relation containing
+  (** Contrast: under every relation containing
       [slsi] (cross-instance (R, W) and (W, R) pairs), with distinct
       threads, LB is relaxed-linearizable, with witness
       [W1; R1; W2; R2].  So [lb2_not_rel_lin] is a property of the
@@ -1106,8 +1038,8 @@ Module RelaxedHoareSL2Exec.
       (RelaxedHoareSpec.seq_legal (F := F2 slsi) δF A0).
   Proof. intros Ht. exact (lb2_rel_lin_slsi_gen slsi slsi t1 t2 (fun _ _ H => H) Ht). Qed.
 
-  (** *** LB is not a trace of the WRd module, conditionally (in this
-      file) on the main theorem's [rel_lin] corollary
+  (** *** LB is not a trace of the WRd module, from the main theorem's
+      [rel_lin] corollary
 
       The hypothesis [Hrl] is the [slRA] instance of the corollary of the
       main theorem: every complete trace of [M2w rc slRA tw] is
@@ -1115,9 +1047,8 @@ Module RelaxedHoareSL2Exec.
       trace of [M2w rc si tw] for no overlay relation [si]: the module
       traces do not depend on [si] ([RelaxedHoareResig.mtraces_resig_iff]),
       and LB is not relaxed-linearizable under [slRA] ([lb2_not_rel_lin]).
-      This result does not establish the hypothesis.  It is discharged by
-      [RelaxedHoareSL2Read.sl2_rel_lin] (task .7); the unconditional
-      result is [RelaxedHoareSL2Read.lb2_not_trace_rd]. *)
+      [RelaxedHoareSL2Read.sl2_rel_lin] discharges the hypothesis, which
+      gives [RelaxedHoareSL2Read.lb2_not_trace_rd]. *)
   Theorem lb2_not_trace_rd_of_rel_lin rc si tw t1 t2 :
     (forall s, RelaxedHoareCompLin.MTraces (RelaxedHoareSpec.EI (F := E_S rc) δS) (M2w rc slRA tw) (regs0, []) s ->
        PrefixView.complete s ->
@@ -1208,7 +1139,7 @@ Module RelaxedHoareSL2Exec.
 
 
   (** ** Part 5. A single-writer witness: the ∅ negative for every writer
-      map, and the per-pair si table (reviews m-60, m-62)
+      map, and the per-pair si table
 
       [sw_trace_ij si i j vx vy t1 t2]: [t1] writes [(vx, vy)] into
       instance [i] and then reads instance [j]; the read returns (0,0)
@@ -1220,20 +1151,14 @@ Module RelaxedHoareSL2Exec.
       a relation that does not relax (W_i, R_j): [W_i → R_j] (same-thread
       [rhb]), [R_j → R_i] (real time), and legality puts [R_i] (which
       returns (0,0) ≠ (vx,vy)) before [W_i], the only write of instance
-      [i].
-
-      M-23: this datum depends on the cached-v WRd writer exactly as the
-      SB datum does.  With a writer that reloads [Sq_i] before its closing
-      write, the reload (a [DR], after [wr Sq_i (v+1)] at the same
-      location) blocks [R_j]'s [rmb]s ([dto DR Rmb]), so [R_j] cannot
-      respond before [wr Sq_i (v+1)] and [R_i] cannot return (0,0)
-      (argued in review M-23; no theorem here). *)
+      [i].  The datum is an execution of the cached-v WRd writer, as the
+      SB datum is. *)
   Definition sw_trace_ij (si : FOp -> FOp -> Prop) (i j vx vy : nat) (t1 t2 : tid) : list (ThreadEvent (F2 si)) :=
     [Build_ThreadEvent t1 (@InvEv (F2 si) 0 (fW i vx vy)); Build_ThreadEvent t1 (@InvEv (F2 si) 1 (fR j));
      Build_ThreadEvent t1 (@ResEv (F2 si) 1 (fR j) (0, 0)); Build_ThreadEvent t2 (@InvEv (F2 si) 2 (fR i));
      Build_ThreadEvent t2 (@ResEv (F2 si) 2 (fR i) (0, 0)); Build_ThreadEvent t1 (@ResEv (F2 si) 0 (fW i vx vy) tt)].
 
-  (** The instance of the review's script: instances 1 and 2, values (1,1). *)
+  (** The instance: instances 1 and 2, values (1,1). *)
   Definition sw_trace (si : FOp -> FOp -> Prop) (t1 t2 : tid) : list (ThreadEvent (F2 si)) :=
     sw_trace_ij si 1 2 1 1 t1 t2.
 
@@ -1339,7 +1264,7 @@ Module RelaxedHoareSL2Exec.
         ordered pair is ([rd Sq_i], [rmb]), already emitted); it reads
         [Sq_j = Sx_j = Sy_j = 0] and returns (0,0);
       - [t2]'s read of instance [i] is invoked; each event crosses the 12
-        remaining events of [t1]'s write (other thread); [Sq_i] is still
+        remaining events of [t1]'s write (other thread); [Sq_i] holds
         0, so it reads 0, 0, 0, 0 and returns (0,0);
       - [t1]'s write completes.
       Every crossing is checked by the kernel against [must_precede]
@@ -1435,7 +1360,7 @@ Module RelaxedHoareSL2Exec.
     split; [exact (sw_exec_mtraces_ij rc si tw i j vx vy t1 t2 Hij Ht12 Htw1) | apply sw_complete_ij].
   Qed.
 
-  (** The review's [sw_exec]: instances 1 and 2, values (1,1),
+  (** [sw_exec]: instances 1 and 2, values (1,1),
       [tw 1 = t1 ≠ t2]. *)
   Theorem sw_exec rc si tw t1 t2 :
     t1 <> t2 -> tw 1 = t1 ->
@@ -1477,7 +1402,7 @@ Module RelaxedHoareSL2Exec.
     lia.
   Qed.
 
-  (** The review's [sw_not_rel_lin]. *)
+  (** The instance: instances 1 and 2, values (1,1). *)
   Corollary sw_not_rel_lin si indep t1 t2 :
     ~ indep (fW 1 1 1) (fR 2) ->
     ~ RelaxedTraceLin.rel_lin (@PrefixView.sel (F2 si)) (sw_trace si t1 t2) indep
@@ -1517,18 +1442,18 @@ Module RelaxedHoareSL2Exec.
         first [ exact (Ht Hth) | exact (Ht (eq_sym Hth)) | apply Hni; rewrite Ho1, Ho2; exact Hsi ].
   Qed.
 
-  (** The review's [slRA] witness (order [R_j; R_i; W_i]). *)
+  (** The [slRA] witness (order [R_j; R_i; W_i]). *)
   Corollary sw_rel_lin_slRA t1 t2 :
     t1 <> t2 ->
     RelaxedTraceLin.rel_lin (@PrefixView.sel (F2 slRA)) (sw_trace slRA t1 t2) slRA
       (RelaxedHoareSpec.seq_legal (F := F2 slRA) δF A0).
   Proof. intros Ht. apply (sw_rel_lin_ij slRA slRA 1 2 1 1 t1 t2); [cbn; lia | exact Ht]. Qed.
 
-  (** *** Presentation-free negatives: no copy-cat inclusion (review m-62)
+  (** *** Presentation-free negatives: no copy-cat inclusion
 
       [RCompLin (M2w rc si tw) (EI δS) (regs0, []) (EI δF) (A0, [])] is
       the body of RelaxedHoareSL2InvLog's [sl2rd_complin_target] at
-      [(rc, si, tw)], the paper-facing correctness statement of task .7.
+      [(rc, si, tw)], the paper-facing correctness statement.
       It fails for every [si] that lacks one [slRA] pair
       [(fW i vx vy, fR j)] with [(vx, vy) ≠ (0, 0)], for every [rc] and
       every writer map [tw]: the single-writer execution with
@@ -1564,8 +1489,8 @@ Module RelaxedHoareSL2Exec.
         (RelaxedHoareSpec.EI (F := F2 (fun _ _ => False)) δF) (A0, []).
   Proof. exact (sl2rd_no_complin_pair rc _ tw 1 2 1 1 ltac:(lia) ltac:(discriminate) (fun H => H)). Qed.
 
-  (** *** Corollaries for RLHL over [EIhl δS] (the superseded
-      presentation of SL2Prog's [sl2rd_target]) *)
+  (** *** Corollaries for RLHL over [EIhl δS] (the presentation of
+      SL2Prog's [sl2rd_target]) *)
 
   (** [RLHL2Hyps] over [EIhl δS] would give copy-cat inclusion over the
       plain [EI δS] ([rlhl_complin_eihl], [classic]). *)
@@ -1584,9 +1509,8 @@ Module RelaxedHoareSL2Exec.
                 (regs0, []) HH)).
   Qed.
 
-  (** The review's [sl2rd_no_rlhl2_empty_any]: the ∅ negative over
-      [EIhl δS] with no hypothesis on [tw].  It subsumes
-      [sl2rd_no_rlhl2_empty], which is kept unchanged. *)
+  (** The ∅ negative over [EIhl δS], for every writer map [tw]; it
+      subsumes [sl2rd_no_rlhl2_empty]. *)
   Corollary sl2rd_no_rlhl2_empty_any rc tw :
     forall (I : RelaxedHoareBase.Assn (RelaxedHoareCompLinSpec.EIhl (E := E_S rc) δS)
                   (RelaxedHoareSpec.EI (F := F2 (fun _ _ => False)) δF))
@@ -1598,7 +1522,7 @@ Module RelaxedHoareSL2Exec.
           I R G (M2w rc (fun _ _ => False) tw) ((regs0, []), []) (A0, []).
   Proof. exact (sl2rd_no_rlhl2_pair rc _ tw 1 2 1 1 ltac:(lia) ltac:(discriminate) (fun H => H)). Qed.
 
-  (** *** Corollaries for RLHL over [EIhlv δS] (option B, the
+  (** *** Corollaries for RLHL over [EIhlv δS] (the
       presentation of the main theorem; RelaxedHoareSL2InvLog's
       [sl2rd_prov_target_v]) *)
 
@@ -1633,7 +1557,7 @@ Module RelaxedHoareSL2Exec.
           I R G (M2w rc (fun _ _ => False) tw) ((((regs0, []), []), [])) (A0, []).
   Proof. exact (sl2rd_no_rlhl2v_pair rc _ tw 1 2 1 1 ltac:(lia) ltac:(discriminate) (fun H => H)). Qed.
 
-  (** ** Part 6. A reader that retries (review m-55)
+  (** ** Part 6. A reader that retries
 
       Writer [t1 = tw 1] writes (1,1) into instance 1; reader [t2 ≠ t1]
       reads instance 1.  Underlay handles: the write 0..6, the read
@@ -1776,8 +1700,8 @@ Module RelaxedHoareSL2Exec.
         rewrite Hk, Hk' in Hth. cbn in Hth. exact (Ht Hth).
   Qed.
 
-  (** The [slRA] instance (m-55: the retry execution is relaxed-
-      linearizable under the main theorem's relation). *)
+  (** The [slRA] instance: the retry execution is relaxed-linearizable
+      under the main theorem's relation. *)
   Corollary retry_rel_lin_slRA t1 t2 :
     t1 <> t2 ->
     RelaxedTraceLin.rel_lin (@PrefixView.sel (F2 slRA)) (retry_trace slRA t1 t2) slRA
@@ -1794,10 +1718,7 @@ Module RelaxedHoareSL2Exec.
     split; [exists evs, c; split; assumption | apply retry_complete].
   Qed.
 
-  (** ** Part 7. Trace-level facts cited by other headers (reviews m-68, M-29)
-
-      Added after the final review of RLHL-seqlock; earlier versions cited
-      these facts as checked in scratch sessions only. *)
+  (** ** Part 7. Trace-level facts cited by other headers *)
 
   (** *** The overtaking trace of [RelaxedHoareSL2Prog.sl2_read_overtakes_write]
 
@@ -1870,14 +1791,14 @@ Module RelaxedHoareSL2Exec.
       (RelaxedHoareSpec.seq_legal (F := F2 si) δF A0).
   Proof. exact (ov_rel_lin si _ t). Qed.
 
-  (** *** Store buffering with own reads (review M-29)
+  (** *** Store buffering with own reads
 
       [sbo si t1 t2]: [t1] writes (1,1) into instance 1, reads instance 1
       (its own write) and gets (1,1), then reads instance 2 and gets
       (0,0); [t2] symmetrically on instances 2 and 1.  All six
       invocations precede all responses; the reads respond before the
       writes.  This is the SeqLock-level shape of the
-      store-buffering-with-own-reads example of trace.tex:94-107, which
+      store-buffering-with-own-reads example of §[sec:trace:own-reads], which
       store forwarding produces (each reader forwards its own buffered
       [Sq], [Sx], [Sy] and reads the other instance from memory).
 
@@ -1889,13 +1810,9 @@ Module RelaxedHoareSL2Exec.
       [W_2 → R_2' → R_1']; legality puts [R_2] (returning (0,0)) before
       [W_2] and [R_1'] before [W_1]; this is a cycle.
 
-      Trace level: over this MCA underlay [sbo] is not a module trace of
+      Over this MCA underlay [sbo] is not a module trace of
       [M2w rc si tw] for any [si] ([RelaxedHoareSL2Read.sbo_not_trace_rd],
-      from this theorem and the main theorem).  That x86-TSO (where
-      [smp_rmb]/[smp_wmb] are compiler barriers) and ARMv8 (where
-      [rfi ∉ obs] and [DMB LD] orders no write before a later read)
-      produce this outcome for the SeqLock is argued, not mechanized; no
-      buffered or oMCA underlay is used here. *)
+      from this theorem and the main theorem). *)
   Definition sbo (si : FOp -> FOp -> Prop) (t1 t2 : tid) : list (ThreadEvent (F2 si)) :=
     [Build_ThreadEvent t1 (@InvEv (F2 si) 0 (fW 1 1 1)); Build_ThreadEvent t1 (@InvEv (F2 si) 1 (fR 1));
      Build_ThreadEvent t1 (@InvEv (F2 si) 2 (fR 2));

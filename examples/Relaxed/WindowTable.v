@@ -412,7 +412,8 @@ Module WindowTable.
 
   (** Ordering a release before a later acquire, and nothing else extra,
       is not a fence mode; this is the pair that the four modes miss in
-      store buffering with release/acquire (Mem.tex L6). *)
+      store buffering with release/acquire (Ex. [mem:ex:sbrelacq] of
+      the TR). *)
   Lemma rcsc_not_rectangular : ~ rectangular ra_to.
   Proof.
     intros (f & Hf).
