@@ -7,7 +7,11 @@
     Operations of a candidate are represented by the (flush-free) blocks
     of [memory/Cell.v]: a block already carries thread, location, access
     mode, value and handle, so "presents" (Def. mem:def:present) becomes a
-    permutation, and the bijection of the paper is the identity. *)
+    permutation, and the bijection of the paper is the identity.
+
+    Well-formedness and consistency of a witness are invariant under
+    extensional equality of its two relations ([wf_witness_ext],
+    [consistent_ext], [consistent_ext_iff]). *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Arith.Arith.
@@ -204,6 +208,80 @@ Module Decl.
     Proof.
       intros a b [Hpo Hloc]. split; auto.
       intros Hind. apply (HI _ _ Hind). rewrite !b_loc_inv. auto.
+    Qed.
+
+    (** ** Witnesses up to extensional equality *)
+
+    (** Well-formedness and both consistency axioms depend on the two
+        relations of a witness up to extensional equality; [rb], [rfe],
+        [coh] and [Dc] follow them.  The fixed-witness characterization
+        ([Equivalence.witness_characterization]) uses this to transport
+        consistency from the witness read off a trace to any witness the
+        trace realizes. *)
+
+    Section Ext.
+      Variables (w w' : witness).
+      Hypothesis Hmo : forall a b, mo w a b <-> mo w' a b.
+      Hypothesis Hrf : forall a b, rf w a b <-> rf w' a b.
+
+      Lemma rb_ext (X : cand) : rb X w' ⊆ rb X w.
+      Proof.
+        intros r u (Hr & Hu & Hrd & Hwu & Hl & Hsrc). repeat split; auto.
+        intros u0 Hu0. apply Hmo. apply Hsrc. apply Hrf. exact Hu0.
+      Qed.
+
+      Lemma rfe_ext (X : cand) : rfe X w' ⊆ rfe X w.
+      Proof. intros u r [H Ht]. split; [apply Hrf; exact H | exact Ht]. Qed.
+
+      Lemma coh_ext (X : cand) : coh X w' ⊆ coh X w.
+      Proof.
+        intros a b [[[H | H] | H] | H].
+        - left. left. left. exact H.
+        - left. left. right. apply Hrf. exact H.
+        - left. right. apply Hmo. exact H.
+        - right. apply rb_ext. exact H.
+      Qed.
+
+      Lemma Dc_ext (X : cand) I pre : Dc X I w' pre ⊆ Dc X I w pre.
+      Proof.
+        intros a b [[[H | H] | H] | H].
+        - left. left. left. exact H.
+        - left. left. right. apply rfe_ext. exact H.
+        - left. right. apply Hmo. exact H.
+        - right. apply rb_ext. exact H.
+      Qed.
+
+      Lemma consistent_ext (X : cand) I pre :
+        consistent X I w pre -> consistent X I w' pre.
+      Proof.
+        intros [H1 H2]. split.
+        - eapply acyclic_incl; [apply coh_ext | exact H1].
+        - eapply acyclic_incl; [apply Dc_ext | exact H2].
+      Qed.
+
+      Lemma wf_witness_ext (X : cand) : wf_witness X w -> wf_witness X w'.
+      Proof.
+        intros Hw. constructor.
+        - intros a b H. apply (mo_dom Hw). apply Hmo. exact H.
+        - intros a H. apply (mo_irrefl Hw a). apply Hmo. exact H.
+        - intros a b c H1 H2. apply Hmo. eapply (mo_trans Hw); apply Hmo; eauto.
+        - intros a b Ha Hb Hwa Hwb Hl Hne.
+          destruct (mo_total Hw Ha Hb Hwa Hwb Hl Hne) as [H | H]; [left | right]; apply Hmo; exact H.
+        - intros u r H. apply (rf_dom Hw). apply Hrf. exact H.
+        - intros u u' r H H'. eapply (rf_func Hw); apply Hrf; eauto.
+        - intros r Hr Hrd Hno. apply (rf_init Hw r Hr Hrd).
+          intros u Hu. apply (Hno u). apply Hrf. exact Hu.
+      Qed.
+
+    End Ext.
+
+    (** Extensionally equal witnesses are consistent together. *)
+    Lemma consistent_ext_iff (X : cand) I pre (w w' : witness) :
+      (forall a b, mo w a b <-> mo w' a b) ->
+      (forall a b, rf w a b <-> rf w' a b) ->
+      (consistent X I w pre <-> consistent X I w' pre).
+    Proof.
+      intros Hmo Hrf. split; apply consistent_ext; auto; intros a b; symmetry; auto.
     Qed.
 
   End Decl.

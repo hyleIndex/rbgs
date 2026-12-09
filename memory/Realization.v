@@ -1,15 +1,31 @@
 (** * Realization (Lemma mem:lem:realize)
 
-    From an OMCA-consistent witness for a candidate [X] with respect to an
-    admissible [pre], build a trace [ŝ ∈ V_E[Locs]] whose hiding presents
-    [X] and respects [pre].
+    Fix a semi-independence relation [I] that relates no two invocations
+    at the same location, a well-formed candidate [X], an admissible
+    [pre], and a well-formed witness [(mo, rf)] for [X] that satisfies
+    (D1) and (D2) with respect to [pre].
+
+    - [realization_witness] (Lemma mem:lem:realize): some drained trace
+      [ŝ ∈ V_E[Locs]] has [hide ŝ] presenting [X] and respecting [pre],
+      and realizes [(mo, rf)] (Def. mem:def:realize): its publication
+      order at each location is [mo] ([sh_pub]) and the source of each
+      read is its [rf]-source ([sh_src]).
+    - [realization_witness_fresh]: the same, for a trace whose flush blocks
+      carry pairwise distinct handles outside those of [X], as in the
+      proof of Lemma mem:lem:realize.  It renames the flush handles of the
+      trace of [realization_witness] ([Pending.freshen]).
+    - [realization]: some trace of the hidden memory [ν_E[Locs]], namely
+      [hide ŝ], presents [X] and respects [pre]; this is the direction of
+      Thm. mem:thm:decl from consistent witnesses to traces.
 
     The construction follows the paper: a clock (a linear extension of
     [Dc_pre]) decides how same-thread reads are served; the scheduling
     graph [𝔄] on reads, issue nodes and flush nodes carries the six kinds
     of requirements (E1)--(E6); Claim 1 shows it acyclic with an explicit
     potential (Section "Claim 1"); a topological order of [𝔄] is the trace,
-    and Claim 2 checks it block by block against the buffered cell. *)
+    Claim 2 checks it block by block against the buffered cell, and
+    Claim 3 shows that it is drained and realizes [(mo, rf)]
+    ([sh_drained], [sh_realizes]). *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Arith.Arith.
@@ -882,6 +898,116 @@ Module Realization.
           exists w0. auto.
         Qed.
 
+        (** The three ways a read is served, as facts about [sh]: a
+            forwarded read finds its source as the youngest pending write of
+            its thread at its location; a memory read finds nothing of its
+            thread pending there, and its source published by the last flush
+            at the location before it; a read with no source finds nothing
+            pending and no flush at the location before it. *)
+
+        Lemma read_fwd_last kr r u :
+          In r ops -> is_read r -> npos (NR r) kr -> rf w u r ->
+          b_tid u = b_tid r -> before clk r u -> last_at kr u.
+        Proof.
+          intros Hr Hrd Hkr Hu Ht Hb.
+          assert (Hud := rf_dom Hw _ _ Hu). destruct Hud as (Hinu & _ & Hwu & _ & Hlu & Hvu).
+          destruct (npos_total (NI u)) as [kiu Hkiu]; [apply In_nodes_NI; auto |].
+          destruct (npos_total (NF u)) as [kfu Hkfu]; [apply In_nodes_NF; auto |].
+          assert (Hpo : po_loc X u r) by (apply C3_rfi_po_loc; auto).
+          assert (Hki : kiu < kr).
+          { eapply (pre_npos u r); [apply po_loc_pre; auto | rewrite nd_write; auto | rewrite nd_read; auto]. }
+          assert (Hkf : kr < kfu) by (eapply E_npos; eauto; apply E5f; auto).
+          apply last_at_iff; auto. split; [eapply pending_char; eauto; lia |].
+          intros w1 Hp1 Hl1 Ht1 Hne.
+          destruct (pending_ops kr w1 Hp1) as [Hin1 Hw1].
+          destruct (pending_pos kr w1 Hp1) as (ki1 & kf1 & Hki1 & Hkf1 & Hlt1).
+          assert (Hki_ne : ki1 <> kiu) by (intros ->; apply Hne; eapply npos_inj in Hki1; [| exact Hkiu]; congruence).
+          destruct (lt_dec ki1 kiu) as [Hlt | Hge].
+          - exists ki1, kiu. split; auto. split; apply at_idx_write; auto.
+          - exfalso. assert (Hpo1 : po_loc X u w1).
+            { eapply issue_order_po_loc; eauto; try congruence. lia. }
+            assert (Hmo1 : mo w u w1) by (apply C1_po_loc_mo; auto).
+            assert (Hpo2 : po_loc X w1 r).
+            { eapply pending_at_read_po_loc; eauto; congruence. }
+            destruct (C2_po_loc_read w1 r Hpo2 Hw1 Hrd) as [Hrf1 | Hmo2].
+            + apply Hne. eapply (rf_func Hw); eauto.
+            + specialize (Hmo2 u Hu). apply (mo_irrefl Hw u). eapply (mo_trans Hw); eauto.
+        Qed.
+
+        Lemma read_mem_proj kr r u :
+          In r ops -> is_read r -> npos (NR r) kr -> rf w u r ->
+          ~ (b_tid u = b_tid r /\ before clk r u) ->
+          proj (b_loc r) (pend (b_tid r) (pfx kr)) = [].
+        Proof.
+          intros Hr Hrd Hkr Hu Hnf.
+          assert (Hud := rf_dom Hw _ _ Hu). destruct Hud as (Hinu & _ & Hwu & _ & Hlu & Hvu).
+          destruct (npos_total (NF u)) as [kfu Hkfu]; [apply In_nodes_NF; auto |].
+          assert (Hkf : kfu < kr) by (eapply E_npos; eauto; apply E5m; auto).
+          destruct (proj (b_loc r) (pend (b_tid r) (pfx kr))) as [| w1 l] eqn:Hp; auto.
+          exfalso.
+          assert (Hin1 : In w1 (proj (b_loc r) (pend (b_tid r) (pfx kr)))) by (rewrite Hp; left; auto).
+          apply In_proj in Hin1. destruct Hin1 as [Hin1 Hl1].
+          assert (Ht1 : b_tid w1 = b_tid r) by (apply pend_In in Hin1; tauto).
+          assert (Hp1 : pending kr w1) by (unfold Pending.pending; rewrite Ht1; auto).
+          destruct (pending_ops kr w1 Hp1) as [Hin1' Hw1].
+          destruct (pending_pos kr w1 Hp1) as (ki1 & kf1 & Hki1 & Hkf1 & Hlt1).
+          assert (Hpo2 : po_loc X w1 r) by (eapply pending_at_read_po_loc; eauto).
+          destruct (C2_po_loc_read w1 r Hpo2 Hw1 Hrd) as [Hrf1 | Hmo2].
+          - assert (w1 = u) by (eapply (rf_func Hw); eauto). subst w1.
+            assert (kf1 = kfu) by (eapply npos_unique; eauto). lia.
+          - specialize (Hmo2 u Hu). assert (kf1 < kfu) by (eapply mo_npos; eauto). lia.
+        Qed.
+
+        Lemma read_mem_last_flush kr r u kfu :
+          In r ops -> is_read r -> npos (NR r) kr -> rf w u r ->
+          ~ (b_tid u = b_tid r /\ before clk r u) -> npos (NF u) kfu ->
+          last_flush_before kr (b_loc r) kfu.
+        Proof.
+          intros Hr Hrd Hkr Hu Hnf Hkfu.
+          assert (Hud := rf_dom Hw _ _ Hu). destruct Hud as (Hinu & _ & Hwu & _ & Hlu & Hvu).
+          assert (Hkf : kfu < kr) by (eapply E_npos; eauto; apply E5m; auto).
+          rewrite <- Hlu.
+          split; [exists (b_tid u); apply flush_at_sh; exists u; auto |].
+          split; auto. intros j' t' Hj' Hf'.
+          destruct (flush_at_loc_node j' t' (b_loc u) Hf') as (w1 & Hin1 & Hw1 & Hkf1 & Ht1 & Hl1).
+          assert (Hne : w1 <> u) by (intros ->; assert (j' = kfu) by (eapply npos_unique; eauto); lia).
+          destruct (mo_total Hw Hin1 Hinu Hw1 Hwu Hl1 Hne) as [Hmo | Hmo].
+          - assert (j' < kfu) by (eapply mo_npos; eauto). lia.
+          - assert (Hrb : rb X w r w1).
+            { split; [auto | split; [auto | split; [auto | split; [auto | split; [congruence |]]]]].
+              intros u0 Hu0.
+              assert (u0 = u) by (eapply (rf_func Hw); eauto). subst u0. exact Hmo. }
+            assert (kr < j') by (eapply rb_npos; eauto). lia.
+        Qed.
+
+        Lemma read_init_proj kr r :
+          In r ops -> is_read r -> npos (NR r) kr -> (forall u, ~ rf w u r) ->
+          proj (b_loc r) (pend (b_tid r) (pfx kr)) = [].
+        Proof.
+          intros Hr Hrd Hkr Hno.
+          destruct (proj (b_loc r) (pend (b_tid r) (pfx kr))) as [| w1 l] eqn:Hp; auto.
+          exfalso.
+          assert (Hin1 : In w1 (proj (b_loc r) (pend (b_tid r) (pfx kr)))) by (rewrite Hp; left; auto).
+          apply In_proj in Hin1. destruct Hin1 as [Hin1 Hl1].
+          assert (Ht1 : b_tid w1 = b_tid r) by (apply pend_In in Hin1; tauto).
+          assert (Hp1 : pending kr w1) by (unfold Pending.pending; rewrite Ht1; auto).
+          destruct (pending_ops kr w1 Hp1) as [Hin1' Hw1].
+          assert (Hpo2 : po_loc X w1 r) by (eapply pending_at_read_po_loc; eauto).
+          eapply (C2_po_loc_read_init w1 r); eauto.
+        Qed.
+
+        Lemma read_init_no_flush kr r :
+          In r ops -> is_read r -> npos (NR r) kr -> (forall u, ~ rf w u r) ->
+          no_flush_before kr (b_loc r).
+        Proof.
+          intros Hr Hrd Hkr Hno j t Hj Hf.
+          destruct (flush_at_loc_node j t (b_loc r) Hf) as (w1 & Hin1 & Hw1 & Hkf1 & Ht1 & Hl1).
+          assert (Hrb : rb X w r w1).
+          { split; [auto | split; [auto | split; [auto | split; [auto | split; [congruence |]]]]].
+            intros u0 Hu0. exfalso. eapply Hno. eauto. }
+          assert (kr < j) by (eapply rb_npos; eauto). lia.
+        Qed.
+
         Lemma read_enabled kr r :
           In r ops -> is_read r -> npos (NR r) kr ->
           enabled r (state_after (b_loc r) (pfx kr)).
@@ -889,80 +1015,25 @@ Module Realization.
           intros Hr Hrd Hkr.
           destruct (classic (exists u, rf w u r)) as [[u Hu] | Hno].
           - assert (Hud := rf_dom Hw _ _ Hu). destruct Hud as (Hinu & _ & Hwu & _ & Hlu & Hvu).
-            destruct (npos_total (NI u)) as [kiu Hkiu]; [apply In_nodes_NI; auto |].
-            destruct (npos_total (NF u)) as [kfu Hkfu]; [apply In_nodes_NF; auto |].
             destruct (classic (b_tid u = b_tid r /\ before clk r u)) as [[Ht Hb] | Hnf].
             + (* forwarded: [u] is the youngest pending write of the thread at the location *)
               apply read_enabled_fwd with (u := u); auto.
-              assert (Hpo : po_loc X u r) by (apply C3_rfi_po_loc; auto).
-              assert (Hki : kiu < kr).
-              { eapply (pre_npos u r); [apply po_loc_pre; auto | rewrite nd_write; auto | rewrite nd_read; auto]. }
-              assert (Hkf : kr < kfu) by (eapply E_npos; eauto; apply E5f; auto).
-              apply last_at_iff; auto. split; [eapply pending_char; eauto; lia |].
-              intros w1 Hp1 Hl1 Ht1 Hne.
-              destruct (pending_ops kr w1 Hp1) as [Hin1 Hw1].
-              destruct (pending_pos kr w1 Hp1) as (ki1 & kf1 & Hki1 & Hkf1 & Hlt1).
-              assert (Hki_ne : ki1 <> kiu) by (intros ->; apply Hne; eapply npos_inj in Hki1; [| exact Hkiu]; congruence).
-              destruct (lt_dec ki1 kiu) as [Hlt | Hge].
-              * exists ki1, kiu. split; auto. split; apply at_idx_write; auto.
-              * exfalso. assert (Hpo1 : po_loc X u w1).
-                { eapply issue_order_po_loc; eauto; try congruence. lia. }
-                assert (Hmo1 : mo w u w1) by (apply C1_po_loc_mo; auto).
-                assert (Hpo2 : po_loc X w1 r).
-                { eapply pending_at_read_po_loc; eauto; congruence. }
-                destruct (C2_po_loc_read w1 r Hpo2 Hw1 Hrd) as [Hrf1 | Hmo2].
-                -- apply Hne. eapply (rf_func Hw); eauto.
-                -- specialize (Hmo2 u Hu). apply (mo_irrefl Hw u). eapply (mo_trans Hw); eauto.
+              exact (read_fwd_last kr r u Hr Hrd Hkr Hu Ht Hb).
             + (* from memory *)
-              assert (Hkf : kfu < kr) by (eapply E_npos; eauto; apply E5m; auto).
+              destruct (npos_total (NF u)) as [kfu Hkfu]; [apply In_nodes_NF; auto |].
               apply read_enabled_mem; auto.
-              * (* nothing of the thread is pending at the location *)
-                destruct (proj (b_loc r) (pend (b_tid r) (pfx kr))) as [| w1 l] eqn:Hp; auto.
-                exfalso.
-                assert (Hin1 : In w1 (proj (b_loc r) (pend (b_tid r) (pfx kr)))) by (rewrite Hp; left; auto).
-                apply In_proj in Hin1. destruct Hin1 as [Hin1 Hl1].
-                assert (Ht1 : b_tid w1 = b_tid r) by (apply pend_In in Hin1; tauto).
-                assert (Hp1 : pending kr w1) by (unfold Pending.pending; rewrite Ht1; auto).
-                destruct (pending_ops kr w1 Hp1) as [Hin1' Hw1].
-                destruct (pending_pos kr w1 Hp1) as (ki1 & kf1 & Hki1 & Hkf1 & Hlt1).
-                assert (Hpo2 : po_loc X w1 r) by (eapply pending_at_read_po_loc; eauto).
-                destruct (C2_po_loc_read w1 r Hpo2 Hw1 Hrd) as [Hrf1 | Hmo2].
-                -- assert (w1 = u) by (eapply (rf_func Hw); eauto). subst w1.
-                   assert (kf1 = kfu) by (eapply npos_unique; eauto). lia.
-                -- specialize (Hmo2 u Hu). assert (kf1 < kfu) by (eapply mo_npos; eauto). lia.
+              * eapply read_mem_proj; eauto.
               * (* the global value is that of [u] *)
-                symmetry. rewrite <- Hvu. rewrite <- Hlu.
+                symmetry. rewrite <- Hvu.
                 eapply cg_last_flush with (j := kfu).
-                -- split; [exists (b_tid u); apply flush_at_sh; exists u; auto |].
-                   split; auto. intros j' t' Hj' Hf'.
-                   destruct (flush_at_loc_node j' t' (b_loc u) Hf') as (w1 & Hin1 & Hw1 & Hkf1 & Ht1 & Hl1).
-                   assert (Hne : w1 <> u) by (intros ->; assert (j' = kfu) by (eapply npos_unique; eauto); lia).
-                   destruct (mo_total Hw Hin1 Hinu Hw1 Hwu Hl1 Hne) as [Hmo | Hmo].
-                   ++ assert (j' < kfu) by (eapply mo_npos; eauto). lia.
-                   ++ assert (Hrb : rb X w r w1).
-                      { split; [auto | split; [auto | split; [auto | split; [auto | split; [congruence |]]]]].
-                        intros u0 Hu0.
-                        assert (u0 = u) by (eapply (rf_func Hw); eauto). subst u0. exact Hmo. }
-                      assert (kr < j') by (eapply rb_npos; eauto). lia.
+                -- eapply read_mem_last_flush; eauto.
                 -- apply removes_iff_NF; auto.
           - (* initial value *)
+            assert (Hno' : forall u, ~ rf w u r) by (intros u Hu; apply Hno; eauto).
             apply read_enabled_mem; auto.
-            + destruct (proj (b_loc r) (pend (b_tid r) (pfx kr))) as [| w1 l] eqn:Hp; auto.
-              exfalso.
-              assert (Hin1 : In w1 (proj (b_loc r) (pend (b_tid r) (pfx kr)))) by (rewrite Hp; left; auto).
-              apply In_proj in Hin1. destruct Hin1 as [Hin1 Hl1].
-              assert (Ht1 : b_tid w1 = b_tid r) by (apply pend_In in Hin1; tauto).
-              assert (Hp1 : pending kr w1) by (unfold Pending.pending; rewrite Ht1; auto).
-              destruct (pending_ops kr w1 Hp1) as [Hin1' Hw1].
-              assert (Hpo2 : po_loc X w1 r) by (eapply pending_at_read_po_loc; eauto).
-              eapply (C2_po_loc_read_init w1 r); eauto.
-            + rewrite (rf_init Hw r Hr Hrd); [| intros u Hu; apply Hno; eauto].
-              symmetry. apply cg_no_flush. intros j t Hj Hf.
-              destruct (flush_at_loc_node j t (b_loc r) Hf) as (w1 & Hin1 & Hw1 & Hkf1 & Ht1 & Hl1).
-              assert (Hrb : rb X w r w1).
-              { split; [auto | split; [auto | split; [auto | split; [auto | split; [congruence |]]]]].
-                intros u0 Hu0. exfalso. apply Hno. eauto. }
-              assert (kr < j) by (eapply rb_npos; eauto). lia.
+            + eapply read_init_proj; eauto.
+            + rewrite (rf_init Hw r Hr Hrd Hno').
+              symmetry. apply cg_no_flush. eapply read_init_no_flush; eauto.
         Qed.
 
         Lemma sh_enabled x : enabled_along x sh.
@@ -1034,6 +1105,89 @@ Module Realization.
           - pose proof (ops_noflush HX b Hb). destruct b; cbn in *; tauto.
         Qed.
 
+        (** *** [sh] is drained and realizes [w] (Def. mem:def:realize) *)
+
+        (** Every write has its flush node in [nl], so nothing is pending at
+            the end of [sh]. *)
+        Lemma sh_drained : drained sh.
+        Proof.
+          unfold drained. intros t.
+          destruct (pend t sh) as [| w0 l] eqn:Hp; auto. exfalso.
+          assert (Hin : In w0 (pend t sh)) by (rewrite Hp; left; auto).
+          assert (Ht : b_tid w0 = t) by (apply pend_In in Hin; tauto).
+          assert (Hpw : pending (length sh) w0).
+          { unfold Pending.pending. rewrite pfx_all. rewrite Ht. exact Hin. }
+          destruct (pending_pos _ _ Hpw) as (ki & kf & Hki & Hkf & Hlt).
+          assert (kf < length sh).
+          { unfold sh. rewrite length_map. apply nth_error_Some. unfold npos in Hkf. congruence. }
+          lia.
+        Qed.
+
+        (** The publication order of [sh] is [mo]. *)
+        Lemma sh_pub a b : mo w a b <-> pub_before sh a b.
+        Proof.
+          split.
+          - intros Hm. destruct (mo_dom Hw _ _ Hm) as (Ha & Hb & Hwa & Hwb & Hl).
+            destruct (npos_total (NF a)) as [ka Hka]; [apply In_nodes_NF; auto |].
+            destruct (npos_total (NF b)) as [kb Hkb]; [apply In_nodes_NF; auto |].
+            split; [exact Hwa |]. split; [exact Hwb |]. split; [exact Hl |].
+            exists ka, kb. split; [apply removes_iff_NF; auto |].
+            split; [apply removes_iff_NF; auto |]. eapply mo_npos; eauto.
+          - intros (Hwa & Hwb & Hl & ja & jb & Hja & Hjb & Hlt).
+            assert (Ha : In a ops) by (eapply pending_ops; eapply removes_pending; exact Hja).
+            assert (Hb : In b ops) by (eapply pending_ops; eapply removes_pending; exact Hjb).
+            apply removes_iff_NF in Hja; auto. apply removes_iff_NF in Hjb; auto.
+            assert (Hne : a <> b) by (intros ->; assert (ja = jb) by (eapply npos_unique; eauto); lia).
+            destruct (mo_total Hw Ha Hb Hwa Hwb Hl Hne) as [Hm | Hm]; auto.
+            exfalso. assert (jb < ja) by (eapply mo_npos; eauto). lia.
+        Qed.
+
+        Lemma sh_src_of_rf u r : rf w u r -> src sh u r.
+        Proof.
+          intros Hu. destruct (rf_dom Hw _ _ Hu) as (Hinu & Hr & Hwu & Hrd & Hl & _).
+          destruct (npos_total (NR r)) as [kr Hkr]; [apply In_nodes_NR; auto |].
+          split; [exact Hwu |]. split; [exact Hrd |]. split; [exact Hl |].
+          exists kr. split; [apply at_idx_read; auto |].
+          destruct (classic (b_tid u = b_tid r /\ before clk r u)) as [[Ht Hb] | Hnf].
+          - left. split; [eapply read_fwd_last; eauto | exact Ht].
+          - right. split; [eapply read_mem_proj; eauto |].
+            destruct (npos_total (NF u)) as [kfu Hkfu]; [apply In_nodes_NF; auto |].
+            exists kfu. split; [eapply read_mem_last_flush; eauto | apply removes_iff_NF; auto].
+        Qed.
+
+        (** A read with no [rf]-source has no source in [sh]. *)
+        Lemma sh_src_init r :
+          In r ops -> is_read r -> (forall u, ~ rf w u r) -> forall u, ~ src sh u r.
+        Proof.
+          intros Hr Hrd Hno u (Hwu & _ & Hl & i & Hi & Hs).
+          apply at_idx_read in Hi; auto.
+          destruct Hs as [[Hlast Ht] | [Hp (j & Hlf & Hrj)]].
+          - assert (Hp := read_init_proj i r Hr Hrd Hi Hno).
+            apply last_at_pending in Hlast.
+            assert (Hin : In u (proj (b_loc r) (pend (b_tid r) (pfx i)))).
+            { apply In_proj. rewrite <- Ht. split; [exact Hlast | exact Hl]. }
+            rewrite Hp in Hin. inversion Hin.
+          - destruct Hlf as ([t Hf] & Hj & _).
+            exact (read_init_no_flush i r Hr Hrd Hi Hno j t Hj Hf).
+        Qed.
+
+        (** The source relation of [sh] is [rf]. *)
+        Lemma sh_src u r : rf w u r <-> src sh u r.
+        Proof.
+          split; [apply sh_src_of_rf |].
+          intros Hs. assert (Hs' := Hs). destruct Hs' as (Hwu & Hrd & Hl & i & Hi & _).
+          assert (Hr : In r ops).
+          { apply at_idx_read in Hi; auto. apply npos_In in Hi. apply In_nodes_NR in Hi. tauto. }
+          destruct (classic (exists u', rf w u' r)) as [[u' Hu'] | Hno].
+          - assert (u = u') by (eapply (src_unique sh Hnd); [exact Hs | apply sh_src_of_rf; exact Hu']).
+            subst u'. exact Hu'.
+          - exfalso. eapply (sh_src_init r Hr Hrd); [| exact Hs].
+            intros u0 Hu0. apply Hno. eauto.
+        Qed.
+
+        Lemma sh_realizes : realizes sh w.
+        Proof. split; [exact sh_pub | exact sh_src]. Qed.
+
       End WithOrder.
 
     End WithClock.
@@ -1049,6 +1203,44 @@ Module Realization.
       - eapply sh_nu; eauto.
       - eapply sh_presents; eauto.
       - eapply hide_sh_respects; eauto.
+    Qed.
+
+    (** Lemma mem:lem:realize for a fixed witness: a drained trace of
+        [V_E[Locs]] whose hiding presents [X] and respects [pre], and which
+        realizes [w]. *)
+    Theorem realization_witness :
+      exists sh, V I sh /\ drained sh /\ presents (hide sh) X /\ respects (hide sh) pre /\
+                 realizes sh w.
+    Proof.
+      destruct clock_exists as [clk Hclk].
+      destruct (order_exists clk Hclk) as [nl Hnl].
+      exists (sh nl). split; [| split; [| split; [| split]]].
+      - eapply sh_V; eauto.
+      - eapply sh_drained; eauto.
+      - eapply sh_presents; eauto.
+      - eapply hide_sh_respects; eauto.
+      - eapply sh_realizes; eauto.
+    Qed.
+
+    (** The same trace with fresh flush handles (Lemma mem:lem:realize):
+        renaming the flush handles of [sh] gives a trace with the same
+        properties whose flush blocks carry pairwise distinct handles,
+        none of which is the handle of an operation of [X]. *)
+    Theorem realization_witness_fresh :
+      exists sh, V I sh /\ drained sh /\ presents (hide sh) X /\ respects (hide sh) pre /\
+                 realizes sh w /\ fresh_flush_handles X sh.
+    Proof.
+      destruct realization_witness as (sh & HV & Hdr & Hpres & Hresp & Hreal).
+      set (sh' := freshen (S (list_max (map b_handle ops))) sh).
+      assert (Hfr : flush_renaming sh sh') by apply freshen_renaming.
+      assert (Hh : hide sh = hide sh') by (apply hide_flush_renaming; exact Hfr).
+      exists sh'. split; [| split; [| split; [| split; [| split]]]].
+      - apply (V_flush_renaming I sh sh' Hfr). exact HV.
+      - apply (drained_flush_renaming sh sh' Hfr). exact Hdr.
+      - rewrite <- Hh. exact Hpres.
+      - rewrite <- Hh. exact Hresp.
+      - apply (realizes_flush_renaming sh sh' w Hfr). exact Hreal.
+      - apply freshen_fresh.
     Qed.
 
   End Realization.

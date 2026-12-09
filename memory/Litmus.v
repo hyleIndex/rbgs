@@ -24,6 +24,27 @@
     [pre].  The reference-model verdicts quantify over all well-formed
     witnesses (forbid) or exhibit one (allow).
 
+    Two witnesses with dependencies, Ex. mem:ex:mpctrl and
+    Ex. mem:ex:datastore, test the wait placement (W) of [ARM.v],
+    [addr ∪ data ∪ ctrl;[W] ∪ addr;po;[W] ⊆ pre]:
+
+      MP + rel + ctrl to a load        ours allow (pre_0)          ARM allow
+      data, then an unrelated store    ours allow (pre_0 ∪ data)   ARM allow
+
+    In each, the required order in parentheses is admissible and satisfies
+    (W), the witness of the outcome is consistent for it, and
+    [ARM.arm_containment] makes the witness ARMv8-consistent ([arm_allow]).
+    The required order does not satisfy the uniform placement
+    [dep ; po? ⊆ pre] of [ARM.arm_containment_dep]: [MPCtrl.not_dep]
+    refutes [dep ⊆ pre], and [DataStore.not_dep_po] refutes
+    [dep ; po ⊆ pre].  Every admissible [pre] with the uniform placement
+    makes every well-formed witness of the candidate inconsistent
+    ([uniform_forbid]), and such a [pre] exists: [pre_u], which adds
+    [dep ; po?] to [pre_0], is admissible and has the uniform placement
+    ([uniform_admissible], [forbid_pre_u]).  In [MPCtrl], [ctrl] is
+    closed under [po] to the right ([MPCtrl.ctrl_po_closed]), as ARMv8's
+    [ctrl] is.
+
     Candidates are lists of blocks with program order given by handles
     within a thread; witnesses are given by lists of pairs.  Acyclicity is
     shown by potentials, RC11's COHERENCE by the normal form of [eco]. *)
@@ -647,6 +668,435 @@ Module Litmus.
           in_pairs Hmo. cbn in Ht'. discriminate.
     Qed.
   End RSW.
+
+  (** ** A control dependency to a load (Ex. mem:ex:mpctrl)
+
+        T1: wrt(y, 1); wrt(x, 1, rel)
+        T2: r ← rd(x) // 1; if (r = 1) then rd(y) // 0
+
+      [ctrl] relates [rd(x)] to [rd(y)]; [addr] and [data] are empty.
+      Nothing is [po]-after [rd(y)], so [ctrl] is closed under [po] to the
+      right.  (W) asks nothing of a control dependency into a read, and
+      [pre = pre_0] satisfies it ([W]), whereas the uniform placement
+      [dep ⊆ pre] of [ARM.arm_containment_dep] fails for it
+      ([not_dep]).  The witness of the outcome is consistent for [pre_0]
+      ([consistent_w]), and [ARM.arm_containment] applies to it, so the
+      witness is ARMv8-consistent ([arm_allow]).  For every admissible
+      [pre] with [dep ⊆ pre], no well-formed witness of the candidate is
+      consistent ([uniform_forbid]): (D2) cycles through
+      [wrt(y, 1) → wrt(x, 1, rel) → rd(x) → rd(y) → wrt(y, 1)].  The
+      order [pre_u = pre_0 ∪ ctrl] is admissible and contains [dep ; po?]
+      ([uniform_admissible]), so it forbids the outcome
+      ([forbid_pre_u]). *)
+
+  Module MPCtrl.
+    Definition wy : block := @BW C 1%positive 1 ly 1 wrlx.
+    Definition wx : block := @BW C 1%positive 2 lx 1 rel.
+    Definition rx : block := @BR C 2%positive 1 lx rrlx 1.
+    Definition ry : block := @BR C 2%positive 2 ly rrlx 0.
+
+    Definition ops : list block := [wy; wx; rx; ry].
+    Definition X : cand C := cand_of ops.
+
+    Lemma wf : wf_cand X.
+    Proof.
+      apply wf_cand_of.
+      - intros b H. in_ops H; fin.
+      - repeat constructor; cbn; intuition discriminate.
+      - intros a b Ha Hb. in_ops Ha; in_ops Hb; fin.
+    Qed.
+
+    (** The control dependency of [rd(y)] on [rd(x)]. *)
+    Definition ctrl : relation block := fun a b => a = rx /\ b = ry.
+
+    Lemma dep_read a b : ARM.dep Loc4 Loc4_dec nodep nodep ctrl a b -> is_read a.
+    Proof. intros [[[] | []] | [-> _]]. exact Logic.I. Qed.
+
+    Lemma dep_po a b : ARM.dep Loc4 Loc4_dec nodep nodep ctrl a b -> po X a b.
+    Proof. intros [[[] | []] | [-> ->]]. po_edge. Qed.
+
+    Lemma ctrl_po_closed a b c : ctrl a b -> po X b c -> ctrl a c.
+    Proof. intros [-> ->] (_ & Hc & Ht & Hh). in_ops Hc; fin. Qed.
+
+    (** [pre_0] relates the relaxed write and the release write of T1. *)
+    Lemma pre0_char a b : pre0 X I a b -> a = wy /\ b = wx.
+    Proof.
+      intros H. apply pre0_iff in H; [| exact wf].
+      destruct H as [(Ha & Hb & Ht & Hh) Hshape]. in_ops Ha; in_ops Hb; fin.
+    Qed.
+
+    (** (W) for [pre_0]: [addr ∪ data ∪ ctrl;[W] ∪ addr;po;[W] ⊆ pre_0]. *)
+    Lemma W :
+      (forall a b, nodep a b -> pre0 X I a b) /\
+      (forall a b, nodep a b -> pre0 X I a b) /\
+      (forall a b, ctrl a b -> is_write b -> pre0 X I a b) /\
+      (forall a b c, nodep a b -> po X b c -> is_write c -> pre0 X I a c).
+    Proof.
+      split; [intros a b [] |]. split; [intros a b [] |].
+      split; [intros a b [-> ->] [] | intros a b c []].
+    Qed.
+
+    (** The uniform placement [dep ⊆ pre] fails for [pre_0]. *)
+    Lemma not_dep : ~ (forall a b, ARM.dep Loc4 Loc4_dec nodep nodep ctrl a b -> pre0 X I a b).
+    Proof.
+      intros H.
+      assert (Hp : pre0 X I rx ry) by (apply H; right; split; reflexivity).
+      apply pre0_char in Hp. destruct Hp as [Ha _]. discriminate Ha.
+    Qed.
+
+    Definition w : witness C := witness_of [] [(wx, rx)].
+
+    Lemma wf_w : wf_witness X w.
+    Proof.
+      constructor.
+      - intros a b H. in_pairs H.
+      - intros a H. in_pairs H.
+      - intros a b c H. in_pairs H.
+      - intros a b Ha Hb Hwa Hwb Hl Hne. in_ops Ha; in_ops Hb; fin.
+      - intros u r H. in_pairs H; fin.
+      - intros u u' r H H'. in_pairs H; in_pairs H'; fin.
+      - intros r Hr Hrd Hno. in_ops Hr; fin.
+        exfalso. apply (Hno wx). cbn. left. reflexivity.
+    Qed.
+
+    Lemma rb_char r u : rb X w r u -> r = ry /\ u = wy.
+    Proof.
+      intros (Hr & Hu & Hrd & Hwu & Hl & Hsrc). in_ops Hr; in_ops Hu; cbn in Hrd, Hwu, Hl;
+        try contradiction; try (discriminate Hl); auto.
+      assert (Hm := Hsrc wx ltac:(cbn; auto)). cbn in Hm. contradiction.
+    Qed.
+
+    Definition pot (b : block) : nat :=
+      match b_tid b, b_handle b with
+      | 1%positive, 1 => 1 | 1%positive, 2 => 2
+      | 2%positive, 1 => 3 | 2%positive, 2 => 0
+      | _, _ => 0
+      end.
+
+    Lemma Dc_pot x y : Dc X I w (pre0 X I) x y -> pot x < pot y.
+    Proof.
+      intros [[[Hppo | Hrfe] | Hmo] | Hrb].
+      - destruct Hppo as [[_ Hpre] | [Hp0 _]].
+        + refine (tc_strict pot (pre0 X I) _ x y Hpre).
+          intros a b H. apply pre0_char in H. destruct H as [-> ->]. cbn. lia.
+        + apply pre0_char in Hp0. destruct Hp0 as [-> ->]. cbn. lia.
+      - destruct Hrfe as [Hrf _]. in_pairs Hrf; cbn; lia.
+      - in_pairs Hmo.
+      - apply rb_char in Hrb. destruct Hrb as [-> ->]. cbn. lia.
+    Qed.
+
+    (** ours allow, for [pre = pre_0]. *)
+    Theorem consistent_w : consistent X I w (pre0 X I).
+    Proof.
+      split.
+      - apply (acyclic_by_nat_potential pot). intros x y [[[Hpo | Hrf] | Hmo] | Hrb].
+        + destruct Hpo as [(Hx & Hy & Ht & Hh) Hl]. in_ops Hx; in_ops Hy; fin.
+        + in_pairs Hrf; cbn; lia.
+        + in_pairs Hmo.
+        + apply rb_char in Hrb. destruct Hrb as [-> ->]. cbn. lia.
+      - exact (acyclic_by_nat_potential pot Dc_pot).
+    Qed.
+
+    (** ARM allows it: [S = [rel];po;[acq]] is empty here, and
+        [ARM.arm_containment] applies under (W). *)
+    Theorem arm_allow : ARM.arm_consistent Loc4 Loc4_dec X w nodep nodep ctrl.
+    Proof.
+      destruct W as (HWa & HWd & HWc & HWap).
+      apply (ARM.arm_containment Loc4 Loc4_dec X wf w wf_w (proj1 consistent_w) nodep nodep ctrl
+               dep_read (pre0 X I) (admissible_pre0 X wf) HWa HWd HWc HWap).
+      apply (acyclic_by_nat_potential pot). intros x y [HDc | HS].
+      - exact (Dc_pot x y HDc).
+      - destruct HS as (Hrel & (Hx & Hy & Ht & Hh) & Hacq). in_ops Hx; in_ops Hy; fin.
+    Qed.
+
+    (** Under the uniform placement the outcome is forbidden, for every
+        admissible [pre] and every well-formed witness. *)
+    Theorem uniform_forbid :
+      forall pre' w', admissible X I pre' ->
+        (forall a b, ARM.dep Loc4 Loc4_dec nodep nodep ctrl a b -> pre' a b) ->
+        wf_witness X w' -> ~ consistent X I w' pre'.
+    Proof.
+      intros pre' w' Hadm Hd Hw [_ HD2].
+      destruct Hadm as (Hpre0 & _ & _).
+      assert (Hrx : rf w' wx rx).
+      { destruct (read_source X w' Hw rx) as (u & Hu & Hin & Hwu & Hl & Hv); cbn; auto.
+        in_ops Hin; fin. }
+      assert (Hrb : rb X w' ry wy).
+      { split; [cbn; intuition auto |]. split; [cbn; intuition auto |].
+        split; [exact Logic.I |]. split; [exact Logic.I |]. split; [reflexivity |].
+        intros u0 Hu0. pose proof (rf_dom Hw _ _ Hu0) as (Hin & _ & Hwu & _ & Hl & Hv).
+        in_ops Hin; fin. }
+      apply (HD2 wy).
+      eapply t_trans with (y := wx).
+      { apply t_step. left. left. left. right. split; [| split; exact Logic.I].
+        apply pre0_iff; [exact wf |]. split; [po_edge | right; right; exact Logic.I]. }
+      eapply t_trans with (y := rx).
+      { apply t_step. left. left. right. split; [exact Hrx | cbn; discriminate]. }
+      eapply t_trans with (y := ry).
+      { apply t_step. left. left. left. left. split; [exact Logic.I |].
+        apply t_step. apply Hd. right. split; reflexivity. }
+      apply t_step. right. exact Hrb.
+    Qed.
+
+    (** The uniform placement is met by an admissible order:
+        [pre_u = pre_0 ∪ ctrl] lies between [pre_0] and [po], and it
+        contains [dep] and [dep ; po], since nothing is [po]-after
+        [rd(y)] ([ctrl_po_closed]).  So [uniform_forbid] applies to it. *)
+    Definition pre_u : relation block := pre0 X I ∪ ctrl.
+
+    Lemma uniform_admissible :
+      admissible X I pre_u /\
+      (forall a b, ARM.dep Loc4 Loc4_dec nodep nodep ctrl a b -> pre_u a b) /\
+      (forall a b c, ARM.dep Loc4 Loc4_dec nodep nodep ctrl a b -> po X b c -> pre_u a c).
+    Proof.
+      split; [| split].
+      - apply (Equivalence.admissible_sub_po I X wf).
+        + intros a b H. left. exact H.
+        + intros a b [[Hpo _] | Hc]; [exact Hpo |]. apply dep_po. right. exact Hc.
+      - intros a b [[[] | []] | H]. right. exact H.
+      - intros a b c [[[] | []] | H] Hpo. right. exact (ctrl_po_closed a b c H Hpo).
+    Qed.
+
+    Corollary forbid_pre_u : forall w', wf_witness X w' -> ~ consistent X I w' pre_u.
+    Proof.
+      intros w' Hw. destruct uniform_admissible as (Hadm & Hd & _).
+      exact (uniform_forbid pre_u w' Hadm Hd Hw).
+    Qed.
+  End MPCtrl.
+
+  (** ** A data dependency, then an unrelated store (Ex. mem:ex:datastore)
+
+        T1: wrt(y, 1); wrt(x, 1, rel)
+        T2: r ← rd(x) // 1; wrt(w, r); wrt(z, 1)
+        T3: rd(z, acq) // 1; rd(y) // 0
+
+      The location [w] is the paper's [u].  [data] relates [rd(x)] to
+      [wrt(w, r)]; [addr] and [ctrl] are empty.  The required order
+      [pre = pre_0 ∪ data] is admissible and satisfies the wait placement
+      (W) ([adm], [W]), and it does not satisfy the uniform placement
+      [dep ; po ⊆ pre] of [ARM.arm_containment_dep]: [wrt(z, 1)] is
+      [po]-after the dependent write and not [pre]-after [rd(x)]
+      ([not_dep_po]).  The witness of the outcome is consistent for this
+      [pre] ([consistent_w]), and [ARM.arm_containment] applies to it, so
+      the witness is ARMv8-consistent ([arm_allow]).  For every admissible
+      [pre] with the uniform placement, no well-formed witness of the
+      candidate is consistent ([uniform_forbid]): (D2) cycles through
+      [rd(x) → wrt(z, 1) → rd(z, acq) → rd(y) → wrt(y, 1) → wrt(x, 1, rel) → rd(x)].
+      The order [pre_u = pre_0 ∪ data ∪ data;po] is admissible and
+      contains [dep ; po?] ([uniform_admissible]), so it forbids the
+      outcome ([forbid_pre_u]). *)
+
+  Module DataStore.
+    Definition wy : block := @BW C 1%positive 1 ly 1 wrlx.
+    Definition wx : block := @BW C 1%positive 2 lx 1 rel.
+    Definition rx : block := @BR C 2%positive 1 lx rrlx 1.
+    Definition ww : block := @BW C 2%positive 2 lw 1 wrlx.
+    Definition wz : block := @BW C 2%positive 3 lz 1 wrlx.
+    Definition rz : block := @BR C 3%positive 1 lz acq 1.
+    Definition ry : block := @BR C 3%positive 2 ly rrlx 0.
+
+    Definition ops : list block := [wy; wx; rx; ww; wz; rz; ry].
+    Definition X : cand C := cand_of ops.
+
+    Lemma wf : wf_cand X.
+    Proof.
+      apply wf_cand_of.
+      - intros b H. in_ops H; fin.
+      - repeat constructor; cbn; intuition discriminate.
+      - intros a b Ha Hb. in_ops Ha; in_ops Hb; fin.
+    Qed.
+
+    (** The data dependency of [wrt(w, r)] on [rd(x)]. *)
+    Definition data : relation block := fun a b => a = rx /\ b = ww.
+
+    Lemma dep_read a b : ARM.dep Loc4 Loc4_dec nodep data nodep a b -> is_read a.
+    Proof. intros [[[] | [-> _]] | []]. exact Logic.I. Qed.
+
+    Lemma dep_po a b : ARM.dep Loc4 Loc4_dec nodep data nodep a b -> po X a b.
+    Proof. intros [[[] | [-> ->]] | []]. po_edge. Qed.
+
+    Definition pre : relation block := pre0 X I ∪ data.
+
+    (** [pre_0] relates the relaxed write and the release write of T1, and
+        the acquire read and the relaxed read of T3. *)
+    Lemma pre0_char a b : pre0 X I a b -> (a = wy /\ b = wx) \/ (a = rz /\ b = ry).
+    Proof.
+      intros H. apply pre0_iff in H; [| exact wf].
+      destruct H as [(Ha & Hb & Ht & Hh) Hshape]. in_ops Ha; in_ops Hb; fin.
+    Qed.
+
+    Definition pot (b : block) : nat :=
+      match b_tid b, b_handle b with
+      | 1%positive, 1 => 3 | 1%positive, 2 => 4
+      | 2%positive, 1 => 5 | 2%positive, 2 => 6 | 2%positive, 3 => 0
+      | 3%positive, 1 => 1 | 3%positive, 2 => 2
+      | _, _ => 0
+      end.
+
+    Lemma pre_pot a b : pre a b -> pot a < pot b.
+    Proof.
+      intros [H | [-> ->]]; [| cbn; lia].
+      apply pre0_char in H. destruct H as [[-> ->] | [-> ->]]; cbn; lia.
+    Qed.
+
+    Lemma adm : admissible X I pre.
+    Proof.
+      split; [| split].
+      - intros a b H. left. exact H.
+      - exact (acyclic_by_nat_potential pot pre_pot).
+      - intros a b [H | [-> ->]].
+        + destruct H as [H _]. apply (po_dom wf) in H. tauto.
+        + split; cbn; intuition auto.
+    Qed.
+
+    (** (W): [addr ∪ data ∪ ctrl;[W] ∪ addr;po;[W] ⊆ pre]. *)
+    Lemma W :
+      (forall a b, nodep a b -> pre a b) /\
+      (forall a b, data a b -> pre a b) /\
+      (forall a b, nodep a b -> is_write b -> pre a b) /\
+      (forall a b c, nodep a b -> po X b c -> is_write c -> pre a c).
+    Proof.
+      split; [intros a b [] |]. split; [intros a b H; right; exact H |].
+      split; [intros a b [] | intros a b c []].
+    Qed.
+
+    (** The uniform placement [dep ; po ⊆ pre] fails: [(rd(x), wrt(z, 1))]
+        is not in [pre]. *)
+    Lemma not_dep_po :
+      ~ (forall a b c, ARM.dep Loc4 Loc4_dec nodep data nodep a b -> po X b c -> pre a c).
+    Proof.
+      intros H.
+      assert (Hp : pre rx wz) by (apply (H rx ww wz); [left; right; split; reflexivity | po_edge]).
+      destruct Hp as [Hp | [_ Hb]].
+      - apply pre0_char in Hp. destruct Hp as [[Ha _] | [Ha _]]; discriminate Ha.
+      - discriminate Hb.
+    Qed.
+
+    (** The outcome: [rd(x)] and [rd(z, acq)] read the writes of the other
+        threads, and [rd(y)] reads the initial value. *)
+    Definition w : witness C := witness_of [] [(wx, rx); (wz, rz)].
+
+    Lemma wf_w : wf_witness X w.
+    Proof.
+      constructor.
+      - intros a b H. in_pairs H.
+      - intros a H. in_pairs H.
+      - intros a b c H. in_pairs H.
+      - intros a b Ha Hb Hwa Hwb Hl Hne. in_ops Ha; in_ops Hb; fin.
+      - intros u r H. in_pairs H; fin.
+      - intros u u' r H H'. in_pairs H; in_pairs H'; fin.
+      - intros r Hr Hrd Hno. in_ops Hr; fin.
+        + exfalso. apply (Hno wx). cbn. left. reflexivity.
+        + exfalso. apply (Hno wz). cbn. right. left. reflexivity.
+    Qed.
+
+    Lemma rb_char r u : rb X w r u -> r = ry /\ u = wy.
+    Proof.
+      intros (Hr & Hu & Hrd & Hwu & Hl & Hsrc). in_ops Hr; in_ops Hu; cbn in Hrd, Hwu, Hl;
+        try contradiction; try (discriminate Hl); auto;
+        first [ assert (Hm := Hsrc wx ltac:(cbn; auto)) | assert (Hm := Hsrc wz ltac:(cbn; auto)) ];
+        cbn in Hm; contradiction.
+    Qed.
+
+    Lemma Dc_pot x y : Dc X I w pre x y -> pot x < pot y.
+    Proof.
+      intros [[[Hppo | Hrfe] | Hmo] | Hrb].
+      - destruct Hppo as [[_ Hpre] | [Hp0 _]].
+        + exact (tc_strict pot pre pre_pot x y Hpre).
+        + apply pre_pot. left. exact Hp0.
+      - destruct Hrfe as [Hrf _]. in_pairs Hrf; cbn; lia.
+      - in_pairs Hmo.
+      - apply rb_char in Hrb. destruct Hrb as [-> ->]. cbn. lia.
+    Qed.
+
+    (** ours allow, for [pre] with (W). *)
+    Theorem consistent_w : consistent X I w pre.
+    Proof.
+      split.
+      - apply (acyclic_by_nat_potential pot). intros x y [[[Hpo | Hrf] | Hmo] | Hrb].
+        + destruct Hpo as [(Hx & Hy & Ht & Hh) Hl]. in_ops Hx; in_ops Hy; fin.
+        + in_pairs Hrf; cbn; lia.
+        + in_pairs Hmo.
+        + apply rb_char in Hrb. destruct Hrb as [-> ->]. cbn. lia.
+      - exact (acyclic_by_nat_potential pot Dc_pot).
+    Qed.
+
+    (** ARM allows it: [S = [rel];po;[acq]] is empty here, and
+        [ARM.arm_containment] applies under (W). *)
+    Theorem arm_allow : ARM.arm_consistent Loc4 Loc4_dec X w nodep data nodep.
+    Proof.
+      destruct W as (HWa & HWd & HWc & HWap).
+      apply (ARM.arm_containment Loc4 Loc4_dec X wf w wf_w (proj1 consistent_w) nodep data nodep
+               dep_read pre adm HWa HWd HWc HWap).
+      apply (acyclic_by_nat_potential pot). intros x y [HDc | HS].
+      - exact (Dc_pot x y HDc).
+      - destruct HS as (Hrel & (Hx & Hy & Ht & Hh) & Hacq). in_ops Hx; in_ops Hy; fin.
+    Qed.
+
+    (** Under the uniform placement the outcome is forbidden, for every
+        admissible [pre] and every well-formed witness. *)
+    Theorem uniform_forbid :
+      forall pre' w', admissible X I pre' ->
+        (forall a b c, ARM.dep Loc4 Loc4_dec nodep data nodep a b -> po X b c -> pre' a c) ->
+        wf_witness X w' -> ~ consistent X I w' pre'.
+    Proof.
+      intros pre' w' Hadm Hdp Hw [_ HD2].
+      destruct Hadm as (Hpre0 & _ & _).
+      assert (Hrx : rf w' wx rx).
+      { destruct (read_source X w' Hw rx) as (u & Hu & Hin & Hwu & Hl & Hv); cbn; auto 10.
+        in_ops Hin; fin. }
+      assert (Hrz : rf w' wz rz).
+      { destruct (read_source X w' Hw rz) as (u & Hu & Hin & Hwu & Hl & Hv); cbn; auto 10.
+        in_ops Hin; fin. }
+      assert (Hrb : rb X w' ry wy).
+      { split; [cbn; intuition auto |]. split; [cbn; intuition auto |].
+        split; [exact Logic.I |]. split; [exact Logic.I |]. split; [reflexivity |].
+        intros u0 Hu0. pose proof (rf_dom Hw _ _ Hu0) as (Hin & _ & Hwu & _ & Hl & Hv).
+        in_ops Hin; fin. }
+      apply (HD2 rx).
+      eapply t_trans with (y := wz).
+      { apply t_step. left. left. left. left. split; [exact Logic.I |].
+        apply t_step. apply (Hdp rx ww wz); [left; right; split; reflexivity | po_edge]. }
+      eapply t_trans with (y := rz).
+      { apply t_step. left. left. right. split; [exact Hrz | cbn; discriminate]. }
+      eapply t_trans with (y := ry).
+      { apply t_step. left. left. left. left. split; [exact Logic.I |].
+        apply t_step. apply Hpre0. apply pre0_iff; [exact wf |]. split; [po_edge | right; left; exact Logic.I]. }
+      eapply t_trans with (y := wy).
+      { apply t_step. right. exact Hrb. }
+      eapply t_trans with (y := wx).
+      { apply t_step. left. left. left. right. split; [| split; exact Logic.I].
+        apply pre0_iff; [exact wf |]. split; [po_edge | right; right; exact Logic.I]. }
+      apply t_step. left. left. right. split; [exact Hrx | cbn; discriminate].
+    Qed.
+
+    (** The uniform placement is met by an admissible order:
+        [pre_u = pre_0 ∪ data ∪ data;po] lies between [pre_0] and [po],
+        and it contains [dep] and [dep ; po].  So [uniform_forbid] applies
+        to it. *)
+    Definition pre_u : relation block := pre0 X I ∪ data ∪ (data ;; po X).
+
+    Lemma uniform_admissible :
+      admissible X I pre_u /\
+      (forall a b, ARM.dep Loc4 Loc4_dec nodep data nodep a b -> pre_u a b) /\
+      (forall a b c, ARM.dep Loc4 Loc4_dec nodep data nodep a b -> po X b c -> pre_u a c).
+    Proof.
+      split; [| split].
+      - apply (Equivalence.admissible_sub_po I X wf).
+        + intros a b H. left. left. exact H.
+        + intros a b [[[Hpo _] | Hd] | (y & Hd & Hpo)]; [exact Hpo | |].
+          * apply dep_po. left. right. exact Hd.
+          * eapply (po_trans wf); [| exact Hpo]. apply dep_po. left. right. exact Hd.
+      - intros a b [[[] | H] | []]. left. right. exact H.
+      - intros a b c [[[] | H] | []] Hpo. right. exists b. split; [exact H | exact Hpo].
+    Qed.
+
+    Corollary forbid_pre_u : forall w', wf_witness X w' -> ~ consistent X I w' pre_u.
+    Proof.
+      intros w' Hw. destruct uniform_admissible as (Hadm & _ & Hdp).
+      exact (uniform_forbid pre_u w' Hadm Hdp Hw).
+    Qed.
+  End DataStore.
 
 
   (** ** MP with release/acquire: the hidden tensor is not a product

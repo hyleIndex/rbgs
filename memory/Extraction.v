@@ -8,7 +8,15 @@
     relates no two invocations at the same location (Lemma mem:lem:shape
     for [RC.I]; also true of [TSO.I] and [PSO.I]).  The extraction holds
     for every such [I], in particular for the mode-induced relation of
-    every instance ([Cell.mode_indep_cross]). *)
+    every instance ([Cell.mode_indep_cross]).
+
+    The witness [wx sb] read off a drained trace [sb] is the witness [sb]
+    realizes (Def. mem:def:realize, [wx_realizes]): [mo] is the
+    publication order and [rf] the source relation of [sb].  Hence the
+    fixed-witness form of Lemma mem:lem:extract ([extraction_witness],
+    [extraction_witness_wf]): if a drained [sb ∈ V_E[Locs]] has hiding
+    [s], then every witness [sb] realizes is well-formed and consistent
+    with respect to [pre]. *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Arith.Arith.
@@ -1100,7 +1108,87 @@ Module Extraction.
       Lemma wx_consistent : consistent X I wx pre.
       Proof. split; [apply wx_D1 | apply wx_D2]. Qed.
 
+      (** *** [sb] realizes [wx] (Def. mem:def:realize) *)
+
+      (** [mo_ex] is the publication order of [sb]. *)
+      Lemma mo_ex_pub a b : mo_ex a b <-> pub_before sb a b.
+      Proof.
+        split.
+        - intros (_ & _ & Hwa & Hwb & Hl & ja & jb & Hja & Hjb & Hlt).
+          split; [exact Hwa |]. split; [exact Hwb |]. split; [exact Hl |].
+          exists ja, jb. split; [exact Hja |]. split; [exact Hjb | exact Hlt].
+        - intros (Hwa & Hwb & Hl & ja & jb & Hja & Hjb & Hlt).
+          split; [exact (fidx_ops a ja Hja) |]. split; [exact (fidx_ops b jb Hjb) |].
+          split; [exact Hwa |]. split; [exact Hwb |]. split; [exact Hl |].
+          exists ja, jb. split; [exact Hja |]. split; [exact Hjb | exact Hlt].
+      Qed.
+
+      (** [rf_ex] is the source relation of [sb]. *)
+      Lemma rf_ex_src u r : rf_ex u r <-> src sb u r.
+      Proof.
+        split.
+        - intros (_ & _ & Hwu & Hrd & Hl & [(i & Hi & Hlast & Ht) | (i & j & Hi & Hp & Hlf & Hrj)]).
+          + split; [exact Hwu |]. split; [exact Hrd |]. split; [exact Hl |].
+            exists i. split; [exact Hi |]. left. split; [exact Hlast | exact Ht].
+          + split; [exact Hwu |]. split; [exact Hrd |]. split; [exact Hl |].
+            exists i. split; [exact Hi |]. right. split; [exact Hp |].
+            exists j. split; [exact Hlf | exact Hrj].
+        - intros (Hwu & Hrd & Hl & i & Hi & Hs).
+          assert (Hr : In r (ops X)) by (eapply idx_ops; [exact Hi | apply read_not_flush; exact Hrd]).
+          destruct Hs as [[Hlast Ht] | [Hp (j & Hlf & Hrj)]].
+          + assert (Hu : In u (ops X)) by (eapply pending_ops; eapply last_at_pending; exact Hlast).
+            split; [exact Hu |]. split; [exact Hr |]. split; [exact Hwu |].
+            split; [exact Hrd |]. split; [exact Hl |].
+            left. exists i. split; [exact Hi |]. split; [exact Hlast | exact Ht].
+          + assert (Hu : In u (ops X)) by (exact (fidx_ops u j Hrj)).
+            split; [exact Hu |]. split; [exact Hr |]. split; [exact Hwu |].
+            split; [exact Hrd |]. split; [exact Hl |].
+            right. exists i, j. split; [exact Hi |]. split; [exact Hp |]. split; [exact Hlf | exact Hrj].
+      Qed.
+
+      Lemma wx_realizes : realizes sb wx.
+      Proof. split; [exact mo_ex_pub | exact rf_ex_src]. Qed.
+
     End Witness.
+
+    (** Lemma mem:lem:extract for a fixed witness: a drained trace of
+        [V_E[Locs]] whose hiding is [s] realizes a well-formed witness, and
+        every witness it realizes is consistent with respect to [pre]. *)
+
+    Lemma realized_witness_ext (sb : trace) (w : witness C) :
+      V I sb -> drained sb -> hide sb = s -> realizes sb w ->
+      (forall a b, mo (wx sb) a b <-> mo w a b) /\ (forall u r, rf (wx sb) u r <-> rf w u r).
+    Proof.
+      intros HV Hdr Hh Hreal.
+      assert (Hho : handle_ordered_tr sb) by (intros a b; apply (handle_ordered sb Hh)).
+      assert (Hr : respects sb pre) by (apply respects_sh; exact Hh).
+      assert (Hcomplete : forall t, pend t sb = []) by exact Hdr.
+      apply realizes_ext with (s := sb); [apply wx_realizes; auto | exact Hreal].
+    Qed.
+
+    Theorem extraction_witness (sb : trace) (w : witness C) :
+      V I sb -> drained sb -> hide sb = s -> realizes sb w -> consistent X I w pre.
+    Proof.
+      intros HV Hdr Hh Hreal.
+      destruct (realized_witness_ext sb w HV Hdr Hh Hreal) as [Hmo Hrf].
+      assert (Hho : handle_ordered_tr sb) by (intros a b; apply (handle_ordered sb Hh)).
+      assert (Hr : respects sb pre) by (apply respects_sh; exact Hh).
+      assert (Hcomplete : forall t, pend t sb = []) by exact Hdr.
+      apply consistent_ext with (w := wx sb); [exact Hmo | exact Hrf |].
+      apply wx_consistent; auto.
+    Qed.
+
+    Theorem extraction_witness_wf (sb : trace) (w : witness C) :
+      V I sb -> drained sb -> hide sb = s -> realizes sb w -> wf_witness X w.
+    Proof.
+      intros HV Hdr Hh Hreal.
+      destruct (realized_witness_ext sb w HV Hdr Hh Hreal) as [Hmo Hrf].
+      assert (Hho : handle_ordered_tr sb) by (intros a b; apply (handle_ordered sb Hh)).
+      assert (Hr : respects sb pre) by (apply respects_sh; exact Hh).
+      assert (Hcomplete : forall t, pend t sb = []) by exact Hdr.
+      apply wf_witness_ext with (w := wx sb); [exact Hmo | exact Hrf |].
+      apply wx_wf; auto.
+    Qed.
 
 
     (** Lemma mem:lem:extract. *)

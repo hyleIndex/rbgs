@@ -2,7 +2,7 @@
 
 **Relaxed Linearizability artifact.** This development mechanizes relaxed linearizability in Rocq.
 It covers the module semantics and its dependency soundness, the program logics RLHL and VLHL with their soundness theorems, buffered memory with its declarative characterization, and the case studies of the paper.
-[`ARTIFACT.md`](ARTIFACT.md) maps 258 results of the paper and its technical report to their files, theorem names and axioms.
+[`ARTIFACT.md`](ARTIFACT.md) maps 582 results to their files, theorem names and axioms: the results of the paper and its technical report, and then the results that the paper does not state.
 `make examples/ArtifactChecks.vo` checks them all at once.
 The development contains no admitted proof.
 

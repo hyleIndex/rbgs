@@ -24,9 +24,9 @@
 
     Relation to the global axiom: Prop. mem:prop:arm shows
     [ob ⊆ (Dc_pre ∪ S)⁺] with [S = [rel];po;[acq]], and [Dc_ARM_Dc_S]
-    shows [Dc_ARM ⊆ (Dc_pre ∪ S)⁺] under the wait placement of [ARM.v], so
-    (D1) and acyclic(Dc_pre ∪ S) give [consistent_ARM]
-    ([Dc_S_consistent_ARM]).  The two axioms differ in their
+    shows [Dc_ARM ⊆ (Dc_pre ∪ S)⁺] under the wait placement (W) of
+    [ARM.v] (eq. mem:eq:wait), so (D1) and acyclic(Dc_pre ∪ S) give
+    [consistent_ARM] ([Dc_S_consistent_ARM]).  The two axioms differ in their
     intra-thread part: [ppo_pre] is [[rd];pre⁺ ∪ (pre_0 ∩ W×W)]
     (Def. mem:def:ppo), whose part [[rd];pre⁺] is a transitive closure
     that chains through same-location program order and through every
@@ -37,7 +37,10 @@
     [arm_declarative] assumes of them that [data] targets writes, as for
     the dependencies of Sec. sec:mem:compare, and [Dc_ARM_Dc_S] assumes
     the hypotheses of [ARM.arm_containment]: every dependency starts at a
-    read, [pre] is admissible, and [dep ; po? ⊆ pre]. *)
+    read, [pre] is admissible, and (W):
+    [addr ∪ data ∪ ctrl;[W] ∪ addr;po;[W] ⊆ pre].  [Dc_ARM_Dc_S_dep] and
+    [Dc_S_consistent_ARM_dep] are the same results under the uniform
+    placement [dep ; po? ⊆ pre], which implies (W) ([ARM.dep_po_W]). *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Relations.Relation_Definitions.
@@ -387,9 +390,62 @@ Module ARMDecl.
       apply (arm_declarative_D1 Loc dec X HX w Hw HD1 addr data ctrl Hdata_write). exact H.
   Qed.
 
-  (** ** Relation to (D2): [Dc_ARM ⊆ (Dc_pre ∪ S)⁺] under the wait placement of [ARM.v] *)
+  (** ** Relation to (D2): [Dc_ARM ⊆ (Dc_pre ∪ S)⁺] under the wait placement (W) *)
 
   Section Containment.
+    Context (Loc : Type) (dec : forall x y : Loc, {x = y} + {x <> y}).
+    Abbreviation C := (RC_cfg dec).
+    Abbreviation block := (block C).
+    Abbreviation I := (mode_indep (C := C)).
+
+    Variable X : cand C.
+    Hypothesis HX : wf_cand X.
+    Variable w : witness C.
+    Hypothesis Hw : wf_witness X w.
+    Hypothesis HD1 : D1 X w.
+    Variables addr data ctrl : relation block.
+    Hypothesis Hdep_read : forall a b, ARM.dep Loc dec addr data ctrl a b -> is_read a.
+    Variable pre : relation block.
+    Hypothesis Hadm : admissible X I pre.
+    (** (W), eq. mem:eq:wait: [addr ∪ data ∪ ctrl;[W] ∪ addr;po;[W] ⊆ pre]. *)
+    Hypothesis HW_addr : forall a b, addr a b -> pre a b.
+    Hypothesis HW_data : forall a b, data a b -> pre a b.
+    Hypothesis HW_ctrlW : forall a b, ctrl a b -> is_write b -> pre a b.
+    Hypothesis HW_addr_po_W : forall a b c, addr a b -> po X b c -> is_write c -> pre a c.
+
+    Abbreviation Dc := (Dc X I w pre).
+    Abbreviation S := (ARM.S Loc dec X).
+    Abbreviation Dc_ARM := (Dc_ARM Loc dec X w addr data ctrl).
+    Abbreviation obs_dob_bob0_Dc :=
+      (ARM.obs_dob_bob0_Dc Loc dec X HX w Hw HD1 addr data ctrl Hdep_read pre Hadm
+         HW_addr HW_data HW_ctrlW HW_addr_po_W).
+
+    Theorem Dc_ARM_Dc_S : Dc_ARM ⊆ (Dc ∪ S)⁺.
+    Proof.
+      intros a b [[[Hppo | Hrfe] | Hmo] | Hrb].
+      - destruct Hppo as [Hdob | [HS | Hbob0]].
+        + eapply tc_incl; [apply rel_union_incl_l |].
+          apply obs_dob_bob0_Dc. left. right. exact Hdob.
+        + apply t_step. right. exact HS.
+        + eapply tc_incl; [apply rel_union_incl_l |].
+          apply obs_dob_bob0_Dc. right. exact Hbob0.
+      - apply t_step. left. left. left. right. exact Hrfe.
+      - apply t_step. left. left. right. exact Hmo.
+      - apply t_step. left. right. exact Hrb.
+    Qed.
+
+    Corollary Dc_S_consistent_ARM :
+      acyclic (Dc ∪ S) -> consistent_ARM Loc dec X w addr data ctrl.
+    Proof.
+      intros Hac. split; [exact HD1 |].
+      eapply acyclic_incl; [apply Dc_ARM_Dc_S | apply acyclic_tc; exact Hac].
+    Qed.
+
+  End Containment.
+
+  (** ** The same relation under the uniform placement [dep ; po? ⊆ pre] *)
+
+  Section ContainmentDep.
     Context (Loc : Type) (dec : forall x y : Loc, {x = y} + {x <> y}).
     Abbreviation C := (RC_cfg dec).
     Abbreviation block := (block C).
@@ -411,29 +467,21 @@ Module ARMDecl.
     Abbreviation S := (ARM.S Loc dec X).
     Abbreviation Dc_ARM := (Dc_ARM Loc dec X w addr data ctrl).
 
-    Theorem Dc_ARM_Dc_S : Dc_ARM ⊆ (Dc ∪ S)⁺.
+    Theorem Dc_ARM_Dc_S_dep : Dc_ARM ⊆ (Dc ∪ S)⁺.
     Proof.
-      intros a b [[[Hppo | Hrfe] | Hmo] | Hrb].
-      - destruct Hppo as [Hdob | [HS | Hbob0]].
-        + eapply tc_incl; [apply rel_union_incl_l |].
-          apply (ARM.obs_dob_bob0_Dc Loc dec X HX w Hw HD1 addr data ctrl Hdep_read pre Hadm HW_dep HW_dep_po).
-          left. right. exact Hdob.
-        + apply t_step. right. exact HS.
-        + eapply tc_incl; [apply rel_union_incl_l |].
-          apply (ARM.obs_dob_bob0_Dc Loc dec X HX w Hw HD1 addr data ctrl Hdep_read pre Hadm HW_dep HW_dep_po).
-          right. exact Hbob0.
-      - apply t_step. left. left. left. right. exact Hrfe.
-      - apply t_step. left. left. right. exact Hmo.
-      - apply t_step. left. right. exact Hrb.
+      destruct (ARM.dep_po_W Loc dec X addr data ctrl pre HW_dep HW_dep_po)
+        as (HW_addr & HW_data & HW_ctrlW & HW_addr_po_W).
+      exact (Dc_ARM_Dc_S Loc dec X HX w Hw HD1 addr data ctrl Hdep_read pre Hadm
+               HW_addr HW_data HW_ctrlW HW_addr_po_W).
     Qed.
 
-    Corollary Dc_S_consistent_ARM :
+    Corollary Dc_S_consistent_ARM_dep :
       acyclic (Dc ∪ S) -> consistent_ARM Loc dec X w addr data ctrl.
     Proof.
       intros Hac. split; [exact HD1 |].
-      eapply acyclic_incl; [apply Dc_ARM_Dc_S | apply acyclic_tc; exact Hac].
+      eapply acyclic_incl; [apply Dc_ARM_Dc_S_dep | apply acyclic_tc; exact Hac].
     Qed.
 
-  End Containment.
+  End ContainmentDep.
 
 End ARMDecl.

@@ -10,7 +10,30 @@
 
     The central statement is [pending_iff]: a write is pending after the
     first [k] blocks iff it was issued before [k] and no flush block in
-    between has published it. *)
+    between has published it.
+
+    Section [Realized] defines the witness a trace realizes
+    (Def. mem:def:realize): a trace is [drained] when nothing is pending
+    after it; [pub_before] is its publication order (writes at one
+    location, ordered by the flush blocks that publish them); [src u r]
+    says that the read [r] takes its value from the write [u], either by
+    forwarding the youngest pending write of its thread ([RdF]) or from
+    the write published by the last flush at its location ([RdM]); and
+    [realizes s w] says that [mo w] is [pub_before s] and [rf w] is
+    [src s].  On a trace whose read and write blocks are pairwise distinct
+    ([NoDup (hide s)]), every read has at most one source ([src_unique]).
+    On a trace whose blocks are all enabled, a read returns the value of
+    its source, or [0] if it has none ([src_val], [src_none_val]).
+
+    [flush_renaming s s'] says that [s'] is [s] with the handles of its
+    flush blocks replaced, block by block.  It preserves [V I], [hide],
+    [drained], [pub_before], [src] and [realizes] ([V_flush_renaming],
+    [hide_flush_renaming], [drained_flush_renaming],
+    [pub_before_flush_renaming], [src_flush_renaming],
+    [realizes_flush_renaming]).  [freshen n s] is the flush renaming of [s]
+    that gives the flush block at index [i] the handle [n + i]; with [n]
+    above every handle of a candidate [X], its flush handles are pairwise
+    distinct and differ from the handles of [X] ([freshen_fresh]). *)
 
 Require Import Stdlib.Lists.List.
 Require Import Stdlib.Arith.Arith.
@@ -21,6 +44,7 @@ Require Import Stdlib.Logic.Classical.
 
 Require Import memory.Prelude.
 Require Import memory.Cell.
+Require Import memory.Declarative.
 
 Import ListNotations.
 
@@ -646,5 +670,411 @@ Module Pending.
     End Enabled.
 
   End Indexed.
+
+  (** ** Drained traces and the witness they realize (Def. mem:def:realize) *)
+
+  Section Realized.
+    Context {C : Cfg}.
+
+    Variable s : trace C.
+
+    (** A trace is drained when no thread has a pending write after it. *)
+    Definition drained : Prop := forall t, pend t s = [].
+
+    (** Publication order: [a] and [b] are writes at one location, and the
+        flush block publishing [a] precedes the one publishing [b]. *)
+    Definition pub_before (a b : block C) : Prop :=
+      is_write a /\ is_write b /\ b_loc a = b_loc b /\
+      exists ja jb, removes C s ja a /\ removes C s jb b /\ ja < jb.
+
+    (** The source of a read: [u] is the youngest pending write of the
+        reader's thread at the location ([RdF]), or nothing of the reader's
+        thread is pending at the location and [u] is the write published by
+        the last flush at the location before the read ([RdM]).  A read
+        with no source reads the initial value. *)
+    Definition src (u r : block C) : Prop :=
+      is_write u /\ is_read r /\ b_loc u = b_loc r /\
+      exists i, at_idx C s i r /\
+        ((last_at C s i u /\ b_tid u = b_tid r) \/
+         (proj (b_loc r) (pend (b_tid r) (pfx C s i)) = [] /\
+          exists j, last_flush_before C s i (b_loc r) j /\ removes C s j u)).
+
+    (** [s] realizes the witness [w]: the modification order of [w] is the
+        publication order of [s], and the reads-from relation of [w] is the
+        source relation of [s]. *)
+    Definition realizes (w : Decl.witness C) : Prop :=
+      (forall a b, Decl.mo w a b <-> pub_before a b) /\
+      (forall u r, Decl.rf w u r <-> src u r).
+
+    (** A trace realizes at most one witness, up to extensional equality. *)
+    Lemma realizes_ext (w w' : Decl.witness C) :
+      realizes w -> realizes w' ->
+      (forall a b, Decl.mo w a b <-> Decl.mo w' a b) /\
+      (forall u r, Decl.rf w u r <-> Decl.rf w' u r).
+    Proof.
+      intros [Hmo Hrf] [Hmo' Hrf']. split.
+      - intros a b. split; intros H; [apply Hmo'; apply Hmo | apply Hmo; apply Hmo']; exact H.
+      - intros u r. split; intros H; [apply Hrf'; apply Hrf | apply Hrf; apply Hrf']; exact H.
+    Qed.
+
+    Lemma last_flush_before_unique i x j j' :
+      last_flush_before C s i x j -> last_flush_before C s i x j' -> j = j'.
+    Proof.
+      intros ([t Hf] & Hj & Hno) ([t' Hf'] & Hj' & Hno').
+      destruct (lt_eq_lt_dec j j') as [[Hlt | Heq] | Hgt]; auto; exfalso.
+      - apply (Hno j' t'); auto.
+      - apply (Hno' j t); auto.
+    Qed.
+
+    (** A location flushed before [i] has a last flush before [i]. *)
+    Lemma last_flush_exists i x :
+      (exists j t, j < i /\ flush_at C s j t x) -> exists j, last_flush_before C s i x j.
+    Proof.
+      induction i as [| i IH]; intros (j & t & Hj & Hf); [lia |].
+      destruct (classic (exists t', flush_at C s i t' x)) as [[t' Hf'] | Hnf].
+      - exists i. split; [eauto |]. split; [lia |]. intros j' t'' Hj'. lia.
+      - assert (Hji : j < i).
+        { destruct (lt_eq_lt_dec j i) as [[H | H] | H]; auto; [| lia].
+          subst j. exfalso. apply Hnf. exists t. exact Hf. }
+        destruct IH as [j' (Hf'' & Hj' & Hno)]; [exists j, t; auto |].
+        exists j'. split; auto. split; [lia |]. intros j'' t'' Hj'' Hf3.
+        destruct (lt_dec j'' i) as [Hlt | Hge]; [eapply Hno; eauto; lia |].
+        assert (j'' = i) by lia. subst j''. apply Hnf. exists t''. exact Hf3.
+    Qed.
+
+    Hypothesis Hnd : NoDup (hide s).
+
+    (** Every read has at most one source. *)
+    Lemma src_unique u u' r : src u r -> src u' r -> u = u'.
+    Proof.
+      intros (Hwu & Hr & Hl & i & Hi & Hu) (Hwu' & _ & Hl' & i' & Hi' & Hu').
+      assert (Hnf : ~ is_flush r) by (destruct r; cbn in *; tauto).
+      assert (i' = i) by (apply (at_idx_unique C s Hnd i' i r Hnf Hi' Hi)).
+      subst i'.
+      assert (Hnin : forall v, last_at C s i v -> b_tid v = b_tid r -> b_loc v = b_loc r ->
+                     proj (b_loc r) (pend (b_tid r) (pfx C s i)) <> []).
+      { intros v Hv Ht Hlv Hp. apply last_at_pending in Hv.
+        assert (Hin : In v (proj (b_loc r) (pend (b_tid r) (pfx C s i)))).
+        { apply In_proj. rewrite <- Ht. split; [exact Hv | exact Hlv]. }
+        rewrite Hp in Hin. inversion Hin. }
+      destruct Hu as [[Hlu Ht] | [Hp (j & Hlf & Hrj)]];
+        destruct Hu' as [[Hlu' Ht'] | [Hp' (j' & Hlf' & Hrj')]].
+      - unfold last_at in Hlu, Hlu'. rewrite Ht, Hl in Hlu. rewrite Ht', Hl' in Hlu'. congruence.
+      - exfalso. exact (Hnin u Hlu Ht Hl Hp').
+      - exfalso. exact (Hnin u' Hlu' Ht' Hl' Hp).
+      - assert (j' = j) by (eapply last_flush_before_unique; eauto). subst j'.
+        eapply removes_head_unique; eauto.
+    Qed.
+
+    (** The publication order relates no write to itself. *)
+    Lemma pub_before_irrefl a : ~ pub_before a a.
+    Proof.
+      intros (_ & _ & _ & ja & jb & Hja & Hjb & Hlt).
+      assert (ja = jb) by (eapply removes_unique; eauto). lia.
+    Qed.
+
+    (** A read returns the value of its source, and a read with no source
+        returns the initial value [0]. *)
+    Section Values.
+      Hypothesis Hen : forall x, enabled_along x s.
+
+      Lemma src_val u r : src u r -> b_val u = b_val r.
+      Proof.
+        intros (Hwu & Hr & Hl & i & Hi & Hu).
+        destruct (read_value C s Hen i r Hi Hr) as [(v & Hlv & Htv & Hxv & Hv) | [Hp Hv]].
+        - destruct Hu as [[Hlu Ht] | [Hp (j & Hlf & Hrj)]].
+          + unfold last_at in Hlu, Hlv. rewrite Ht, Hl in Hlu. rewrite Htv, Hxv in Hlv.
+            congruence.
+          + exfalso. apply last_at_pending in Hlv.
+            assert (Hin : In v (proj (b_loc r) (pend (b_tid r) (pfx C s i)))).
+            { apply In_proj. rewrite <- Htv. split; [exact Hlv | exact Hxv]. }
+            rewrite Hp in Hin. inversion Hin.
+        - destruct Hu as [[Hlu Ht] | [_ (j & Hlf & Hrj)]].
+          + exfalso. apply last_at_pending in Hlu.
+            assert (Hin : In u (proj (b_loc r) (pend (b_tid r) (pfx C s i)))).
+            { apply In_proj. rewrite <- Ht. split; [exact Hlu | exact Hl]. }
+            rewrite Hp in Hin. inversion Hin.
+          + rewrite Hv. symmetry. eapply cg_last_flush; eauto.
+      Qed.
+
+      Lemma src_none_val r i :
+        at_idx C s i r -> is_read r -> (forall u, ~ src u r) -> b_val r = 0.
+      Proof.
+        intros Hi Hr Hno.
+        destruct (read_value C s Hen i r Hi Hr) as [(v & Hlv & Htv & Hxv & Hv) | [Hp Hv]].
+        - exfalso. apply (Hno v).
+          assert (Hwv : is_write v) by (eapply pending_write; eapply last_at_pending; exact Hlv).
+          split; [exact Hwv |]. split; [exact Hr |]. split; [exact Hxv |].
+          exists i. split; [exact Hi |]. left. split; [exact Hlv | exact Htv].
+        - rewrite Hv. apply cg_no_flush. intros j t Hj Hf.
+          (* the last flush at the location before the read publishes a source *)
+          destruct (last_flush_exists i (b_loc r)) as [j' Hlf]; [exists j, t; auto |].
+          assert (Hf' : exists t', flush_at C s j' t' (b_loc r)) by (destruct Hlf as (Hf' & _); exact Hf').
+          destruct Hf' as [t' Hf'].
+          destruct (flush_effective C s Hen j' t' (b_loc r) Hf') as (u & Hru & Hut & Hux).
+          apply (Hno u).
+          assert (Hwu : is_write u) by (eapply removes_write; exact Hru).
+          split; [exact Hwu |]. split; [exact Hr |]. split; [exact Hux |].
+          exists i. split; [exact Hi |]. right. split; [exact Hp |].
+          exists j'. split; [exact Hlf | exact Hru].
+      Qed.
+
+    End Values.
+
+  End Realized.
+
+  (** ** Renaming the handles of flush blocks *)
+
+  Section FlushRename.
+    Context {C : Cfg}.
+
+    (** [fnorm] resets the handle of a flush block; [s'] is a flush
+        renaming of [s] when the two traces agree block by block up to the
+        handles of their flush blocks. *)
+    Definition fnorm (b : block C) : block C :=
+      match b with BF t _ x => BF t 0 x | _ => b end.
+
+    Definition flush_renaming (s s' : trace C) : Prop := map fnorm s = map fnorm s'.
+
+    Lemma flush_renaming_refl s : flush_renaming s s.
+    Proof. reflexivity. Qed.
+
+    Lemma flush_renaming_sym s s' : flush_renaming s s' -> flush_renaming s' s.
+    Proof. unfold flush_renaming. auto. Qed.
+
+    Lemma flush_renaming_trans s s' s'' :
+      flush_renaming s s' -> flush_renaming s' s'' -> flush_renaming s s''.
+    Proof. unfold flush_renaming. congruence. Qed.
+
+    Lemma fnorm_nonflush b : ~ is_flush b -> fnorm b = b.
+    Proof. intros H. destruct b; cbn in *; [reflexivity | reflexivity | exfalso; exact (H Logic.I)]. Qed.
+
+    Lemma fnorm_eq_nonflush b b' : fnorm b' = fnorm b -> ~ is_flush b -> b' = b.
+    Proof.
+      intros H Hb. rewrite (fnorm_nonflush b Hb) in H. subst b.
+      destruct b'; cbn in *; [reflexivity | reflexivity | exfalso; exact (Hb Logic.I)].
+    Qed.
+
+    Lemma fnorm_eq_flush b' t h x : fnorm b' = fnorm (BF t h x) -> exists h', b' = BF t h' x.
+    Proof. destruct b'; cbn; intros H; inversion H; subst; eauto. Qed.
+
+    Lemma b_loc_fnorm b : b_loc (fnorm b) = b_loc b.
+    Proof. destruct b; reflexivity. Qed.
+
+    Lemma enabled_fnorm b st : enabled (fnorm b) st = enabled b st.
+    Proof. destruct b; reflexivity. Qed.
+
+    Lemma pend_fnorm t s : pend t (map fnorm s) = pend t s.
+    Proof.
+      unfold pend. generalize (@nil (block C)) as acc.
+      induction s as [| b s IH]; intros acc; [reflexivity |].
+      cbn. rewrite <- IH. f_equal. destruct b; reflexivity.
+    Qed.
+
+    Lemma state_after_fnorm x s : state_after x (map fnorm s) = state_after x s.
+    Proof.
+      unfold state_after. generalize init_state as st.
+      induction s as [| b s IH]; intros st; [reflexivity |].
+      cbn. rewrite <- IH. f_equal. destruct b; reflexivity.
+    Qed.
+
+    Lemma hide_fnorm s : hide (map fnorm s) = hide s.
+    Proof.
+      unfold hide. induction s as [| b s IH]; [reflexivity |].
+      destruct b; cbn; rewrite ?IH; reflexivity.
+    Qed.
+
+    (** *** Invariance *)
+
+    Section Renaming.
+      Variables s s' : trace C.
+      Hypothesis Hfr : flush_renaming s s'.
+
+      Lemma pend_flush_renaming t : pend t s = pend t s'.
+      Proof. rewrite <- (pend_fnorm t s), <- (pend_fnorm t s'). f_equal. exact Hfr. Qed.
+
+      Lemma state_after_flush_renaming x : state_after x s = state_after x s'.
+      Proof. rewrite <- (state_after_fnorm x s), <- (state_after_fnorm x s'). f_equal. exact Hfr. Qed.
+
+      Lemma hide_flush_renaming : hide s = hide s'.
+      Proof. rewrite <- (hide_fnorm s), <- (hide_fnorm s'). f_equal. exact Hfr. Qed.
+
+      Lemma flush_renaming_firstn k : flush_renaming (firstn k s) (firstn k s').
+      Proof. unfold flush_renaming. rewrite <- !firstn_map. f_equal. exact Hfr. Qed.
+
+      Lemma flush_renaming_nth i b :
+        nth_error s i = Some b -> exists b', nth_error s' i = Some b' /\ fnorm b' = fnorm b.
+      Proof.
+        intros H.
+        assert (Hm : nth_error (map fnorm s) i = Some (fnorm b)) by (rewrite nth_error_map, H; reflexivity).
+        unfold flush_renaming in Hfr. rewrite Hfr, nth_error_map in Hm.
+        destruct (nth_error s' i) as [b' |]; cbn in Hm; [| discriminate].
+        exists b'. inversion Hm. auto.
+      Qed.
+
+      Lemma at_idx_flush_renaming i b : ~ is_flush b -> at_idx C s i b -> at_idx C s' i b.
+      Proof.
+        intros Hb H. destruct (flush_renaming_nth i b H) as (b' & H' & Heq).
+        unfold at_idx. rewrite H'. f_equal. eapply fnorm_eq_nonflush; eauto.
+      Qed.
+
+      Lemma flush_at_flush_renaming j t x : flush_at C s j t x -> flush_at C s' j t x.
+      Proof.
+        intros [h H]. destruct (flush_renaming_nth j _ H) as (b' & H' & Heq).
+        apply fnorm_eq_flush in Heq. destruct Heq as [h' ->]. exists h'. exact H'.
+      Qed.
+
+      Lemma pend_pfx_flush_renaming t k : pend t (pfx C s k) = pend t (pfx C s' k).
+      Proof.
+        unfold pfx. rewrite <- (pend_fnorm t (firstn k s)), <- (pend_fnorm t (firstn k s')).
+        f_equal. exact (flush_renaming_firstn k).
+      Qed.
+
+      Lemma head_at_flush_renaming k w : head_at C s k w -> head_at C s' k w.
+      Proof. unfold head_at. rewrite pend_pfx_flush_renaming. auto. Qed.
+
+      Lemma last_at_flush_renaming k w : last_at C s k w -> last_at C s' k w.
+      Proof. unfold last_at. rewrite pend_pfx_flush_renaming. auto. Qed.
+
+      Lemma removes_flush_renaming j w : removes C s j w -> removes C s' j w.
+      Proof.
+        intros [Hf Hh]. split; [apply flush_at_flush_renaming | apply head_at_flush_renaming]; auto.
+      Qed.
+
+    End Renaming.
+
+    Lemma enabled_along_flush_renaming s s' x :
+      flush_renaming s s' -> enabled_along x s -> enabled_along x s'.
+    Proof.
+      intros Hfr Hen i b Hi Hloc.
+      destruct (flush_renaming_nth s' s (flush_renaming_sym s s' Hfr) i b Hi) as (b0 & H0 & Heq).
+      assert (Hl0 : b_loc b0 = x) by (rewrite <- b_loc_fnorm, Heq, b_loc_fnorm; exact Hloc).
+      specialize (Hen i b0 H0 Hl0).
+      rewrite <- (state_after_flush_renaming (firstn i s) (firstn i s') (flush_renaming_firstn s s' Hfr i)).
+      rewrite <- enabled_fnorm, <- Heq, enabled_fnorm. exact Hen.
+    Qed.
+
+    Lemma contract_flush_renaming I s s' :
+      flush_renaming s s' -> contract I s -> contract I s'.
+    Proof.
+      intros Hfr Hc s1 t h x s2 m Hs Hm m' Hin Hlt.
+      unfold flush_renaming in Hfr. rewrite Hs, map_app in Hfr. cbn in Hfr.
+      apply map_eq_app in Hfr. destruct Hfr as (l1 & l2 & -> & H1 & H2).
+      apply map_eq_cons in H2. destruct H2 as (b & l3 & -> & Hb & _).
+      destruct b as [? ? ? ? ? | ? ? ? ? ? | t0 h0 x0]; cbn in Hb; try discriminate Hb.
+      assert (Htx : t0 = t /\ x0 = x) by (inversion Hb; auto). destruct Htx as [-> ->].
+      assert (Hp : pend t l1 = pend t s1) by (apply pend_flush_renaming; exact H1).
+      apply (Hc l1 t h0 x l3 m); [reflexivity | rewrite Hp; exact Hm | rewrite Hp; exact Hin | exact Hlt].
+    Qed.
+
+    Lemma V_flush_renaming I s s' : flush_renaming s s' -> (V I s <-> V I s').
+    Proof.
+      assert (Hdir : forall s s', flush_renaming s s' -> V I s -> V I s').
+      { intros s0 s0' Hfr [Hc Hb]. split; [eapply contract_flush_renaming; eauto |].
+        intros x. apply VBuf_proj_iff. eapply enabled_along_flush_renaming; [exact Hfr |].
+        apply VBuf_proj_iff. apply Hb. }
+      intros Hfr. split; apply Hdir; [exact Hfr | apply flush_renaming_sym; exact Hfr].
+    Qed.
+
+    Lemma drained_flush_renaming s s' : flush_renaming s s' -> (drained s <-> drained s').
+    Proof.
+      intros Hfr. unfold drained. split; intros H t; [rewrite <- (pend_flush_renaming s s' Hfr) | rewrite (pend_flush_renaming s s' Hfr)]; apply H.
+    Qed.
+
+    Lemma last_flush_before_flush_renaming s s' i x j :
+      flush_renaming s s' -> last_flush_before C s i x j -> last_flush_before C s' i x j.
+    Proof.
+      intros Hfr ([t Hf] & Hj & Hno). split; [| split; [exact Hj |]].
+      - exists t. eapply flush_at_flush_renaming; eauto.
+      - intros j' t' Hj' Hf'. apply (Hno j' t' Hj').
+        eapply flush_at_flush_renaming; [apply flush_renaming_sym; exact Hfr | exact Hf'].
+    Qed.
+
+    Lemma pub_before_flush_renaming_dir s s' a b :
+      flush_renaming s s' -> pub_before s a b -> pub_before s' a b.
+    Proof.
+      intros Hfr (Ha & Hb & Hl & ja & jb & Hja & Hjb & Hlt).
+      repeat split; auto. exists ja, jb.
+      split; [| split; [| exact Hlt]]; eapply removes_flush_renaming; eauto.
+    Qed.
+
+    Lemma src_flush_renaming_dir s s' u r :
+      flush_renaming s s' -> src s u r -> src s' u r.
+    Proof.
+      intros Hfr (Hu & Hr & Hl & i & Hi & Hcase).
+      assert (Hnf : ~ is_flush r) by (destruct r; cbn in *; tauto).
+      repeat split; auto. exists i. split; [eapply at_idx_flush_renaming; eauto |].
+      destruct Hcase as [[Hlast Ht] | [Hp (j & Hlf & Hrj)]].
+      - left. split; [eapply last_at_flush_renaming; eauto | exact Ht].
+      - right. split; [rewrite <- (pend_pfx_flush_renaming s s' Hfr); exact Hp |].
+        exists j. split; [eapply last_flush_before_flush_renaming | eapply removes_flush_renaming]; eauto.
+    Qed.
+
+    Lemma pub_before_flush_renaming s s' a b :
+      flush_renaming s s' -> (pub_before s a b <-> pub_before s' a b).
+    Proof.
+      intros Hfr. split; apply pub_before_flush_renaming_dir; [exact Hfr | apply flush_renaming_sym; exact Hfr].
+    Qed.
+
+    Lemma src_flush_renaming s s' u r :
+      flush_renaming s s' -> (src s u r <-> src s' u r).
+    Proof.
+      intros Hfr. split; apply src_flush_renaming_dir; [exact Hfr | apply flush_renaming_sym; exact Hfr].
+    Qed.
+
+    Lemma realizes_flush_renaming s s' (w : Decl.witness C) :
+      flush_renaming s s' -> (realizes s w <-> realizes s' w).
+    Proof.
+      intros Hfr. unfold realizes. split; intros [Hmo Hrf]; split; intros a b.
+      - rewrite Hmo. apply pub_before_flush_renaming. exact Hfr.
+      - rewrite Hrf. apply src_flush_renaming. exact Hfr.
+      - rewrite Hmo. symmetry. apply pub_before_flush_renaming. exact Hfr.
+      - rewrite Hrf. symmetry. apply src_flush_renaming. exact Hfr.
+    Qed.
+
+    (** *** Fresh flush handles *)
+
+    (** [freshen n s] gives the flush block at index [i] of [s] the handle
+        [n + i]. *)
+    Fixpoint freshen (n : nat) (s : trace C) : trace C :=
+      match s with
+      | [] => []
+      | b :: s0 => (match b with BF t _ x => BF t n x | _ => b end) :: freshen (S n) s0
+      end.
+
+    Lemma freshen_renaming n s : flush_renaming s (freshen n s).
+    Proof.
+      unfold flush_renaming. revert n.
+      induction s as [| b s IH]; intros n; [reflexivity |].
+      cbn. rewrite <- IH. destruct b; reflexivity.
+    Qed.
+
+    Lemma freshen_flush n s i t h x : nth_error (freshen n s) i = Some (BF t h x) -> h = n + i.
+    Proof.
+      revert n i. induction s as [| b s IH]; intros n i H; [destruct i; discriminate |].
+      destruct i as [| i]; cbn in H.
+      - destruct b; inversion H; lia.
+      - apply IH in H. lia.
+    Qed.
+
+    (** The flush blocks of [s] carry pairwise distinct handles, none of
+        which is the handle of an operation of [X]. *)
+    Definition fresh_flush_handles (X : Decl.cand C) (s : trace C) : Prop :=
+      (forall i j t t' h x x', at_idx C s i (BF t h x) -> at_idx C s j (BF t' h x') -> i = j) /\
+      (forall i t h x b, at_idx C s i (BF t h x) -> In b (Decl.ops X) -> b_handle b <> h).
+
+    Lemma freshen_fresh (X : Decl.cand C) s :
+      fresh_flush_handles X (freshen (S (list_max (map b_handle (Decl.ops X)))) s).
+    Proof.
+      split.
+      - intros i j t t' h x x' Hi Hj. unfold at_idx in Hi, Hj.
+        apply freshen_flush in Hi. apply freshen_flush in Hj. lia.
+      - intros i t h x b Hi Hb. unfold at_idx in Hi. apply freshen_flush in Hi.
+        assert (Hle : Forall (fun k => k <= list_max (map b_handle (Decl.ops X)))
+                             (map b_handle (Decl.ops X))) by (apply list_max_le; lia).
+        rewrite Forall_forall in Hle. specialize (Hle (b_handle b) (in_map _ _ _ Hb)). lia.
+    Qed.
+
+  End FlushRename.
 
 End Pending.
